@@ -307,10 +307,10 @@ t("the image actions expose the same dials as Pro, with the same scales", () => 
      control deleted still matched the loose pin (rule 154). */
   for (const [k, label] of [["tolerance","Tolerance"], ["feather","Feather"], ["shrink","Shrink edge"]])
     a(hub.includes(`["${k}","${label}"`), `the background remover has no ${k} control`);
-  for (const [k, label] of [["colors","Colours"], ["smoothness","Smoothness"], ["corners","Corners"], ["noise","Ignore specks"]])
+  for (const [k, label] of [["colors","Colours"], ["detail","Detail"], ["clean","Simpler"]]      /* 1.1: the dials of the new tracer */)
     a(hub.includes(`["${k}","${label}"`), `the vectorizer has no ${k} control`);
   a(/QA\.bgOpts\(/.test(hub), "the Hub passes the raw suggestion to removeBackground, which is 100x too high");
-  a(/QA\.vecTraceOpts\(/.test(hub), "the Hub passes the raw suggestion to trace, which is not the shape it takes");
+  a(/Pic\.trace\(small, \{ preset: kind/.test(hub), "the Hub does not use the shared tracer (1.1)");
   a(/\$\("#qaReset"\)\.onclick/.test(hub), "there is no way back to the suggested values after moving a dial");
 });
 
@@ -376,9 +376,9 @@ t("the Hub has a drop target and offers the actions it computes", () => {
   /* The call moved into `suggested()`, which caches it so moving a slider does
      not re-analyse the image. Pinned on the tool NAME wherever it is asked
      for — "vector" is not one suggestSettings knows. */
-  a(/suggested\(img, "vectorize"\)/.test(hub),
-    "the vectorize action asks suggestSettings for a tool name it does not know, so it gets no settings back");
-  a(/layersToSVG\(/.test(hub),
+  a(/await Pic\.kindOf\(small\)/.test(hub),
+    "a picture of a batch does not get its own kind (1.1: kinds replaced suggestSettings here)");
+  a(/Pic\.svgOf\(res\)/.test(hub),
     "trace's {width,height,layers} is written out as-is — the browser shows an XML tree, not an image");
   a(/mimeFor\(/.test(hub),
     "downloads are all text/plain, so an .svg opens as XML rather than an image");

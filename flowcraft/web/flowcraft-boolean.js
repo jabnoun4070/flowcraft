@@ -304,15 +304,44 @@
     return polys;
   }
 
-  function intersectAll(ringSets, rand) {
-    const biggest = rs => rs.reduce((a, b) => Math.abs(polyArea(b)) > Math.abs(polyArea(a)) ? b : a);
-    let acc = [biggest(ringSets[0])];
-    for (let i = 1; i < ringSets.length; i++) {
-      const r = polyBool(acc[0], biggest(ringSets[i]), "intersect", rand);
-      if (!r || !r.length) return [];
-      acc = [biggest(r)];
+  /* What lies inside EVERY shape, each judged even-odd over its own rings, so a
+   * hole stays a hole and a shape made of several pieces keeps them all. It used
+   * to compare only the biggest ring of each shape: a ring came back as a disc. */
+  function intersectAll(ringSets) {
+    const sets = (ringSets || []).map(rs => (rs || []).filter(r => r && r.length >= 3));
+    if (!sets.length || sets.some(rs => !rs.length)) return [];
+    const arr = buildArrangement([].concat(...sets));
+    const keep = [];
+    arr.faces.forEach((f, i) => {
+      const at = _pointInFace(arr, f);
+      if (at && sets.every(rs => pointInRings(at, rs))) keep.push(i);
+    });
+    if (!keep.length) return [];
+    // faces that touch are merged together, the others stay pieces of their own
+    const up = new Map(keep.map(i => [i, i])), root = i => { while (up.get(i) !== i) i = up.get(i); return i; };
+    const owner = new Map();
+    for (const i of keep) for (const [u, v] of arr.faces[i].edges) for (const n of [u, v]) {
+      if (owner.has(n)) { const a = root(i), b = root(owner.get(n)); if (a !== b) up.set(a, b); } else owner.set(n, i);
     }
-    return acc;
+    const groups = new Map();
+    for (const i of keep) { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+    const out = [];
+    for (const g of groups.values()) for (const r of mergeFaces(arr, g)) if (r.length >= 3) out.push(r);
+    return out;
+  }
+
+  /* A point of a face that is not inside one of the faces nested in it. */
+  function _pointInFace(arr, f) {
+    const free = q => pointInPoly(q, f.ring) && !(f.children || []).some(c => pointInPoly(q, arr.faces[c].ring));
+    const c = _pointInside(f.ring);
+    if (c && free(c)) return c;
+    for (const d of [0.01, 0.2, 1, 0.001]) for (let i = 0; i < f.ring.length; i++) {
+      const a = f.ring[i], b = f.ring[(i + 1) % f.ring.length];
+      let nx = a[1] - b[1], ny = b[0] - a[0];
+      const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+      for (const s of [d, -d]) { const q = [(a[0] + b[0]) / 2 + nx * s, (a[1] + b[1]) / 2 + ny * s]; if (free(q)) return q; }
+    }
+    return null;
   }
 
   /* A shape contributes to a boolean only if it encloses area. A line is two

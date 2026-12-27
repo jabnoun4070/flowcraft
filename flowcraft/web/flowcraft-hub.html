@@ -246,14 +246,6 @@ kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
     </div>
   </section>
 
-  <!-- ============ Papershelf ============ -->
-  <section id="shelfBox" hidden style="margin-top:28px;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-    <div style="flex:1;min-width:240px">
-      <h2 style="font-size:15px;margin:0 0 4px">Papershelf</h2>
-      <p id="shelfSay" style="margin:0;font-size:13.5px;color:var(--ink-2)"></p>
-    </div>
-    <button class="ghost" id="shelfGo"></button>
-  </section>
 
   <footer>
     <span>Your work saves automatically as you edit.</span>
@@ -675,28 +667,6 @@ try {
   paint();
 } catch (e) { console.warn("workspace load failed", e); }
 
-/* ---- Papershelf: the library next door ---- */
-try {
-  const { ask } = await import("./flowcraft-local.js");
-  const box = document.getElementById("shelfBox"), say = document.getElementById("shelfSay"), go = document.getElementById("shelfGo");
-  const show = s => {
-    box.hidden = !s.found; box.style.display = s.found ? "flex" : "none";
-    if (!s.found) return;
-    const done = s.current && s.inside;
-    go.style.display = done ? "none" : "";
-    if (done) say.textContent = "Connected. Your projects stand on the shelves with their picture and their words, and open here with one click.";
-    else if (s.plugin && s.inside) { say.textContent = "A newer reader for your projects is ready."; go.textContent = "Update it"; }
-    else { say.textContent = `Your library reads the folder ${s.folder}. Connect it, and your projects move to “FlowCraft” inside that folder and appear on the shelves.`; go.textContent = "Connect and move my projects"; }
-    go.onclick = async () => {
-      go.disabled = true;
-      try { const r = await ask("shelf", { move: !s.inside }); show(r); if (r.moved) { ALL = await loadAll(); paint(); } }
-      catch (e) { say.textContent = e.message; }
-      go.disabled = false;
-    };
-  };
-  show(await ask("shelf"));
-} catch (e) { console.warn("Papershelf:", e); }
-
 /* ---- Command palette on the hub too ---- */
 try {
   const { FCPalette, FCFonts } = await import("./flowcraft-extras.js");
@@ -731,6 +701,9 @@ try {
 import * as QA from "./flowcraft-quickactions.js";
 import * as ML from "./flowcraft-dataml.js";
 import "./flowcraft-vectorize.js";
+import * as Pic from "./flowcraft-picture.js";
+import { PRESETS } from "./flowcraft-trace.js";
+import { shape } from "./flowcraft-cut.js";
 
 const $ = s => document.querySelector(s);
 let picked = [];
@@ -766,8 +739,8 @@ function suggested(img, tool){
 /* The dials, matching Pro's names and scales one for one. */
 const DIALS = {
   "remove-bg": [["tolerance","Tolerance",0,100,1],["feather","Feather",0,8,1],["shrink","Shrink edge",0,6,1]],
-  "vectorize": [["colors","Colours",2,24,1],["smoothness","Smoothness",0,100,1],
-                ["corners","Corners",0,100,1],["noise","Ignore specks",0,100,1]],
+  "find-subject": [["grow","Edge in / out",-8,8,1],["soft","Softer edge",0,12,1]],
+  "vectorize": [["colors","Colours",2,64,1],["detail","Detail",0,100,1],["clean","Simpler",0,100,1]],
 };
 let opts = {}, optsFor = null;
 
@@ -783,6 +756,13 @@ async function runOne(id, file){
     return { name: base + "." + dialect + ".sql", text: window.fcSchemaConvert(sql, dialect), notes: [] };
   }
   const { img, canvas } = await readImage(file);
+  if (id === "remove-bg" && opts.ai){          // the subject finder, with the same finish as in Pro
+    const r = (await Pic.look(img)).plain ? await Pic.plain(img) : await Pic.cut(img), W = img.width, H = img.height, p = shape(r.mask, W, H, opts.grow || 0, opts.soft || 0), D = r.rgb;
+    let left = 0; for (let i = 0; i < p.data.length; i++) { D[i * 4 + 3] = p.data[i] * 255; left += p.data[i]; }
+    canvas.getContext("2d").putImageData(new ImageData(D, W, H), 0, 0);
+    return { name: base + "-nobg.png", blob: await blobOf(canvas, "image/png"), refine: "pro",
+             notes: left / p.data.length < 0.004 ? ["No clear subject was found in this picture."] : [] };
+  }
   if (id === "remove-bg"){
     const g = suggested(img, "background");
     /* bgOpts converts the UI scale to the engine scale. Passing `g` straight
@@ -799,18 +779,14 @@ async function runOne(id, file){
              refine: "pro" };
   }
   if (id === "vectorize"){
-    /* "vectorize", not "vector" — suggestSettings knows three tools and
-       returns nothing useful for a name it does not recognise. And trace()
-       returns GEOMETRY, not a document; layersToSVG wraps it. */
-    const g = suggested(img, "vectorize");
-    /* trace() does NOT take the suggestion's shape — vecTraceOpts converts it,
-       exactly as Pro does. Handing the raw suggestion over is what produced
-       the mess that was reported. */
-    const res = FCVectorize.trace(img, QA.vecTraceOpts(+opts.colors, +opts.smoothness, +opts.noise,
-      opts.curved ? "curved" : "straight", img.width * img.height,
-      { kind: "color", corners: +opts.corners, ignoreWhite: !!opts.ignoreWhite }));
-    return { name: base + ".svg", text: QA.layersToSVG(res),
-             notes: g.why ? [g.why] : [], refine: "pro" };
+    /* The same tracer as in Pro. Each picture of a batch gets its own kind unless one was chosen. */
+    const k = Math.min(1, 1300 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) }), cx = c.getContext("2d");
+    cx.imageSmoothingQuality = "high"; cx.drawImage(canvas, 0, 0, c.width, c.height);
+    const small = cx.getImageData(0, 0, c.width, c.height), kind = opts.kind || await Pic.kindOf(small);
+    const res = await Pic.trace(small, { preset: kind, colors: opts.colors, detail: opts.detail, clean: opts.clean, clear: opts.clear || (kind === "line" ? "all" : "none") });
+    return { name: base + ".svg", text: Pic.svgOf(res),
+             notes: [`Traced as: ${PRESETS[kind].name.toLowerCase()}, ${res.layers.length} layers.`], refine: "pro" };
   }
   const type = { "png-to-jpeg": "image/jpeg", "png-to-webp": "image/webp", "to-png": "image/png" }[id];
   const notes = type === "image/jpeg" && FCVectorize.hasAlpha(img)
@@ -831,18 +807,20 @@ function renderActions(){
 /* An image action opens its dials first; everything else runs straight away,
    because a CSV conversion has no dial worth showing. */
 async function openOpts(id){
-  const dials = DIALS[id];
-  if (!dials){ $("#qaOpts").style.display = "none"; return go(id); }
+  if (!DIALS[id]){ $("#qaOpts").style.display = "none"; return go(id); }
   const { img } = await readImage(picked[0]);
-  const g = suggested(img, id === "remove-bg" ? "background" : "vectorize");
+  const isCut = id === "remove-bg", have = isCut && (await Pic.model().catch(() => ({}))).here;
   if (optsFor !== id){
     optsFor = id;
-    opts = { tolerance: g.tolerance ?? 18, feather: g.feather ?? 1, shrink: 0, key: g.key,
-             colors: g.colors ?? 6, smoothness: g.smoothness ?? 30, corners: g.corners ?? 50,
-             noise: g.noise ?? 10, ignoreWhite: !!g.ignoreWhite, curved: true };
+    if (isCut){ const g = suggested(img, "background"); opts = { ai: !!have, grow: 0, soft: 0, tolerance: g.tolerance ?? 18, feather: g.feather ?? 1, shrink: 0, key: g.key }; }
+    else { const kind = await Pic.kindOf(img); opts = { kind, colors: PRESETS[kind].colors, detail: PRESETS[kind].detail, clean: PRESETS[kind].clean, clear: kind === "line" ? "all" : "none" }; }
   }
-  $("#qaOptsWhy").textContent = g.why || "";
-  $("#qaOptsRows").innerHTML = dials.map(([k,label,lo,hi,step]) =>
+  const dials = DIALS[isCut && opts.ai ? "find-subject" : id];
+  $("#qaOptsWhy").textContent = !isCut ? "" : opts.ai ? "Finds the subject by itself. For a correction by hand, open the picture in Pro." : have ? "" :
+    "This way works on plain backgrounds only. To find the subject by itself, open a picture in Pro, choose Remove background, and download the model once.";
+  const pick = (k, label, list) => `<label for="qa_${k}">${label}</label><select id="qa_${k}">${list.map(([v, n]) => `<option value="${v}"${String(opts[k]) === String(v) ? " selected" : ""}>${n}</option>`).join("")}</select><span></span>`;
+  $("#qaOptsRows").innerHTML = (isCut ? (have ? pick("ai", "How", [["true", "Find the subject"], ["", "By colour"]]) : "")
+      : pick("kind", "What is it?", Object.entries(PRESETS).map(([k, p]) => [k, p.name])) + pick("clear", "White background", [["none", "Keep it"], ["edge", "Remove it around the drawing"], ["all", "Remove all white"]])) + dials.map(([k,label,lo,hi,step]) =>
     `<label for="qa_${k}">${label}</label>
      <input id="qa_${k}" type="range" min="${lo}" max="${hi}" step="${step}" value="${opts[k]}">
      <span id="qav_${k}" style="color:var(--ink-3);min-width:3ch;text-align:right">${opts[k]}</span>`).join("");
@@ -850,6 +828,9 @@ async function openOpts(id){
     const el = $("#qa_" + k);
     el.oninput = () => { opts[k] = +el.value; $("#qav_" + k).textContent = el.value; };
   });
+  if ($("#qa_ai")) $("#qa_ai").onchange = e => { opts.ai = !!e.target.value; openOpts(id); };
+  if ($("#qa_clear")) $("#qa_clear").onchange = e => { opts.clear = e.target.value; };
+  if ($("#qa_kind")) $("#qa_kind").onchange = e => { const k = e.target.value; opts = { ...opts, kind: k, colors: PRESETS[k].colors, detail: PRESETS[k].detail, clean: PRESETS[k].clean, clear: k === "line" ? "all" : opts.clear }; openOpts(id); };
   $("#qaOpts").style.display = "";
   $("#qaRun").onclick = () => go(id);
   $("#qaReset").onclick = () => { optsFor = null; openOpts(id); };

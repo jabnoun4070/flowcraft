@@ -76,27 +76,11 @@ export const FlowCloud = {
   /** There is no account on the desktop. This shows the file of a project, or the folder of all of them. */
   async reveal(id = null) { await reveal(id); },
 
-  /** Is the current page open via a share link? -> project id or null. */
-  sharedId() {
-    return new URLSearchParams(location.search).get("share");
-  },
-
   /**
-   * Load a document.
-   * - If ?share=<id> is in the URL, loads that shared (read-only) doc.
-   * - Otherwise loads the current user's most recent doc for this tool.
-   * Returns { id, title, data, readOnly } or null if nothing saved yet.
+   * The most recent project of this tool.
+   * Returns { id, title, data, stamp } or null if nothing saved yet.
    */
   async load() {
-    const share = this.sharedId();
-    if (share) {
-      // Defence in depth: only serve a shared doc that is actually marked
-      // public. RLS should enforce this too, but never rely on one layer.
-      const { data, error } = await sb
-        .from("projects").select("*").eq("id", share).eq("is_public", true).single();
-      if (error || !data) return null;
-      return { id: data.id, title: data.title, data: data.data, readOnly: true };
-    }
     const u = await this.user();
     if (!u) return null;
     const { data, error } = await sb
@@ -107,12 +91,12 @@ export const FlowCloud = {
       .limit(1);
     if (error || !data?.length) return null;
     const row = named(data[0]);
-    return { id: row.id, title: row.title, data: row.data, readOnly: false, stamp: row.updated_at };
+    return { id: row.id, title: row.title, data: row.data, stamp: row.updated_at };
   },
 
   /**
    * Save a document. Pass the existing id to update, or omit to create.
-   * Returns the row id (needed for share links).
+   * Returns the row id.
    */
   async save(doc, { id = null, title = "Untitled", stamp = null, force = false } = {}) {
     const u = await this.requireLogin();
@@ -185,19 +169,16 @@ export const FlowCloud = {
     return data || [];
   },
 
-  /** Load one specific project by id (own or shared). */
+  /** Load one specific project by id. */
   async get(id) {
     const { data, error } = await sb
       .from("projects").select("*").eq("id", id).single();
     if (error || !data) return null;
     const u = await this.user();
     named(data);
-    const mine = !!(u && u.id === data.owner);
-    // Only hand back a row the caller is entitled to see.
-    if (!mine && !data.is_public) return null;
     return {
       id: data.id, title: data.title, data: data.data,
-      readOnly: !mine, stamp: data.updated_at,
+      stamp: data.updated_at,
     };
   },
 
@@ -232,16 +213,6 @@ export const FlowCloud = {
       .filter(Boolean).map(m => +m[1]);
     const n = (nums.length ? Math.max(...nums) : 0) + 1;
     return `${base} ${n}`;
-  },
-
-  /** Mark a project public and return a full share URL. */
-  async makeShareLink(id) {
-    const u = await this.requireLogin();
-    const { error } = await sb.from("projects")
-      .update({ is_public: true }).eq("id", id).eq("owner", u.id);
-    if (error) throw error;
-    const base = location.href.split("?")[0];
-    return `${base}?share=${id}`;
   },
 
   /** Raw client, if a tool needs something custom. */

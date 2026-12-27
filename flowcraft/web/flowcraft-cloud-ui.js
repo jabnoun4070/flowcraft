@@ -20,9 +20,8 @@ import { FCFind } from "./flowcraft-find.js";
 import { FCStarters } from "./flowcraft-starters.js";
 import { FCExport } from "./flowcraft-export.js";
 import { FCPrefs, FCTheme, FCTokens, FCArrange, FCGuides } from "./flowcraft-uikit.js";
-import { FCHistory, FCShare, FCComments, FCTrash, FCTags } from "./flowcraft-workspace.js";
+import { FCHistory, FCComments, FCTrash, FCTags } from "./flowcraft-workspace.js";
 import { FCBridge } from "./flowcraft-bridge.js";
-import { FCCollab } from "./flowcraft-collab.js";
 
 const CFG = window.FC_TOOL;
 if (!CFG) throw new Error("FC_TOOL not defined");
@@ -30,7 +29,7 @@ FlowCloud.init(CFG.tool);
 
 const $ = s => document.querySelector(s);
 const fcEsc = t => String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-let currentId = null, currentStamp = null, readOnly = false;
+let currentId = null, currentStamp = null;
 let saveTimer = null, dirty = false, retryTimer = null, retries = 0, warnedSize = false;
 
 const titleOf = () => (CFG.titleOf ? CFG.titleOf() : "Untitled");
@@ -40,14 +39,12 @@ const FRESH = !!new URLSearchParams(location.search).get("new");   // read now: 
 const user = await FlowCloud.gate("login.html");
 
 async function boot(){
-  const shared = FlowCloud.sharedId();
   const wantId = new URLSearchParams(location.search).get("id");
   const isNew  = new URLSearchParams(location.search).get("new") || new URLSearchParams(location.search).get("starter");
-  let loaded = shared ? await FlowCloud.get(shared)
-             : wantId ? await FlowCloud.get(wantId)
+  let loaded = wantId ? await FlowCloud.get(wantId)
              : (isNew ? null : await FlowCloud.load());
   if (loaded){
-    currentId = loaded.id; readOnly = loaded.readOnly; currentStamp = loaded.stamp || null;
+    currentId = loaded.id; currentStamp = loaded.stamp || null;
     if (loaded.data && (!CFG.valid || CFG.valid(loaded.data))){
       window.doc = loaded.data;
       // A tool may have queued an import (e.g. "Send to Poster") before this
@@ -57,7 +54,7 @@ async function boot(){
       window.fitAll && requestAnimationFrame(()=>window.fitAll());
       if (readded) saveNow();
     }
-    setStatus(readOnly ? "offline" : "saved", readOnly ? "Shared (read-only)" : "Loaded");
+    setStatus("saved", "Loaded");
   } else {
     // brand-new project: start from a blank document and save it as a NEW row
     currentId = null; currentStamp = null;
@@ -70,10 +67,9 @@ async function boot(){
       window.fitAll && requestAnimationFrame(()=>window.fitAll());
     }
     setStatus("saved","New project");
-    if (!readOnly) saveNow();
+    saveNow();
   }
-  if (readOnly) enterReadOnly();
-  else await restorePending();
+  await restorePending();
 }
 
 /* ---- offline queue: recover anything a failed save left behind ---- */
@@ -102,41 +98,14 @@ async function restorePending(){
   };
 }
 
-function enterReadOnly(){
-  ["#fcSaveBtn","#fcShareBtn"].forEach(s=>{
-    const el=$(s); if(el){ el.disabled=true; el.style.opacity=.5; el.style.pointerEvents="none"; }
-  });
-  const banner=document.createElement("div");
-  banner.style.cssText="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#171A21;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;z-index:99999;display:flex;align-items:center;gap:12px";
-  banner.innerHTML = `<span>Read-only shared view.</span>
-    <button id="fcCopyMine" style="height:28px;padding:0 12px;border:none;border-radius:7px;background:#3D6BFF;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer">Save a copy I can edit</button>`;
-  document.body.appendChild(banner);
-  banner.querySelector("#fcCopyMine").onclick = async ()=>{
-    try{
-      const t = await FlowCloud.nextTitle("Copy of " + (window.doc?.title || CFG.label || "project"));
-      const r = await FlowCloud.duplicate(window.doc, t);
-      location.href = new URL(location.href).pathname + "?id=" + r.id;
-    }catch(e){ alert("Could not copy: " + (e.message||e)); }
-  };
-}
-
-/* Postgres guard errors are permanent — retrying can never succeed. */
+/* What a second try cannot repair: the server says it in its own words. */
 function permanentError(e){
-  const m = String((e && (e.message || e.hint || e.details)) || "").toLowerCase();
-  if (m.includes("document too large")) return "This project is too large to save (2 MB limit). Try replacing large embedded images with smaller versions, then save again.";
-  if (m.includes("project limit reached")) return "You've reached the 200-project limit for this tool. Delete an old project, then save again.";
-  if (m.includes("invalid tool")) return "This tool isn't recognised by the database. Re-run the setup SQL.";
-  // An expired/!invalid token will never succeed on retry either — backing off
-  // for 30s forever would leave the user drawing into a void.
-  if (m.includes("jwt") || m.includes("token is expired") || m.includes("not authenticated")
-      || m.includes("unauthorized") || m.includes("invalid claim"))
-    return "Your session expired. Sign in again to keep saving — your work is safe on this device.";
-  return null;
+  const m = String((e && e.message) || "");
+  return m.includes("larger than") ? m + " Try replacing large pictures with smaller versions, then save again." : null;
 }
 
 let saveInFlight = false, saveAgain = false;
 async function saveNow(){
-  if (readOnly) return;
   // Two saves in flight at once both send the stamp they loaded with, so
   // the second is guaranteed to look like a conflict even though it isn't.
   // Coalesce instead: remember that another save is wanted and run it after.
@@ -224,7 +193,6 @@ function handleConflict(){
 }
 
 window.fcAutoSave = () => {
-  if (readOnly) return;
   dirty = true; setStatus("editing","Editing…");
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 1500);
@@ -241,21 +209,6 @@ const openModal = (t,h) => FCDialog.modal(t,h);
 $("#fcModalClose") && ($("#fcModalClose").onclick = ()=> FCDialog.close());
 $("#fcModal") && $("#fcModal").addEventListener("click", e=>{ if(e.target.id==="fcModal") FCDialog.close(); });
 
-$("#fcShareBtn") && ($("#fcShareBtn").onclick = async () => {
-  if (!currentId) await saveNow();
-  if (!currentId) return;
-  try{
-    const url = await FlowCloud.makeShareLink(currentId);
-    openModal(`Share this ${CFG.label}`,
-      `<p style="margin-bottom:10px;color:#4A5160">Anyone with this link can <b>view</b> (not edit) this ${CFG.label}:</p>
-       <div style="display:flex;gap:8px">
-         <input id="fcShareUrl" value="${fcEsc(url)}" readonly style="flex:1;height:38px;padding:0 10px;border:1px solid #D3D8E3;border-radius:8px;font-size:13px">
-         <button class="tbtn" id="fcCopyUrl" style="background:var(--accent,#3D6BFF);color:#fff">Copy</button>
-       </div>`);
-    $("#fcCopyUrl").onclick = ()=>{ $("#fcShareUrl").select(); FCClip.write(url); $("#fcCopyUrl").textContent="Copied ✓"; };
-  }catch(e){ alert("Could not create share link: "+(e.message||e)); }
-});
-
 async function openProjects(){
   openModal("Your projects", "<p style='color:#8B93A5'>Loading…</p>");
   const rows = await FlowCloud.list();
@@ -269,7 +222,6 @@ async function openProjects(){
     <div class="fcRow" style="display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #EEF0F5">
       <a href="?id=${fcEsc(r.id)}" style="flex:1;color:#171A21;text-decoration:none;font-weight:${r.id===currentId?700:500}">
         ${fcEsc(r.title||"Untitled")}
-        ${r.is_public?' <span style="font-size:11px;color:#2EA26B">• shared</span>':''}
       </a>
       <span style="font-size:11px;color:#8B93A5">${new Date(r.updated_at).toLocaleDateString()}</span>
       <button class="tbtn fcDup" data-id="${fcEsc(r.id)}" data-title="${fcEsc(r.title||'')}" title="Duplicate">⧉</button>
@@ -405,10 +357,10 @@ if (histBtn){ histBtn.dataset.fcNoPal="1"; histBtn.onclick = () => {
 /* ---- comments (list + canvas pins) ---- */
 const cmtBtn = $("#fcCmtBtn");
 if (cmtBtn){ cmtBtn.dataset.fcNoPal="1"; cmtBtn.onclick = () => {
-  if (currentId) FCComments.open(currentId, { readOnly });
+  if (currentId) FCComments.open(currentId);
 }; }
 
-/* Pins need canvas coordinates; the collab adapter already provides them. */
+/* Pins need canvas coordinates; the adapter of the tool provides them. */
 function setupPins(){
   const ad = window.FC_COLLAB_ADAPTER;
   if (!currentId || !ad || !ad.docToScreen || !ad.canvasPoint) return;
@@ -421,7 +373,7 @@ function setupPins(){
     onCountChange: refreshCommentBadge
   });
   // Keep pins glued to the artwork through pan/zoom.
-  window.fcRepaintPins = () => { FCComments.paintPins(); if (window.FCCollab) window.FCCollab.refreshCursors(); };
+  window.fcRepaintPins = () => FCComments.paintPins();
 }
 async function refreshCommentBadge(){
   if (!currentId || !cmtBtn) return;
@@ -438,22 +390,11 @@ async function refreshCommentBadge(){
   }catch(e){}
 }
 
-/* ---- share (people + link) replaces the old link-only dialog ---- */
+/* ---- the file of this project, in its folder ---- */
 if ($("#fcShareBtn")) $("#fcShareBtn").onclick = async () => {
   if (!currentId) await saveNow();
   if (currentId) FlowCloud.reveal(currentId);
 };
-
-/* ---- multiplayer ---- */
-async function startCollab(){
-  if (!currentId || readOnly || !window.FC_COLLAB_ADAPTER) return;
-  await FCCollab.start({
-    docId: currentId,
-    user,
-    adapter: window.FC_COLLAB_ADAPTER,
-    onRemote: () => { dirty = true; scheduleSave(); }
-  });
-}
 
 /* Snapshot periodically, and refresh the comment badge after saves. */
 const _afterSave = () => {
@@ -464,7 +405,6 @@ const _afterSave = () => {
 };
 window.fcAfterSave = _afterSave;
 
-/* one computer, one person: no live session to start */
 setupPins();
 refreshCommentBadge();
 
@@ -472,8 +412,8 @@ refreshCommentBadge();
 FCPalette.register([
   { label:"Send to another tool", group:"Bridge", run:()=> FCBridge.openMenu() },
   { label:"Version history",      group:"File",   run:()=> currentId && FCHistory.open(currentId, d=>{ APPLY_DOC(d); saveNow(); }, ()=>DOC_FOR_SEND(), ()=>titleOfSafe()) },
-  { label:"Comments",             group:"Collaborate", run:()=> currentId && FCComments.open(currentId,{readOnly}) },
-  { label:"Drop a comment pin on the canvas", group:"Collaborate", run:()=>{ const on=FCComments.togglePinMode(); window.toast && window.toast(on?"Click the canvas to place a comment":"Pin mode off"); } },
+  { label:"Notes",                group:"Notes", run:()=> currentId && FCComments.open(currentId) },
+  { label:"Put a note on the canvas", group:"Notes", run:()=>{ const on=FCComments.togglePinMode(); window.toast && window.toast(on?"Click the canvas to place a note":"Notes: off"); } },
   { label:"Tags — organise this project", group:"File", run:async ()=>{ if(currentId) await FCTags.edit(currentId, []); } },
   { label:"Trash",                group:"File",   run:()=> FCTrash.open() },
 ]);
@@ -506,7 +446,6 @@ FCStarters.init({
 });
 // Give the tool a beat to finish its first render before judging emptiness.
 setTimeout(()=>{
-  if (readOnly) return;
   // A ?starter= link from the hub builds that example straight away.
   if (FCStarters.fromURL()) return;
   FCStarters.maybeShow();
@@ -516,34 +455,6 @@ FCPalette.register([
   ...(window.fcOpenSQLImport ? [{ label:"Import SQL — build diagram from CREATE TABLE", group:"File", run:()=> window.fcOpenSQLImport() }] : []),
   ...(window.fcOpenMigration ? [{ label:"Generate migration — ALTER TABLE since a snapshot", group:"File", run:()=> window.fcOpenMigration() }] : []),
 ]);
-
-/* ---- session expiry: the one hole in the save system ---- */
-FlowCloud.client.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT" || event === "USER_DELETED"){
-    setStatus("failed", "Signed out");
-    FCDialog.modal("Your session ended", `
-      <p style="color:#4A5160;line-height:1.55;font-size:13.5px">
-        You've been signed out, so changes can no longer be saved. Your work is
-        kept safely on this device — sign in again and it will be restored.
-      </p>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">
-        <button class="tbtn" id="fcReauth" style="background:#3D6BFF;color:#fff">Sign in again</button>
-      </div>`);
-    const b = document.getElementById("fcReauth");
-    if (b) b.onclick = () => {
-      // Stash first so nothing is lost across the redirect.
-      try { FCQueue.stash(DOC_FOR_SEND(), { id: currentId, title: titleOfSafe() }); } catch(e){}
-      location.href = "login.html?next=" + encodeURIComponent(location.href);
-    };
-  }
-});
-
-/* An auth failure during save is permanent until the user signs in again. */
-window.fcAuthError = (e) => {
-  const m = String((e && e.message) || "").toLowerCase();
-  return m.includes("jwt") || m.includes("token") || m.includes("not authenticated")
-      || m.includes("unauthorized") || m.includes("401");
-};
 
 /* ---- document title in the toolbar (click to rename) ---- */
 (function docTitleField(){
@@ -590,7 +501,7 @@ if (window.FC_COLLAB_ADAPTER){
 }
 
 /* ============================================================
- * Getting work OUT: clipboard, diagram-as-code, live embed
+ * Getting work OUT: clipboard, diagram-as-code
  * ============================================================ */
 if (window.FC_EXPORT_SOURCE){
   FCShareOut.init({ source: window.FC_EXPORT_SOURCE, graph: window.FC_GRAPH || null });
@@ -598,29 +509,23 @@ if (window.FC_EXPORT_SOURCE){
   if (copyBtn){
     copyBtn.dataset.fcNoPal = "1";
     copyBtn.onclick = async () => {
-      let pub = false;
-      try {
-        const { data } = await FlowCloud.client.from("projects")
-          .select("is_public").eq("id", currentId).single();
-        pub = !!(data && data.is_public);
-      } catch(e){}
-      FCShareOut.open(currentId, { isPublic: pub });
+      FCShareOut.open();
     };
   }
   FCPalette.register([
-    { label:"Copy as image to clipboard", group:"Share", keys:"Ctrl Shift C",
+    { label:"Copy as image to clipboard", group:"Copy", keys:"Ctrl Shift C",
       run:async ()=>{ try{ const d=await FCShareOut.copyPNG({scale:2});
         window.toast && window.toast(`Image copied (${d}px)`); }
         catch(e){ window.toast && window.toast(e.message); } } },
-    { label:"Copy & embed — all formats", group:"Share",
-      run:()=> FCShareOut.open(currentId, {}) },
+    { label:"Copy — all formats", group:"Copy",
+      run:()=> FCShareOut.open() },
     ...(window.FC_GRAPH ? [
-      { label:"Copy as Mermaid", group:"Share", run:async ()=>{
+      { label:"Copy as Mermaid", group:"Copy", run:async ()=>{
           const m = FCShareOut.toMermaid();
           if(!m){ window.toast && window.toast("Nothing to convert"); return; }
           await FCClip.write(m);
           window.toast && window.toast("Mermaid copied"); } },
-      { label:"Copy as Graphviz DOT", group:"Share", run:async ()=>{
+      { label:"Copy as Graphviz DOT", group:"Copy", run:async ()=>{
           const d = FCShareOut.toDOT();
           if(!d){ window.toast && window.toast("Nothing to convert"); return; }
           await FCClip.write(d);
@@ -653,7 +558,7 @@ const FCPresent = {
         .fc-presenting #toolbar, .fc-presenting .toolbar,
         .fc-presenting #panel, .fc-presenting #inspector,
         .fc-presenting #right, .fc-presenting .panel,
-        .fc-presenting #fcCollabBar, .fc-presenting #fcPinLayer{ display:none !important; }
+        .fc-presenting #fcPinLayer{ display:none !important; }
         .fc-presenting #stage, .fc-presenting #canvas{ inset:0 !important; }
         #fcPresentBar{ position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
           display:flex; gap:8px; align-items:center; background:rgba(23,26,33,.9); color:#fff;
