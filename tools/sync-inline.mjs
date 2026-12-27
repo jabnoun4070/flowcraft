@@ -19,7 +19,7 @@ const ROOT = new URL("../flowcraft/web/", import.meta.url);
 const TARGETS = [
   ["flowcraft-poster.html", [["FCWarp", "flowcraft-warp.js"], ["FCPuppet", "flowcraft-puppet.js"],
                              ["FCFx", "flowcraft-fx.js"], ["FCIcons", "flowcraft-icons.js"]]],
-  ["flowcraft-pro.html",    [["FCBool", "flowcraft-boolean.js"], ["FCBlend", "flowcraft-blend.js"],
+  ["flowcraft-pro.html",    [["FCRoute", "flowcraft-route.js"], ["FCBool", "flowcraft-boolean.js"], ["FCBlend", "flowcraft-blend.js"],
                              ["FCVectorize", "flowcraft-vectorize.js"],
                              ["FCLetter", "flowcraft-letterpress.js"],
                              ["FCIcons", "flowcraft-icons.js"],
