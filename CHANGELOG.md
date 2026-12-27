@@ -1,3 +1,16 @@
+# 1.1.1
+
+**New**
+- An installer for Windows, `FlowCraft-Setup.exe`, with Python inside. It replaces an earlier FlowCraft and keeps projects and settings.
+- **Help**, on the first page: getting started, updates, what is ready, what is new, a report for problems, terms, privacy, the work of others and the licence (MIT).
+- Updates from inside the program: from GitHub when you ask, or from a file. The new version is tried first, and the old one stays if it does not start.
+
+**Repaired**
+- **Remove background** in the image editor of Poster used the old way by colour. It is now the same tool as everywhere, and the way by colour has its own button.
+- Removing by colour no longer runs by itself, and its sliders start again from the untouched picture instead of eating further into it.
+- A new poster opened two template windows, one over the other.
+- A picture larger than 2600 pixels lost size when its background was removed.
+
 # 1.1.0
 
 **New**

@@ -420,6 +420,7 @@ setTimeout(()=>{
 }, 350);
 FCPalette.register([
   { label:"Start from a template", group:"File", run:()=> FCStarters.open() },
+  { label:"Help: getting started, updates, about", group:"Help", run:()=> window.open("flowcraft-about.html", "_blank") },
 ]);
 
 /* ---- document title in the toolbar (click to rename) ---- */

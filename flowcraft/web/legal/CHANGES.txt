@@ -1,0 +1,52 @@
+# 1.1.1
+
+**New**
+- An installer for Windows, `FlowCraft-Setup.exe`, with Python inside. It replaces an earlier FlowCraft and keeps projects and settings.
+- **Help**, on the first page: getting started, updates, what is ready, what is new, a report for problems, terms, privacy, the work of others and the licence (MIT).
+- Updates from inside the program: from GitHub when you ask, or from a file. The new version is tried first, and the old one stays if it does not start.
+
+**Repaired**
+- **Remove background** in the image editor of Poster used the old way by colour. It is now the same tool as everywhere, and the way by colour has its own button.
+- Removing by colour no longer runs by itself, and its sliders start again from the untouched picture instead of eating further into it.
+- A new poster opened two template windows, one over the other.
+- A picture larger than 2600 pixels lost size when its background was removed.
+
+# 1.1.0
+
+**New**
+- **Remove background** finds the subject by itself (IS-Net, on the processor, offline after one download of 170 MB). Edges follow hair and leaves, the old background colour is taken out of them, and a brush brings back or erases. In Pro, Poster and the first page.
+- A drawing on one plain colour is cut out exactly, in a moment, without any download.
+- **Picture to shapes**, a new tracer. Logos and drawings: the real colours are found first, then circles, straight lines and corners are rebuilt. Photos: VTracer. Line art: one ink, also from an unevenly lit photo of paper. Colours can be changed before the shapes are added, and every piece can be its own shape.
+- Both tools work beside the page, so the window does not freeze.
+
+**Taken out**
+- Invitations, share links, live cursors, sign-in messages. The code for working together is kept in `later/`.
+- The Papershelf box on the first page. The part that connects them stays in the program for later.
+- Comments are now notes: there is one person here.
+
+**Repaired**
+- `intersectAll` in the boolean engine keeps holes. The Intersect button of Pro was already right; the note about it in 1.0.0 was wrong.
+
+# 1.0.0
+
+Made from the last version of the prototype (P1.1, 13 September 2026), with every tool kept.
+
+**New**
+- A program with its own window, icon and file type. No account and no internet: the online database is replaced by files.
+- First page: projects first, with pictures, search and trash.
+- Connection to Papershelf.
+
+**Repaired**
+- An example opened from the first page was built over the last project and replaced it.
+- **Send to** Pro and Poster made shapes that could not be seen, and links without ends. All directions work now.
+- Links between the screens of a prototype were missing in its exports and in Mermaid.
+- Pro stopped at the first save of a project of more than 2 MB. The 2 MB limit is gone.
+- Save, the project name and Projects were hidden at the end of the bar on a laptop screen.
+- Trash did nothing on the first page.
+- The poster templates opened in a corner, and over an imported poster.
+- White boxes of the Pro examples had no border on a white page.
+
+**Known limits**
+- No artboard and no clipping mask in Pro. See `docs/`.
+- Two people cannot work on one project at the same time.
+- Online picture and icon search needs the internet; everything else does not.

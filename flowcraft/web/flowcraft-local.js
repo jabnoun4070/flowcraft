@@ -70,6 +70,16 @@ export function createClient() {
   };
 }
 
+/* The last errors of the pages stay in this browser, for the report on the help page. No drawing is in them. */
+const fault = (say, at) => { try {
+  const l = (JSON.parse(localStorage.getItem("flowcraft-faults")) || []).filter(x => x.say !== say || x.at !== at);
+  l.push({ on: new Date().toISOString().slice(0, 16).replace("T", " "), page: location.pathname.slice(1), say, at });
+  localStorage.setItem("flowcraft-faults", JSON.stringify(l.slice(-12)));
+} catch { /* storage is off */ } };
+const place = s => (String(s || "").match(/[\w-]+\.(?:js|mjs|html):\d+:\d+/) || [""])[0];
+addEventListener("error", e => { if (e.message) fault(String(e.message).slice(0, 200), place(e.error?.stack)); });
+addEventListener("unhandledrejection", e => { if (e.reason instanceof Error && e.reason.name !== "AbortError") fault(String(e.reason.message).slice(0, 200), place(e.reason.stack)); });
+
 /* The program ends by itself when its last window is closed. */
 if (!window.__fcAlive) window.__fcAlive = new EventSource("/api/alive");
 

@@ -1,6 +1,7 @@
 """The program as a person uses it, in a real browser. Needs playwright and Chrome: python checks/test_desktop.py"""
 import base64, json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
+import sys as _s; _s.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +155,12 @@ try:
                 p.evaluate("FCExport.run('%s')" % {"svg": "vector", "pdf": "pdf"}[f])
             ok(f"export {f}", Path(d.value.path()).read_bytes().lstrip()[:60].find(head) >= 0)
         p.screenshot(path="/tmp/pro.png"); p.close()
+        # help and about
+        p = page("flowcraft-hub.html"); ok("the first page shows the first steps, once", "New here?" in p.inner_text("#tell")); p.click("#tell button"); p.reload(); p.wait_for_timeout(1500); ok("and not again", not p.inner_text("#tell")); p.click("text=Getting started"); p.wait_for_timeout(700)
+        from flowcraft import __version__ as V
+        for k, w in (("start", "Your first drawing"), ("updates", V), ("ready", "Finding the subject"), ("news", "Version " + V), ("report", "Copy"), ("terms", "No warranty"), ("privacy", "Who is contacted"), ("notice", "VTracer"), ("licence", "MIT License"), ("security", "Report a vulnerability"), ("about", "Jihed Jabnoun")):
+            p.click(f'nav a[href="#{k}"]'); p.wait_for_timeout(350); t = p.inner_text("main"); ok(f"help: {k}", w in t and "undefined" not in t and "**" not in t and "](" not in t, t[:200])
+        p.close()
         ok("no error in any page", not log, "\n     ".join(dict.fromkeys(log)))
         ok("nothing asks the internet", not outside, str(set(outside))[:300])
         b.close()

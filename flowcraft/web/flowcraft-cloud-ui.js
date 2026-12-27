@@ -339,12 +339,6 @@ if (sendBtn){ sendBtn.dataset.fcNoPal="1"; sendBtn.onclick = () => FCBridge.open
   } catch(e){ console.warn("handoff import failed", e); }
 })();
 
-/* The poster offers its templates before it knows which project is open. Over a
-   project that has something on it, that window goes away. */
-{ const t = document.getElementById("tplDlg");
-  const away = () => { if (t && t.open && (window.doc?.layers || []).length) t.close(); };
-  away(); setTimeout(away, 700); }
-
 /* ---- version history ---- */
 const histBtn = $("#fcHistBtn");
 if (histBtn){ histBtn.dataset.fcNoPal="1"; histBtn.onclick = () => {
@@ -452,6 +446,7 @@ setTimeout(()=>{
 }, 350);
 FCPalette.register([
   { label:"Start from a template", group:"File", run:()=> FCStarters.open() },
+  { label:"Help: getting started, updates, about", group:"Help", run:()=> window.open("flowcraft-about.html", "_blank") },
   ...(window.fcOpenSQLImport ? [{ label:"Import SQL — build diagram from CREATE TABLE", group:"File", run:()=> window.fcOpenSQLImport() }] : []),
   ...(window.fcOpenMigration ? [{ label:"Generate migration — ALTER TABLE since a snapshot", group:"File", run:()=> window.fcOpenMigration() }] : []),
 ]);
