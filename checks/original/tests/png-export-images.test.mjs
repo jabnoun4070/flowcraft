@@ -441,7 +441,7 @@ t("the map does not leak out of the export into normal rendering", () => {
       exportImgMap: null,
       letterFxExportScale: 1,
       bbox: () => ({ x: 0, y: 0, w: 100, h: 80 }),
-      connMarkup: () => "", exportShapeList: () => [], fxDefsMarkup: () => "",
+      connMarkup: () => "", layConns: l => l.join(""), exportShapeList: () => [], fxDefsMarkup: () => "",
       contiguousGroups: () => new Map(), exportGroupIds: () => new Map() });
   const img = { id: 7, type: "image", href: REMOTE, x: 0, y: 0, w: 100, h: 80, rot: 0, opacity: 1 };
   a(!/INLINED/.test(F.shapeMarkup(img, true)), "the map was set before any export ran");

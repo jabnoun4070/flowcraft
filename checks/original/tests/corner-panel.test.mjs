@@ -46,7 +46,7 @@ function liftWiring() {
     const cand = pro.slice(start, i);
     try { new Function("fmt", "shapes", "renderAll", "renderFormat", "paintShapes",
                        "connLayer", "renderOverlay", "commitPanel", "pushHistory",
-                       "state", "connMarkup", "cornerFocusList", cand); return cand; } catch { /* keep looking */ }
+                       "state", "connMarkup", "cornerFocusList", "layConns", cand); return cand; } catch { /* keep looking */ }
   }
   throw new Error("couldn't lift the per-corner wiring block");
 }
@@ -93,11 +93,11 @@ function harness(shape) {
   const connLayer = { set innerHTML(_v) { calls.conns++; }, get innerHTML() { return ""; } };
   new Function("fmt", "shapes", "renderAll", "renderFormat", "paintShapes",
                "connLayer", "renderOverlay", "commitPanel", "pushHistory",
-               "state", "connMarkup", "cornerFocusList", liftWiring())(
+               "state", "connMarkup", "cornerFocusList", "layConns", liftWiring())(
     fmt, shapes, () => calls.renderAll++, () => calls.renderFormat++,
     () => calls.paintShapes++, connLayer, () => calls.renderOverlay++,
     () => calls.commitPanel++, () => calls.pushHistory++, { conns: [] }, () => "",
-    cornerFocusList);
+    cornerFocusList, l => l.join(""));
   return { calls, listeners, shapes };
 }
 
