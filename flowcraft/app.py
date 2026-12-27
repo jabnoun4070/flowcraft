@@ -23,6 +23,7 @@ from pathlib import Path
 from . import __version__
 from .models import Models
 from .store import END, TOOLS, Conflict, Store
+from .update import MOST as MOST_UPDATE, Updates
 
 WIN = sys.platform == "win32"
 HERE = Path(__file__).resolve().parent
@@ -202,6 +203,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._alive()
         if path == "/api/shelf":
             return self._json(shelf())
+        if path == "/api/about":
+            import platform
+            return self._json({**self.server.updates.about(), "folder": str(self.server.store.folder), "program": str(HERE.parent), "python": platform.python_version(), "system": f"{platform.system()} {platform.release()} {platform.machine()}", "cores": os.cpu_count()})
         if m := re.fullmatch(r"/api/model/(\w+)", path):
             return self._try(lambda: self.server.models.state(m[1]))
         if m := re.fullmatch(r"/models/(\w+)\.onnx", path):
@@ -258,8 +262,12 @@ class Handler(SimpleHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         if n > MOST:
             return self._json({"error": f"This project is larger than {MOST >> 20} MB."}, 413)
-        st: Store = self.server.store
+        st, up = self.server.store, self.server.updates
         try:
+            if self.path == "/api/update/file":
+                if n > MOST_UPDATE:
+                    raise ValueError("This file is too large for an update.")
+                return self._json(up.take(self.rfile.read(n)))
             q = json.loads(self.rfile.read(n))
             path = self.path
             if path == "/api/table":
@@ -281,10 +289,12 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/open":
                 i = st.bring(Path(q["file"]))
                 return self._json({"page": f"flowcraft-{st.read(i)['tool']}.html?id={i}"})
+            if path == "/api/update":
+                do = {"look": up.ask, "fetch": up.fetch, "seen": up.seen, "weekly": lambda: up.weekly(bool(q.get("on"))), "apply": lambda: up.apply(self.server.server_port, self.server.stop)}[q["do"]]
+                return self._json(do())
             if path == "/api/quit":
                 self._json({"ok": True})
-                self.server.ended = True
-                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                self.server.stop()
                 return None
             return self._json({"error": "Unknown"}, 404)
         except Conflict:
@@ -300,8 +310,18 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, port, store):
         super().__init__(("127.0.0.1", port), Handler)
-        self.models = Models(HOME / "models")
+        self.gone = threading.Event()
+        self.models, self.updates = Models(HOME / "models"), Updates(settings, remember)
         self.store, self.open, self.last, self.ended, self.count = store, 0, time.monotonic() + 30, False, threading.Lock()
+
+    def stop(self):
+        self.ended = True
+        threading.Thread(target=self._close, daemon=True).start()
+
+    def _close(self):
+        self.shutdown()
+        self.server_close()                                             # the address is free for the next one
+        self.gone.set()
 
     def handle_error(self, request, address):
         if not isinstance(sys.exc_info()[1], OSError):
@@ -311,8 +331,8 @@ class Server(ThreadingHTTPServer):
         """End a while after the last window has closed."""
         while not self.ended and (self.open or time.monotonic() - self.last < QUIET):
             time.sleep(1)
-        self.ended = True
-        self.shutdown()
+        self.stop()
+        self.gone.wait(5)
 
 
 # ---------------------------------------------------------------- window, shortcut, file type
@@ -397,6 +417,20 @@ def install() -> Path:
     return start
 
 
+def end(port: int, wait: float = 12) -> None:
+    """Close a FlowCraft that is open, and wait until it is."""
+    for p in range(port, port + 10):
+        until = time.monotonic() + wait
+        while time.monotonic() < until:
+            try:
+                if not _ask(p, "/api/where").get("flowcraft"):
+                    break
+                _ask(p, "/api/quit", {})
+            except (OSError, ValueError):
+                break
+            time.sleep(.4)
+
+
 def uninstall() -> None:
     """The program goes. The projects stay."""
     if WIN:
@@ -438,7 +472,7 @@ def _server(port: int, store: Store) -> tuple[Server | None, int]:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="flowcraft", description="Diagrams, posters, prototypes, schemas and data on your own computer.")
-    ap.add_argument("file", nargs="?", help="a .flowcraft project to open, or: install, uninstall, serve")
+    ap.add_argument("file", nargs="?", help="a .flowcraft project to open, or: install, uninstall, serve, quit")
     ap.add_argument("--folder", type=Path, help="keep the projects in this folder from now on")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--version", action="version", version=__version__)
@@ -449,14 +483,20 @@ def main(argv=None) -> None:
     try:
         if a.file == "uninstall":
             return uninstall()
-        if a.file == "install":
-            for p in range(a.port, a.port + 10):                        # an earlier version that is still open ends first
+        if a.file == "quit":
+            return end(a.port)
+        behind = a.file == "behind"                                     # after an update: the window is there and waits for us
+        if behind:
+            a.file = None
+            until = time.monotonic() + 20
+            while time.monotonic() < until:
                 try:
-                    if _ask(p, "/api/where").get("flowcraft"):
-                        _ask(p, "/api/quit", {})
-                        time.sleep(1.5)
+                    _ask(a.port, "/api/where")
+                    time.sleep(.3)
                 except (OSError, ValueError):
-                    pass
+                    break
+        if a.file == "install":
+            end(a.port)                                                 # an earlier version that is still open ends first
             print("Installed at", install())
             a.file = None
             if WIN:
@@ -470,14 +510,16 @@ def main(argv=None) -> None:
         page = ""
         if srv:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
+            srv.updates.now_and_then()
+            shutil.rmtree(HERE.parent / "before", ignore_errors=True) if Updates.can() else None
         if a.file and not stay:
             page = _ask(port, "/api/open", {"file": str(Path(a.file).resolve())})["page"]
         url = f"http://127.0.0.1:{port}/{page or 'flowcraft-hub.html'}"
         print(f"FlowCraft {__version__} is open at {url}\nYour projects: {store.folder}", flush=True)
-        if not stay:
+        if not stay and not behind:
             window(url)
         if srv:
-            threading.Event().wait() if stay else srv.rest()
+            srv.gone.wait() if stay else srv.rest()
     except KeyboardInterrupt:
         pass
     except Exception as e:

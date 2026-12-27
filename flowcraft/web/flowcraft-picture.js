@@ -49,7 +49,7 @@ export async function read(src, most) {
   const W = im.naturalWidth || 1000, H = im.naturalHeight || 1000, k = Math.min(1, most / Math.max(W, H)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
   const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height);
-  return { img: { data: d.data, width: c.width, height: c.height }, full: [W, H] };
+  return { img: { data: d.data, width: c.width, height: c.height }, full: [W, H], im };
 }
 export const svgOf = (res, colour = c => c, line = false) => `<svg xmlns="http://www.w3.org/2000/svg" width="${res.width}" height="${res.height}" viewBox="0 0 ${res.width} ${res.height}">${res.layers.map(l => line ? `<path d="${l.d}" fill="none" stroke="#2F5BD8" stroke-width="1" vector-effect="non-scaling-stroke"/>` : `<path d="${l.d}" fill="${colour(l.color)}" fill-rule="evenodd"/>`).join("")}</svg>`;
 
@@ -129,7 +129,7 @@ const fit = (stage, w, h) => Math.min((stage.clientWidth - 44) / w, (stage.clien
 
 /* ---------------------------------------------------------------- Remove background */
 
-export async function cutout({ src, other, otherName = "Remove by colour or by box instead", most = 2600 } = {}) {
+export async function cutout({ src, other, otherName = "Remove by colour or by box instead", most = 2600, exact = false } = {}) {
   const ui = dialog("Remove background", `
     <h6>What is behind it?</h6><div class="seg"><button type="button" data-how="find">Anything</button><button type="button" data-how="plain">One plain colour</button></div>
     <label class="tick" data-holes hidden style="margin-top:6px"><input type="checkbox" checked><span>Also inside the drawing (the holes of letters)</span></label>
@@ -147,7 +147,7 @@ export async function cutout({ src, other, otherName = "Remove by colour or by b
     `<button type="button" class="bare" data-z="-" aria-label="Smaller">−</button><button type="button" class="bare" data-z="0">Fit</button><button type="button" class="bare" data-z="+" aria-label="Larger">+</button><button type="button" data-close2>Cancel</button><button type="button" class="go" data-apply disabled>Use this</button>`);
   const { $, $$, say, busy, close, press } = ui, stage = $(".stage"); $("[data-close2]").onclick = () => close(null);
   if (other) $("[data-other]").onclick = () => { close(null); other(); };
-  let img, full, auto, M, rgb, view = "cut", tool = "keep", back = "none", zoom = 0, cv, cx, live = true, F, how = "find"; const undo = [];
+  let img, full, auto, M, rgb, view = "cut", tool = "keep", back = "none", zoom = 0, cv, cx, live = true, F, how = "find", whole = null; const undo = [];
   ui.end.then(() => { live = false; });
 
   const colour = () => back === "white" ? [255, 255, 255] : back === "colour" ? [1, 3, 5].map(i => parseInt($("[data-pick] input").value.slice(i, i + 2), 16)) : null;
@@ -229,12 +229,21 @@ export async function cutout({ src, other, otherName = "Remove by colour or by b
     while (live && a.isConnected) { const s = await model().catch(() => null); if (!live || !a.isConnected) return; if (s && s.here) { a.remove(); return start("find"); } if (s && !s.busy) { a.remove(); return offer(s); } if (s) { a.querySelector("i").style.width = 100 * s.done / s.size + "%"; a.querySelector("[data-n]").textContent = `${mb(s.done)} of ${mb(s.size)} MB`; } await new Promise(r => setTimeout(r, 500)); }
   }
   $("[data-apply]").onclick = () => {
-    view = "cut"; F = new Float32Array(img.width * img.height); paint();
-    const mask = Uint8Array.from(F, v => v > 0.5 ? 1 : 0); close({ href: cv.toDataURL("image/png"), width: img.width, height: img.height, mask });
+    // the picture leaves without its colour behind; that one is laid under it at the end
+    const under = colour(), kept = back; view = "cut"; back = "none"; F = new Float32Array(img.width * img.height); paint(); back = kept;
+    const mask = Uint8Array.from(F, v => v > 0.5 ? 1 : 0), big = Math.max(...full) > img.width && Math.max(...full) > img.height, k = big ? Math.min(1, (exact ? 1e5 : 5000) / Math.max(...full)) : 0;
+    const out = document.createElement("canvas"); out.width = big ? Math.round(full[0] * k) : img.width; out.height = big ? Math.round(full[1] * k) : img.height;
+    const x = out.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(cv, 0, 0, out.width, out.height);
+    if (big) {                                                // inside, the picture itself with all its detail; at the edge, the cleaned colours
+      const m = document.createElement("canvas"); m.width = img.width; m.height = img.height; const y = m.getContext("2d"), d = y.createImageData(img.width, img.height); for (let i = 0; i < F.length; i++) d.data[i * 4 + 3] = Math.max(0, Math.min(1, (F[i] - 0.9) / 0.1)) * 255; y.putImageData(d, 0, 0);
+      const t = document.createElement("canvas"); t.width = out.width; t.height = out.height; const z = t.getContext("2d"); z.imageSmoothingQuality = "high"; z.drawImage(m, 0, 0, t.width, t.height); z.globalCompositeOperation = "source-in"; z.drawImage(whole, 0, 0, t.width, t.height); x.drawImage(t, 0, 0);
+    }
+    if (under) { x.globalCompositeOperation = "destination-over"; x.fillStyle = `rgb(${under})`; x.fillRect(0, 0, out.width, out.height); }
+    close({ href: out.toDataURL("image/png"), width: out.width, height: out.height, mask });
   };
   (async () => {
     busy("Opening the picture…");
-    try { ({ img, full } = await read(src, most)); const l = await look(img); if (!live) return; busy(""); await start(l.plain ? "plain" : "find"); }
+    try { ({ img, full, im: whole } = await read(src, most)); const l = await look(img); if (!live) return; busy(""); await start(l.plain ? "plain" : "find"); }
     catch (e) { busy(""); if (live) ask("This picture could not be used", e.message, [["Close", () => close(null)]]); }
   })();
   return ui.end;

@@ -607,7 +607,10 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
           <button data-tf="fv" title="Flip vertically" aria-label="Flip vertically">⇵ Flip</button>
         </div>
         <h6>Background</h6>
-        <button class="stbtn" id="iedRemoveBG" title="Auto-remove the background by color from the edges. Best for simple / solid backgrounds; refine with the eraser after." aria-label="Auto-remove the background by color from the edges.">✨ Remove background</button>
+        <button class="stbtn" id="iedCutout" title="Finds the subject by itself; correct it with a brush">✨ Remove background</button>
+        <h6 style="margin-top:12px">Or by colour</h6>
+        <div class="side-note" style="margin-bottom:6px">For a plain background only. Move Tolerance until the background is gone.</div>
+        <button class="stbtn" id="iedRemoveBG" title="Take away the colour that touches the edges of the picture">Remove by colour</button>
         <div id="iedBGRow" style="margin-top:6px">
           <div style="display:flex;align-items:center;gap:6px"><label style="font-size:11px;color:var(--ink-3);flex:0 0 auto">Tolerance</label><input type="range" id="iedBGTol" min="8" max="120" value="42" style="flex:1"><span class="val" id="iedBGTolV">42</span></div>
           <div style="display:flex;align-items:center;gap:6px"><label style="font-size:11px;color:var(--ink-3);flex:0 0 auto">Soften</label><input type="range" id="iedBGFeather" min="0" max="8" value="2" style="flex:1"><span class="val" id="iedBGFeatherV">2</span></div>
@@ -8635,7 +8638,14 @@ $("#iedFeather").addEventListener("input", e=>$("#iedFeatherV").textContent=e.ta
    Offline, color-based. Seeds from the image's outer edge (backgrounds usually touch the border),
    flood-fills matching pixels within tolerance, feathers the boundary, and erases to transparency.
    Works best on simple/solid backgrounds; refine with the eraser afterwards. */
+/* The base stays until something else is done to the picture, so a slider starts again
+   from the untouched picture instead of eating further into the last result. */
+let iedBGBase = null;
 function iedRemoveBG(){
+  if (iedBGBase && iedBGBase.undo === ied.undo && iedBGBase.n === ied.undo.length && ied.undo[ied.undo.length-1] === iedBGBase.cv){
+    const c = iedCtx(); c.clearRect(0, 0, ied.work.width, ied.work.height); c.drawImage(iedBGBase.cv, 0, 0); ied.undo.pop();
+  }
+  iedBGBase = null;
   const W = ied.work.width, H = ied.work.height;
   const ctx = iedCtx();
   const img = ctx.getImageData(0,0,W,H);
@@ -8674,9 +8684,10 @@ function iedRemoveBG(){
   }
 
   let removed=0; for (let p=0;p<W*H;p++) if (bg[p]) removed++;
-  if (removed < 4){ toast("No matching background found — try raising tolerance"); return; }
+  if (removed < 4){ toast("No matching background found — try raising tolerance"); iedPaint(); iedButtons(); return; }
 
   iedSnapshot();
+  iedBGBase = { cv: ied.undo[ied.undo.length-1], undo: ied.undo, n: ied.undo.length };
 
   // build an alpha-keep mask (255 = keep, 0 = remove), then optionally feather the edge
   const keep = new Uint8ClampedArray(W*H);
@@ -8706,8 +8717,24 @@ function iedRemoveBG(){
   toast("Background removed — use the eraser or Undo to refine");
 }
 $("#iedRemoveBG").onclick = iedRemoveBG;
-$("#iedBGTol").addEventListener("input", e=>$("#iedBGTolV").textContent=e.target.value);
-$("#iedBGFeather").addEventListener("input", e=>$("#iedBGFeatherV").textContent=e.target.value);
+let iedBGWait = 0;
+const iedBGAgain = () => { if (!iedBGBase) return; clearTimeout(iedBGWait); iedBGWait = setTimeout(iedRemoveBG, 120); };
+$("#iedBGTol").addEventListener("input", e=>{ $("#iedBGTolV").textContent=e.target.value; iedBGAgain(); });
+$("#iedBGFeather").addEventListener("input", e=>{ $("#iedBGFeatherV").textContent=e.target.value; iedBGAgain(); });
+$("#iedBGContig").addEventListener("change", iedBGAgain);
+/* The same tool as in Photo tools, in Pro and on the first page. */
+$("#iedCutout").onclick = () => {
+  if (!window.FCPicture){ iedRemoveBG(); return; }         // a page opened as a plain file
+  const l = ied.layer, work = ied.work;
+  FCPicture.cutout({ src: work.toDataURL("image/png"), exact: true }).then(async res => {
+    if (!res || ied.layer !== l || ied.work !== work || !$("#imgEdDlg").open) return;
+    const im = new Image(); im.src = res.href; await im.decode();
+    iedSnapshot();
+    const c = iedCtx(); c.clearRect(0, 0, work.width, work.height); c.drawImage(im, 0, 0, work.width, work.height);
+    delete work._fcSrc; ied.sel = null; iedPaint(); iedButtons();
+    toast("Background removed — Undo puts it back");
+  });
+};
 
 /* Undo snapshots are canvases, not data URLs.
  *
@@ -9807,7 +9834,11 @@ document.querySelectorAll("#photoPanel [data-pp]").forEach(b=> b.addEventListene
   if (!l){ toast("Select an image layer first"); return; }
   if (act === "editor"){ openImageEditor(l); }
   else if (act === "removebg" && window.FCPicture && layerImg(l)){
-    const byHand = () => { openImageEditor(l); setTimeout(()=>{ try{ iedRemoveBG(); }catch{} }, 120); };
+    const byHand = async () => {                 // shows the sliders; nothing is removed before he presses
+      openImageEditor(l);
+      for (let k = 0; k < 40 && !$("#imgEdDlg").open; k++) await new Promise(r => setTimeout(r, 50));
+      if ($("#imgEdDlg").open) iedShowTab("canvas");
+    };
     FCPicture.cutout({ src: layerImg(l), other: byHand, otherName: "Remove by colour in the image editor" }).then(res => {
       if (!res || !doc.layers.includes(l)) return;
       pushHistory(); delete l.imgRef; l.img = res.href; renderAll();
@@ -11000,7 +11031,8 @@ wireExportMenu();
   fitAll();
   updHist();
   if (migratedOld) toast("Poster was rebuilt as a free-canvas layer editor — your old poster format isn't compatible, start from a template");
-  if (fresh && !gotHandoff) setTimeout(openTemplates, 250);
+  // The start gallery of flowcraft-starters.js offers the same templates; only a page opened as a plain file needs this one.
+  if (fresh && !gotHandoff && location.protocol === "file:") setTimeout(openTemplates, 250);
 })();
 
 

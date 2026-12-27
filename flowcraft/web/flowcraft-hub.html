@@ -182,6 +182,11 @@ kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
   .explain{padding:16px;border-radius:16px}
   .who{display:none}
 }
+footer a:hover{color:var(--ink);text-decoration:underline}
+#tell .in{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;margin:22px 0 0}
+#tell p{margin:0;flex:1 1 320px;color:var(--ink-2);font-size:14px}#tell b{color:var(--ink)}
+#tell a,#tell button{font:inherit;font-size:13.5px;height:34px;display:inline-flex;align-items:center;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer}
+#tell a.go{background:#2F5BD8;border-color:#2F5BD8;color:#fff}
 .skip{position:absolute;left:-9999px;top:0;background:var(--blue);color:#fff;
   padding:9px 14px;border-radius:0 0 8px 0;z-index:999}
 .skip:focus{left:0}
@@ -197,6 +202,7 @@ kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
     <div class="brand">FlowCraft</div>
     <div class="spacer"></div>
     <span class="who" id="fcUserEmail" hidden></span>
+    <a class="ghost" href="flowcraft-about.html" style="display:inline-flex;align-items:center">Help</a>
     <button class="ghost" id="fcSignOut">Open my folder</button>
   </div>
 </header>
@@ -209,6 +215,9 @@ kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
     <p>Five tools that share one folder on your computer. Every project is a file:
        copy it, send it, keep it.</p>
   </section>
+
+  <!-- one line about a new version, or the first steps; see the end of this file -->
+  <div id="tell" role="status"></div>
 
   <!-- ============ workspace ============ -->
   <div class="sec"><h2>Your projects</h2><div class="rule"></div></div>
@@ -250,6 +259,8 @@ kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
   <footer>
     <span>Your work saves automatically as you edit.</span>
     <span>Press <kbd>Ctrl</kbd> <kbd>K</kbd> inside any tool to search every command.</span>
+    <span style="flex:1"></span>
+    <a href="flowcraft-about.html#start">Getting started</a><a href="flowcraft-about.html#updates">Updates</a><a href="flowcraft-about.html#privacy">Privacy</a><a href="flowcraft-about.html#terms">Terms</a><a href="flowcraft-about.html#about">About</a>
   </footer>
 </div>
 <!-- ===================== Quick actions =====================
@@ -875,6 +886,19 @@ $("#qaFiles").onchange = e => take(e.target.files);
 $("#qaDrop").ondragover = e => { e.preventDefault(); $("#qaDrop").style.borderColor = "var(--ink-3)"; };
 $("#qaDrop").ondragleave = () => { $("#qaDrop").style.borderColor = "var(--line)"; };
 $("#qaDrop").ondrop = e => { e.preventDefault(); $("#qaDrop").style.borderColor = "var(--line)"; take(e.dataTransfer.files); };
+
+/* ---- one line, never more: what changed, what is out, or the first steps ---- */
+(async () => {
+  const box = $("#tell"), get = k => { try { return localStorage.getItem(k); } catch { return "x"; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage is off */ } };
+  const line = (html, links, close) => {
+    box.innerHTML = `<div class="in"><p>${html}</p>${links.map(([h, t], i) => `<a href="flowcraft-about.html${h}"${i ? "" : ' class="go"'}>${t}</a>`).join("")}<button>Close</button></div>`;
+    box.querySelector("button").onclick = () => { box.innerHTML = ""; close(); };
+  };
+  let a; try { a = await (await fetch("/api/about")).json(); } catch { return; }
+  if (a.news) return line(`FlowCraft is now version <b>${esc(a.news)}</b>. Your projects are as they were.`, [["#news", "What is new"]], () => fetch("/api/update", { method: "POST", headers: { "Content-Type": "application/json", "X-FlowCraft": "1" }, body: '{"do":"seen"}' }));
+  if (a.found && get("flowcraft-known") !== a.found.version) return line(`Version <b>${esc(a.found.version)}</b> is out.`, [["#updates", "See the update"]], () => put("flowcraft-known", a.found.version));
+  if (!get("flowcraft-welcomed")) line("<b>New here?</b> Choose a tool or an example below. Your work is saved while you draw, as files in your own folder.", [["#start", "Getting started"], ["#ready", "Is everything ready?"]], () => put("flowcraft-welcomed", "1"));
+})();
 </script>
 </body>
 </html>

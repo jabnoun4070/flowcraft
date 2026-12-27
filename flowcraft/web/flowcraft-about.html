@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help and about · FlowCraft</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{--ink:#151823;--ink-2:#4A5160;--ink-3:#6B7383;--line:#E4E8F0;--line-2:#F1F3F8;--bg:#FBFCFE;--card:#fff;--blue:#2F5BD8;--tint:#EEF3FF;--good:#137A4B;--bad:#B3261E}
+@media (prefers-color-scheme:dark){:root{--ink:#F2F4F8;--ink-2:#B8BFCE;--ink-3:#8D95A8;--line:#2A3040;--line-2:#1E222D;--bg:#101219;--card:#171A23;--blue:#7C9DFF;--tint:#1C2540;--good:#5CC796;--bad:#FF8A80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Inter,system-ui,sans-serif}
+a{color:var(--blue)}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+header>div{max-width:1040px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:12px}
+header img{width:30px;height:30px}
+header b{font-size:16px;flex:1}
+.page{max-width:1040px;margin:auto;padding:28px 24px 80px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:44px}
+nav{position:sticky;top:78px;align-self:start;display:grid;gap:2px}
+nav a{color:var(--ink-2);text-decoration:none;padding:7px 11px;border-radius:8px}
+nav a:hover{background:var(--line-2)}
+nav a[aria-current]{background:var(--tint);color:var(--blue);font-weight:600}
+nav hr{border:0;border-top:1px solid var(--line);width:100%;margin:8px 0}
+main{min-width:0;max-width:72ch}main:focus{outline:none}
+h1{font-size:28px;line-height:1.2;margin:0 0 10px;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:18px;margin:32px 0 8px}
+h3{font-size:15px;margin:20px 0 4px}
+p,ul,ol{margin:0 0 12px}ul,ol{padding-left:22px}li{margin:4px 0}
+code,kbd{font:13px ui-monospace,Consolas,monospace;background:var(--line-2);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;margin:8px 0 18px;font-size:14px}
+.wide{overflow-x:auto}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--ink-2)}
+button,.btn{font:inherit;font-size:14px;display:inline-flex;align-items:center;height:38px;padding:0 15px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--ink-3)}
+button:disabled{opacity:.5;cursor:default}
+.go{background:#2F5BD8;border-color:#2F5BD8;color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.box{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 18px;margin:14px 0}
+.box>:last-child{margin-bottom:0}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 22px;margin:14px 0}
+dt{color:var(--ink-3)}dd{margin:0;overflow-wrap:anywhere}
+.note{color:var(--ink-3);font-size:14px}
+.good{color:var(--good)}.bad{color:var(--bad)}
+progress{width:100%;height:8px;accent-color:#2F5BD8}
+label.tick{display:flex;gap:9px;align-items:flex-start;cursor:pointer}label.tick input{margin-top:5px}
+textarea{width:100%;height:210px;font:12.5px/1.5 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--card);color:var(--ink)}
+@media (max-width:760px){.page{grid-template-columns:minmax(0,1fr);gap:20px;padding:16px}nav{position:static;display:flex;flex-wrap:wrap}nav hr{display:none}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<header><div><img src="icon.png" alt=""><b>FlowCraft</b><a class="btn" href="flowcraft-hub.html">Back to my projects</a></div></header>
+<div class="page">
+<nav aria-label="Help">
+  <a href="#start">Getting started</a><a href="#updates">Updates</a><a href="#ready">Is everything ready?</a><a href="#news">What is new</a><a href="#report">Report a problem</a><hr>
+  <a href="#terms">Terms of use</a><a href="#privacy">Privacy</a><a href="#notice">The work of others</a><a href="#licence">Licence</a><a href="#security">Security</a><hr>
+  <a href="#about">About</a>
+</nav>
+<main id="main" tabindex="-1"></main>
+</div>
+<script type="module">
+import { ask } from "./flowcraft-local.js";
+const main = document.getElementById("main"), esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const TITLES = { start: "Getting started", updates: "Updates", ready: "Is everything ready?", news: "What is new", report: "Report a problem", terms: "Terms of use", privacy: "Privacy", notice: "The work of others", licence: "Licence", security: "Security", about: "About FlowCraft" };
+const FILES = { news: "CHANGES", terms: "TERMS", privacy: "PRIVACY", notice: "NOTICE", security: "SECURITY", licence: "LICENSE" };
+let A = {}, now = 0;
+const mb = n => (n / 1048576).toFixed(n < 1e7 ? 1 : 0) + " MB";
+
+/* The few signs of Markdown that our own pages use. */
+function md(t) {
+  const line = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, a, u) => /^https:/.test(u) ? `<a href="${u}" target="_blank" rel="noopener">${a}</a>` : `<a href="#${{ LICENSE: "licence", "NOTICE.md": "notice", "TERMS.md": "terms", "PRIVACY.md": "privacy" }[u] || "about"}">${a}</a>`);
+  return t.replace(/\r/g, "").split(/\n{2,}/).map(b => {
+    const L = b.split("\n").filter(Boolean); if (!L.length) return "";
+    const h = L[0].match(/^(#{1,3}) (.*)/); if (h) return `<h${h[1].length}>${line(h[2])}</h${h[1].length}>` + (L.length > 1 ? md(L.slice(1).join("\n")) : "");
+    if (L[0].startsWith("|")) { const R = L.filter(r => !/^\|[-\s|]+\|$/.test(r)).map(r => r.slice(1, -1).split("|").map(c => line(c.trim()))); return `<div class="wide"><table><tr>${R[0].map(c => `<th>${c}</th>`).join("")}</tr>${R.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`; }
+    if (/^- /.test(L[0])) return `<ul>${L.map(x => `<li>${line(x.replace(/^- /, ""))}</li>`).join("")}</ul>`;
+    const k = L.findIndex(x => /^- /.test(x));
+    return k > 0 ? `<p>${line(L.slice(0, k).join(" "))}</p>` + md(L.slice(k).join("\n")) : `<p>${line(L.join(" "))}</p>`;
+  }).join("");
+}
+
+const PAGES = {
+  start: () => `<h1>Getting started</h1><p>Everything you make is a file in your own folder. There is no account, and nothing is sent anywhere.</p>
+    <h2>Your first drawing</h2><ol><li>On the first page, choose a tool: <b>Pro</b> for diagrams and logos, <b>Poster</b> for print, <b>Prototype</b> for app screens, <b>Schema</b> for databases, <b>Data</b> for a table.</li><li>Take an example or a blank page. Everything in an example can be changed.</li><li>Draw. The work is saved while you draw; the name at the top is the name of the file.</li><li>Export as a picture, SVG or PDF, or use <b>Send to</b> to go on in another tool. The original stays as it is.</li></ol>
+    <h2>Good to know</h2><ul><li><kbd>Ctrl</kbd> <kbd>K</kbd> finds any command by its name.</li><li><kbd>Ctrl</kbd> <kbd>Z</kbd> takes a step back. <b>History</b> brings back an earlier version of the project, also from another day.</li><li><b>Remove background</b> and <b>Picture to shapes</b> are in Pro and Poster when a picture is selected, and on the first page for several files at once.</li><li>A deleted project goes to <b>Trash</b> on the first page.</li></ul>
+    <h2>Install, start and update</h2>
+    <h3>With the installer</h3><p>Open <code>FlowCraft-Setup.exe</code>. Python is inside, no administrator is needed, and the icon comes to the desktop and the Start menu. The file is not signed, so Windows may say “Windows protected your PC”: press <b>More info</b>, then <b>Run anyway</b>.</p>
+    <h3>From the zip</h3><p>Unzip the whole folder and double-click <b>Start FlowCraft</b>. This way needs Python 3.10 or later. Afterwards the unzipped folder can be deleted.</p>
+    <h3>A new version</h3><p>See <a href="#updates">Updates</a>. The installer of a new version also works over the old one. Your projects stay in every case.</p>
+    <h2>Copy, move, remove</h2><ul><li><b>Backup, or another computer:</b> copy the folder of your projects. <button id="open" style="height:30px;padding:0 10px">Open my folder</button></li><li><b>Another folder:</b> start once with <code>--folder "D:\\My drawings"</code>. FlowCraft then looks there; it does not move files.</li><li><b>Remove FlowCraft:</b> in the settings of Windows, under Apps, when it came with the installer; or with <b>Remove FlowCraft</b> of the zip. Your projects stay.</li></ul>`,
+  updates: () => { const f = A.found; return `<h1>Updates</h1><p>You have version <b>${esc(A.version)}</b>.${A.looked ? ` <span class="note">Last look: ${new Date(A.looked * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.</span>` : ""}</p>
+    ${A.ready ? `<div class="box"><p><b>Version ${esc(A.ready.version)} is ready</b> (${mb(A.ready.size)}). It is tried first. If it does not start on this computer, the present one stays. The window comes back by itself after a few seconds.</p><div class="acts"><button class="go" data-do="apply">Change to ${esc(A.ready.version)}</button></div></div>`
+      : f ? `<div class="box"><p><b>Version ${esc(f.version)} is out.</b></p>${md(f.notes || "")}<div class="acts">${f.small && A.can ? `<button class="go" data-do="fetch">Get it (${mb(f.small.size)})</button>` : `<a class="btn go" href="${esc(A.page)}" target="_blank" rel="noopener">Open the download page</a>`}</div>${f.small || !A.can ? "" : `<p class="note">This version needs the full installer.</p>`}</div>` : ""}
+    <div class="acts"><button data-do="look">Look for a new version</button>${A.can ? `<button id="pick">Use a file…</button><input type="file" id="file" accept=".zip" hidden>` : ""}</div><p id="say" role="status"></p>
+    ${A.can ? `<label class="tick"><input type="checkbox" id="weekly"${A.weekly ? " checked" : ""}><span>Look once a week. FlowCraft then asks GitHub which version is the newest, and shows a line on the first page. It never changes itself without you.</span></label>` : `<p class="note">This copy runs from its source folder, so it does not change itself.</p>`}
+    <h2>What stays</h2><p>Your projects, earlier versions, settings and the model for pictures are kept in other folders than the program. An update does not touch them.</p>`; },
+  ready: async () => { const m = await ask("model/isnet"), gl = window.crossOriginIsolated, row = (ok, a, b, c = "") => `<div class="box"><p><b class="${ok ? "good" : ""}">${ok ? "Ready" : "Not there"}:</b> <b>${a}</b></p><p class="note">${b}</p>${c}</div>`;
+    return `<h1>Is everything ready?</h1>${row(true, "The five tools", "They need nothing else, and no internet.")}
+    ${row(m.here, "Finding the subject of a picture", `For Remove background on any photo. A model of ${mb(m.size)}, fetched once from GitHub and checked. Plain backgrounds are removed without it.`, m.busy ? `<progress max="${m.size}" value="${m.done}"></progress><div class="acts"><button data-model="stop">Stop</button></div>` : `${m.error ? `<p class="bad">${esc(m.error)}</p>` : ""}<div class="acts">${m.here ? `<button data-model="remove">Remove it (${mb(m.size)})</button>` : `<button class="go" data-model="get">Download ${mb(m.size)}</button>`}</div>${m.here ? "" : `<p class="note">If the download is blocked, put <code>${esc(m.file)}</code> into <code>${esc(m.folder)}</code> by hand.</p>`}`)}
+    ${row(gl, "Several processor cores", gl ? `${navigator.hardwareConcurrency} are here. Picture work uses them, and one stays free for the rest.` : "This browser gives one core only. Everything works, picture work takes longer.")}
+    ${row(navigator.onLine, "Internet", "Only for searching pictures and icons, fonts of Google, downloads and updates.")}`; },
+  report: () => { let f = []; try { f = JSON.parse(localStorage.getItem("flowcraft-faults")) || []; } catch {} return `<h1>Report a problem</h1><p>This text has versions and error messages, and nothing of your drawings. Read it, add what you did before the problem, then copy it into an issue on GitHub or a message.</p>
+    <textarea id="rep" aria-label="The report">What I did:\n\nWhat happened:\n\nFlowCraft ${esc(A.version)}, ${esc(A.system)}, Python ${esc(A.python)}, ${A.cores} cores\n${esc(navigator.userAgent)}\nWindow ${innerWidth} x ${innerHeight}, scale ${devicePixelRatio}\n${f.length ? "Last errors:\n" + f.map(x => esc(`- ${x.on} ${x.page}: ${x.say} ${x.at}`)).join("\n") : "No errors were noted."}</textarea>
+    <div class="acts"><button class="go" id="copy">Copy</button>${f.length ? `<button id="clear">Forget the errors</button>` : ""}</div><p id="say" role="status"></p>`; },
+  about: () => `<h1>About FlowCraft</h1><p>Diagrams, posters, app prototypes, database schemas and data, as one program on your own computer.</p>
+    <dl><dt>Version</dt><dd>${esc(A.version)} · <a href="#news">what is new</a></dd><dt>Made by</dt><dd>Jihed Jabnoun</dd><dt>Licence</dt><dd>MIT: free to use, change and share, without warranty</dd><dt>Your projects</dt><dd>${esc(A.folder)}</dd><dt>The program</dt><dd>${esc(A.program)}</dd></dl>
+    <div class="acts"><button id="open">Open my folder</button><a class="btn" href="#updates">Look for a new version</a><a class="btn" href="#notice">The work of others</a></div><p class="note">Copyright 2026 Jihed Jabnoun</p>`,
+};
+async function show() {
+  const k = TITLES[location.hash.slice(1)] ? location.hash.slice(1) : "start", me = ++now; document.title = TITLES[k] + " · FlowCraft";
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + k ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  let t; try { A = await ask("about"); if (FILES[k]) { const x = await (await fetch(`legal/${FILES[k]}.txt`)).text(); t = k === "licence" ? `<h1>Licence</h1>${x.split(/\n\n/).map(p => `<p>${esc(p)}</p>`).join("")}` : (k === "news" ? "<h1>What is new</h1>" + md(x.replace(/^# /gm, "## Version ")) : md(x)); } else t = await PAGES[k](); }
+  catch (e) { t = `<h1>${TITLES[k]}</h1><p class="bad">${esc(e.message)}</p>`; }
+  if (me !== now) return; const y = main.dataset.k === k ? scrollY : 0; main.dataset.k = k; main.innerHTML = t; scrollTo(0, y); if (k === "news" && A.news) ask("update", { do: "seen" });
+  if (k === "ready" && main.querySelector("progress")) setTimeout(() => me === now && show(), 700);
+}
+const say = (t, bad) => { const s = document.getElementById("say"); if (s) { s.textContent = t; s.className = bad ? "bad" : ""; } };
+main.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "open") return ask("reveal", {});
+  if (b.id === "pick") return document.getElementById("file").click();
+  if (b.id === "copy") { const t = document.getElementById("rep"); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand("copy"); } return say("Copied."); }
+  if (b.id === "clear") { localStorage.removeItem("flowcraft-faults"); return show(); }
+  try {
+    if (b.dataset.model) { await ask("model", { do: b.dataset.model, name: "isnet" }); return show(); }
+    const d = b.dataset.do; if (!d) return; b.disabled = true;
+    if (d === "look") { say("Asking GitHub…"); const r = await ask("update", { do: d }); await show(); if (!r.found) say("You have the newest version."); return; }
+    if (d === "fetch") { say("Fetching…"); await ask("update", { do: d }); return show(); }
+    if (d === "apply") {
+      say("Trying the new version…"); const { to } = await ask("update", { do: d }); say(`Changing to ${to}. This window comes back by itself.`);
+      for (let i = 0; i < 80; i++) { await new Promise(r => setTimeout(r, 500)); try { if ((await ask("where")).flowcraft === to) { location.hash = "#news"; return location.reload(); } } catch { /* it is starting */ } }
+      say("The program did not come back by itself. Open it with its icon.", true);
+    }
+  } catch (x) { b.disabled = false; say(x.message, true); }
+});
+main.addEventListener("change", async e => {
+  if (e.target.id === "weekly") return ask("update", { do: "weekly", on: e.target.checked });
+  if (e.target.id !== "file" || !e.target.files[0]) return;
+  say("Checking the file…");
+  try { const r = await fetch("/api/update/file", { method: "POST", headers: { "X-FlowCraft": "1", "Content-Type": "application/zip" }, body: e.target.files[0] }), d = await r.json(); if (!r.ok) throw new Error(d.error); show(); } catch (x) { say(x.message, true); e.target.value = ""; }
+});
+addEventListener("hashchange", () => { show(); main.focus({ preventScroll: true }); }); show();
+</script>
+</body>
+</html>
