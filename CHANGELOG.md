@@ -1,3 +1,19 @@
+# 1.1.0
+
+**New**
+- **Remove background** finds the subject by itself (IS-Net, on the processor, offline after one download of 170 MB). Edges follow hair and leaves, the old background colour is taken out of them, and a brush brings back or erases. In Pro, Poster and the first page.
+- A drawing on one plain colour is cut out exactly, in a moment, without any download.
+- **Picture to shapes**, a new tracer. Logos and drawings: the real colours are found first, then circles, straight lines and corners are rebuilt. Photos: VTracer. Line art: one ink, also from an unevenly lit photo of paper. Colours can be changed before the shapes are added, and every piece can be its own shape.
+- Both tools work beside the page, so the window does not freeze.
+
+**Taken out**
+- Invitations, share links, live cursors, sign-in messages. The code for working together is kept in `later/`.
+- The Papershelf box on the first page. The part that connects them stays in the program for later.
+- Comments are now notes: there is one person here.
+
+**Repaired**
+- `intersectAll` in the boolean engine keeps holes. The Intersect button of Pro was already right; the note about it in 1.0.0 was wrong.
+
 # 1.0.0
 
 Made from the last version of the prototype (P1.1, 13 September 2026), with every tool kept.
@@ -18,6 +34,6 @@ Made from the last version of the prototype (P1.1, 13 September 2026), with ever
 - White boxes of the Pro examples had no border on a white page.
 
 **Known limits**
-- `intersectAll` loses the holes of compound shapes. No artboard and no clipping mask in Pro. See `docs/`.
+- No artboard and no clipping mask in Pro. See `docs/`.
 - Two people cannot work on one project at the same time.
 - Online picture and icon search needs the internet; everything else does not.

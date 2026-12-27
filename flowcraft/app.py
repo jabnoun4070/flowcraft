@@ -21,6 +21,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import __version__
+from .models import Models
 from .store import END, TOOLS, Conflict, Store
 
 WIN = sys.platform == "win32"
@@ -171,6 +172,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
+        # with these two a page may use all the processor's cores; pictures from other sites still load, without cookies
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "credentialless")
         super().end_headers()
 
     def _own(self) -> bool:
@@ -190,7 +194,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
-        if not self._own() and path.startswith(("/api/", "/preview/")):
+        if not self._own() and path.startswith(("/api/", "/preview/", "/models/")):
             return self._json({"error": "This page may not ask."}, 403)
         if path == "/api/where":
             return self._json({"flowcraft": __version__, "folder": str(self.server.store.folder)})
@@ -198,6 +202,18 @@ class Handler(SimpleHTTPRequestHandler):
             return self._alive()
         if path == "/api/shelf":
             return self._json(shelf())
+        if m := re.fullmatch(r"/api/model/(\w+)", path):
+            return self._try(lambda: self.server.models.state(m[1]))
+        if m := re.fullmatch(r"/models/(\w+)\.onnx", path):
+            p = self.server.models.path(m[1])
+            if not p:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(p.stat().st_size))
+            self.end_headers()
+            with open(p, "rb") as f:
+                return shutil.copyfileobj(f, self.wfile, 1 << 20)
         if m := re.fullmatch(r"/preview/([0-9a-f-]{36})\.png", path):
             b = base64.b64decode(self.server.store.preview(m[1]) or "")
             if not b:
@@ -210,6 +226,12 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/"):
             return self._json({"error": "Unknown"}, 404)
         super().do_GET()
+
+    def _try(self, do):
+        try:
+            return self._json(do())
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
 
     def _alive(self):
         """A window keeps this open. When the last one closes, the program can end."""
@@ -251,6 +273,9 @@ class Handler(SimpleHTTPRequestHandler):
                 p = st.path(str(q.get("id"))) if q.get("id") else None
                 reveal(p or st.folder)
                 return self._json({"ok": True})
+            if path == "/api/model":
+                do = {"get": "fetch", "stop": "stop", "remove": "remove"}[q["do"]]
+                return self._json(getattr(self.server.models, do)(str(q["name"])))
             if path == "/api/shelf":
                 return self._json(connect(st, bool(q.get("move"))))
             if path == "/api/open":
@@ -275,6 +300,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, port, store):
         super().__init__(("127.0.0.1", port), Handler)
+        self.models = Models(HOME / "models")
         self.store, self.open, self.last, self.ended, self.count = store, 0, time.monotonic() + 30, False, threading.Lock()
 
     def handle_error(self, request, address):
@@ -383,6 +409,7 @@ def uninstall() -> None:
         _powershell("foreach($w in 'Desktop','Programs'){Remove-Item (Join-Path ([Environment]::GetFolderPath($w)) 'FlowCraft.lnk') -ErrorAction SilentlyContinue}")
     where = folder()
     shutil.rmtree(HOME / "app", ignore_errors=True)
+    shutil.rmtree(HOME / "models", ignore_errors=True)
     print(f"FlowCraft was removed. Your projects are still in {where}")
 
 

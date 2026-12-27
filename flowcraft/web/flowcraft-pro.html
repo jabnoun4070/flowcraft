@@ -614,7 +614,6 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
     border-left:none !important; border-top:1px solid var(--border,#E3E6EE);
     box-shadow:0 -6px 24px rgba(23,26,33,.14); z-index:60;
   }
-  #fcCollabBar{ display:none; }                    /* avatars eat the toolbar */
 }
 @media (hover: none){
   /* Touch devices: let the tool own canvas gestures, not the browser. */
@@ -673,7 +672,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:150px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
   <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
   <button class="tbtn" id="fcHistBtn" title="Version history" aria-label="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
-  <button class="tbtn" id="fcCmtBtn" title="Comments" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
+  <button class="tbtn" id="fcCmtBtn" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
   <button class="tbtn" id="fcProjectsBtn" title="Your projects" aria-label="Your projects">Projects</button>
   <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" style="background:var(--accent);color:#fff" aria-label="Save (Ctrl+S)">Save</button>
   <button class="tbtn" id="fcShareBtn" title="Show the file of this project in its folder" aria-label="Show the file of this project in its folder">Show file</button>
@@ -6794,13 +6793,6 @@ window.addEventListener("pointerup", e => {
   if (panelsStale) scheduleFullRender();
   if (d && d.kind === "pan"){ svg.style.cursor = eraserMode ? "none" : knifeMode ? "crosshair" : (handMode || spaceDown) ? "grab" : ""; }
   if (alignGuides.length){ alignGuides = []; renderOverlay(); }
-  // Tell collaborators which shapes just changed, so their canvas updates.
-  if (d && d.moved && window.FCCollab && window.FCCollab.enabled){
-    try {
-      const ids = d.items ? d.items.map(it => it.s.id) : (d.s ? [d.s.id] : []);
-      if (ids.length) window.FCCollab.push(ids);
-    } catch(err){}
-  }
   // Remember the last move so Ctrl+D can repeat it. d.items carries each
   // shape's start position, so the delta is the difference for the first one.
   if (d && d.kind === "move" && d.moved && window.FCTransform && d.items && d.items.length){
@@ -7069,6 +7061,7 @@ $("#sbuildBtn").onclick = () => setShapeBuilderMode(!sbMode);
    collide — and note the search string must not be repeated in prose here
    either, for exactly the same reason. */
 window.addEventListener("keydown", function ctrlDCapture(e){
+  if (e.target?.closest?.("dialog.fcp")) return;
   if (editorActive) return;                       // typing in a shape's label
   const meta = e.ctrlKey || e.metaKey;
   if (!meta || e.altKey || e.shiftKey) return;
@@ -7094,6 +7087,7 @@ window.addEventListener("keydown", function ctrlDCapture(e){
    by the same suites, which search for the first bare-arrow keydown listener.
    The comment cannot quote that search string either. */
 window.addEventListener("keydown", function eraserSizeCapture(e){
+  if (e.target?.closest?.("dialog.fcp")) return;
   if (!eraserMode || editorActive) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key !== "[" && e.key !== "]") return;
@@ -10339,7 +10333,7 @@ let eraserW     = 16;       // world units, changed with [ and ]
    once is a state that should not be representable. */
 let modalOpen = null;
 function setModalOpen(id){ modalOpen = id; }
-function modalIsOpen(){ return modalOpen !== null; }
+function modalIsOpen(){ return modalOpen !== null || !!document.querySelector?.("dialog.fcp[open]"); }      // or one of the picture tools
 
 /* Canvas shortcuts must not fire underneath an open modal: Escape would drop
    the selection or leave the pen tool while you were looking at the Vectorize
@@ -10365,6 +10359,7 @@ function modalIsOpen(){ return modalOpen !== null; }
    Keys aimed INSIDE the modal are left alone, or its own sliders and text
    fields would stop working. */
 window.addEventListener("keydown", function modalKeyGuard(e){
+  if (e.target?.closest?.("dialog.fcp")) return;      // the picture tools: a real modal dialog that keeps its own keys
   if (!modalIsOpen()) return;
   if (e.key === "Escape"){ closeTopModal(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   const t = e.target;
@@ -12608,15 +12603,44 @@ function splitSegment(s, si, i, curved){ // de Casteljau split at t=0.5 — inse
     return polys;
   }
 
-  function intersectAll(ringSets, rand) {
-    const biggest = rs => rs.reduce((a, b) => Math.abs(polyArea(b)) > Math.abs(polyArea(a)) ? b : a);
-    let acc = [biggest(ringSets[0])];
-    for (let i = 1; i < ringSets.length; i++) {
-      const r = polyBool(acc[0], biggest(ringSets[i]), "intersect", rand);
-      if (!r || !r.length) return [];
-      acc = [biggest(r)];
+  /* What lies inside EVERY shape, each judged even-odd over its own rings, so a
+   * hole stays a hole and a shape made of several pieces keeps them all. It used
+   * to compare only the biggest ring of each shape: a ring came back as a disc. */
+  function intersectAll(ringSets) {
+    const sets = (ringSets || []).map(rs => (rs || []).filter(r => r && r.length >= 3));
+    if (!sets.length || sets.some(rs => !rs.length)) return [];
+    const arr = buildArrangement([].concat(...sets));
+    const keep = [];
+    arr.faces.forEach((f, i) => {
+      const at = _pointInFace(arr, f);
+      if (at && sets.every(rs => pointInRings(at, rs))) keep.push(i);
+    });
+    if (!keep.length) return [];
+    // faces that touch are merged together, the others stay pieces of their own
+    const up = new Map(keep.map(i => [i, i])), root = i => { while (up.get(i) !== i) i = up.get(i); return i; };
+    const owner = new Map();
+    for (const i of keep) for (const [u, v] of arr.faces[i].edges) for (const n of [u, v]) {
+      if (owner.has(n)) { const a = root(i), b = root(owner.get(n)); if (a !== b) up.set(a, b); } else owner.set(n, i);
     }
-    return acc;
+    const groups = new Map();
+    for (const i of keep) { const r = root(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); }
+    const out = [];
+    for (const g of groups.values()) for (const r of mergeFaces(arr, g)) if (r.length >= 3) out.push(r);
+    return out;
+  }
+
+  /* A point of a face that is not inside one of the faces nested in it. */
+  function _pointInFace(arr, f) {
+    const free = q => pointInPoly(q, f.ring) && !(f.children || []).some(c => pointInPoly(q, arr.faces[c].ring));
+    const c = _pointInside(f.ring);
+    if (c && free(c)) return c;
+    for (const d of [0.01, 0.2, 1, 0.001]) for (let i = 0; i < f.ring.length; i++) {
+      const a = f.ring[i], b = f.ring[(i + 1) % f.ring.length];
+      let nx = a[1] - b[1], ny = b[0] - a[0];
+      const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+      for (const s of [d, -d]) { const q = [(a[0] + b[0]) / 2 + nx * s, (a[1] + b[1]) / 2 + ny * s]; if (free(q)) return q; }
+    }
+    return null;
   }
 
   /* A shape contributes to a boolean only if it encloses area. A line is two
@@ -15111,6 +15135,17 @@ function openVectorize(preferShape){
   const s = preferShape || (sel.size === 1 ? byId([...sel][0]) : null);
   if (!s || s.type !== "image"){ toast("Select an image to vectorize"); return; }
   if (!s.href){ toast("That image has no source to trace"); return; }
+  /* The shared tool (flowcraft-picture.js). The dialog below stays for a page
+     opened as a plain file, where a module and a worker cannot load. */
+  if (window.FCPicture){
+    FCPicture.vectorize({ src: s.href }).then(res => {
+      if (!res) return;
+      if (!state.shapes.includes(s)){ toast("That image is no longer on the canvas"); return; }
+      vecState = { ...vecState, result: res, shape: s, as: res.as };
+      vecApply();
+    });
+    return;
+  }
   const img = new Image(); img.crossOrigin = "anonymous";
   img.onload = () => {
     // Tracing a full-resolution photo is slow enough to look frozen, and the
@@ -15160,7 +15195,8 @@ function vecApply(){
   if (!res || !res.layers.length){ toast("Nothing traced yet — press Preview first"); return; }
   const src = vecState.shape;
   const box = vecPlacement(src, res);
-  const out = document.querySelector('#vecOverlay input[name="vecOut"]:checked')?.value || "paths";
+  const out = vecState.as || document.querySelector('#vecOverlay input[name="vecOut"]:checked')?.value || "paths";
+  vecState.as = null;
   pushHistory();
   // Directly above the source image, not on top of the document. Landing on top
   // would silently reorder the drawing the first time you traced anything that
@@ -15709,10 +15745,21 @@ function bgrSwatchUI(){
     ? `Picked automatically from the border — rgb(${k.join(", ")}).`
     : `rgb(${k.join(", ")})`;
 }
-function openBgRemove(preferShape){
+function openBgRemove(preferShape, byHand){
   const s = preferShape || (sel.size === 1 ? byId([...sel][0]) : null);
   if (!s || s.type !== "image"){ toast("Select an image to remove its background"); return; }
   if (!s.href){ toast("That image has no source to work on"); return; }
+  if (window.FCPicture && !byHand){
+    FCPicture.cutout({ src: s.href, other: () => openBgRemove(s, true) }).then(res => {
+      if (!res) return;
+      if (!state.shapes.includes(s)){ toast("That image is no longer on the canvas"); return; }
+      pushHistory();
+      s.href = res.href;
+      renderAll(); renderFormat(); scheduleAutosave();
+      toast("Background removed — Ctrl+Z puts the original back");
+    });
+    return;
+  }
   const img = new Image(); img.crossOrigin = "anonymous";
   img.onload = () => {
     /* Full resolution, unlike the mask tracer's 1000px cap: this REPLACES the
@@ -26299,6 +26346,7 @@ window.FC_TOOL = { tool:"pro", label:"diagram",
   valid:d=>Array.isArray(d.pages),
   titleOf:()=> (doc && doc.title) || (doc && doc.pages && doc.pages[0] && doc.pages[0].name) || "Untitled diagram" };
 </script>
+<script type="module" src="./flowcraft-picture.js"></script>
 <script type="module" src="./flowcraft-cloud-ui-pro.js"></script>
 <script type="module">
 import { FCStarters } from "./flowcraft-starters.js";

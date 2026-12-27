@@ -304,7 +304,6 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
     border-left:none !important; border-top:1px solid var(--border,#E3E6EE);
     box-shadow:0 -6px 24px rgba(23,26,33,.14); z-index:60;
   }
-  #fcCollabBar{ display:none; }                    /* avatars eat the toolbar */
 }
 @media (hover: none){
   /* Touch devices: let the tool own canvas gestures, not the browser. */
@@ -336,7 +335,7 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
   <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:150px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
   <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
   <button class="tbtn" id="fcHistBtn" title="Version history" aria-label="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
-  <button class="tbtn" id="fcCmtBtn" title="Comments" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
+  <button class="tbtn" id="fcCmtBtn" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
   <button class="tbtn" id="fcProjectsBtn" title="Your projects" aria-label="Your projects">Projects</button>
   <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" style="background:var(--accent);color:#fff" aria-label="Save (Ctrl+S)">Save</button>
   <button class="tbtn" id="fcShareBtn" title="Show the file of this project in its folder" aria-label="Show the file of this project in its folder">Show file</button>
@@ -9807,6 +9806,14 @@ document.querySelectorAll("#photoPanel [data-pp]").forEach(b=> b.addEventListene
   if (act === "vectorize"){ openVectorize(l); return; }
   if (!l){ toast("Select an image layer first"); return; }
   if (act === "editor"){ openImageEditor(l); }
+  else if (act === "removebg" && window.FCPicture && layerImg(l)){
+    const byHand = () => { openImageEditor(l); setTimeout(()=>{ try{ iedRemoveBG(); }catch{} }, 120); };
+    FCPicture.cutout({ src: layerImg(l), other: byHand, otherName: "Remove by colour in the image editor" }).then(res => {
+      if (!res || !doc.layers.includes(l)) return;
+      pushHistory(); delete l.imgRef; l.img = res.href; renderAll();
+      toast("Background removed — Ctrl+Z puts the original back");
+    });
+  }
   else if (act === "removebg"){ openImageEditor(l); setTimeout(()=>{ try{ iedRemoveBG(); }catch{} }, 120); }
   else if (act === "feather"){
     pushHistory(); l.fade = l.fade === "radial" ? l.fade : "radial"; renderCanvas(); renderProps();
@@ -9821,6 +9828,10 @@ function openVectorize(preferLayer){
   if (!l){ toast("Select an image layer to vectorize"); return; }
   const src = layerImg(l);
   if (!src){ toast("That layer has no image"); return; }
+  if (window.FCPicture){                       // the shared tool; the dialog below is for a page opened as a plain file
+    FCPicture.vectorize({ src }).then(res => { if (!res) return; vecState = { srcCanvas:null, mode:"curved", result:res, layer:l, as:res.as }; $("#vecApply").click(); });
+    return;
+  }
   const img = new Image(); img.crossOrigin = "anonymous";
   img.onload = ()=>{
     const maxDim = 1000, scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
@@ -9878,7 +9889,7 @@ $("#vecCancel")?.addEventListener("click", ()=> $("#vecDlg").close());
 $("#vecApply")?.addEventListener("click", ()=>{
   const res = vecState.result || runVectorize();
   if (!res || !res.layers.length){ toast("Nothing to vectorize yet — hit Preview first"); return; }
-  const out = document.querySelector('#vecDlg input[name="vecOut"]:checked')?.value || "paths";
+  const out = vecState.as || document.querySelector('#vecDlg input[name="vecOut"]:checked')?.value || "paths"; vecState.as = null;
   const l = vecState.layer;
   const dw = l ? l.w : Math.min(res.width, doc.canvas.w*0.6);
   const dh = l ? l.h : Math.round(dw * res.height / res.width);
@@ -11234,6 +11245,7 @@ window.fcImportPayload = (p) => {
 window.FC_TOOL = { tool:"poster", label:"poster", valid:d=>d && d.canvas && Array.isArray(d.layers), titleOf:()=> (window.doc&&window.doc.title) || "Untitled poster", newDoc:()=>{ selIds && selIds.clear && selIds.clear(); return newDoc(); } };
 </script>
 
+<script type="module" src="./flowcraft-picture.js"></script>
 <script type="module" src="./flowcraft-cloud-ui.js"></script>
 <script type="module">
 /* Two runtime patches on the shared FCExport, both applied here in Poster's

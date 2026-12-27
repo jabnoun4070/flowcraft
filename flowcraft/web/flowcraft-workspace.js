@@ -4,7 +4,6 @@
  * Sits on top of FlowCloud. Each export is independent so tools can
  * pull in only what they need.
  *   FCHistory   — snapshot + restore
- *   FCShare     — invite people, manage roles, link sharing
  *   FCComments  — anchored comments incl. share-link viewers
  *   FCTrash     — soft delete + restore
  *   FCTags      — tag a project, filter by tag
@@ -187,120 +186,6 @@ export const FCHistory = {
 };
 
 /* ============================================================
- * FCShare — people & roles
- * ============================================================ */
-export const FCShare = {
-  async members(projectId) {
-    const { data, error } = await sb.from("project_members")
-      .select("user_id,role,created_at").eq("project_id", projectId);
-    return error ? [] : (data || []);
-  },
-
-  /** Invite by email. Requires an RPC because client can't read auth.users. */
-  async invite(projectId, email, role = "editor") {
-    const { data, error } = await sb.rpc("invite_to_project", {
-      pid: projectId, invitee_email: email.trim().toLowerCase(), member_role: role
-    });
-    if (error) throw error;
-    return data;
-  },
-
-  async setRole(projectId, userId, role) {
-    const { error } = await sb.from("project_members")
-      .update({ role }).eq("project_id", projectId).eq("user_id", userId);
-    if (error) throw error;
-  },
-
-  async remove(projectId, userId) {
-    const { error } = await sb.from("project_members")
-      .delete().eq("project_id", projectId).eq("user_id", userId);
-    if (error) throw error;
-  },
-
-  async open(projectId, label = "project") {
-    FCDialog.modal("Share", "<p style='color:#8B93A5'>Loading…</p>");
-    const rows = await this.members(projectId);
-    const { data: proj } = await sb.from("projects")
-      .select("is_public,owner").eq("id", projectId).single();
-    const link = location.href.split("?")[0] + "?share=" + projectId;
-
-    FCDialog.modal("Share", `
-      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B93A5;margin-bottom:8px">Invite people</div>
-      <div style="display:flex;gap:8px;margin-bottom:6px">
-        <input id="fcInvEmail" type="email" placeholder="name@example.com"
-          style="flex:1;height:38px;padding:0 11px;border:1px solid #D3D8E3;border-radius:9px;font-size:13.5px">
-        <select id="fcInvRole" style="height:38px;border:1px solid #D3D8E3;border-radius:9px;font-size:13px;padding:0 8px">
-          <option value="editor">Can edit</option>
-          <option value="viewer">Can view</option>
-        </select>
-        <button class="tbtn" id="fcInvGo" style="background:#3D6BFF;color:#fff">Invite</button>
-      </div>
-      <div id="fcInvMsg" style="display:none;font-size:12.5px;padding:8px 10px;border-radius:8px;margin-bottom:10px"></div>
-
-      <div id="fcMemList" style="margin:12px 0">
-        ${rows.length ? rows.map(m => `
-          <div style="display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid #EEF0F5">
-            <span style="flex:1;font-size:13px;color:#171A21">${esc(m.user_id.slice(0, 8))}…</span>
-            <select class="fcMemRole" data-u="${m.user_id}" style="height:30px;border:1px solid #D3D8E3;border-radius:7px;font-size:12px">
-              <option value="editor" ${m.role === "editor" ? "selected" : ""}>Can edit</option>
-              <option value="viewer" ${m.role === "viewer" ? "selected" : ""}>Can view</option>
-            </select>
-            <button class="tbtn fcMemDel" data-u="${m.user_id}" style="color:#E5484D">✕</button>
-          </div>`).join("")
-          : "<p style='color:#8B93A5;font-size:12.5px'>No one invited yet.</p>"}
-      </div>
-
-      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B93A5;margin:16px 0 8px">Link sharing</div>
-      <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:#4A5160;cursor:pointer">
-        <input type="checkbox" id="fcPubTog" ${proj?.is_public ? "checked" : ""}>
-        Anyone with the link can view (and comment)
-      </label>
-      <div id="fcLinkRow" style="display:${proj?.is_public ? "flex" : "none"};gap:8px;margin-top:10px">
-        <input id="fcLinkUrl" value="${esc(link)}" readonly
-          style="flex:1;height:36px;padding:0 10px;border:1px solid #D3D8E3;border-radius:8px;font-size:12.5px">
-        <button class="tbtn" id="fcLinkCopy">Copy</button>
-      </div>`);
-
-    const msg = (kind, t) => {
-      const m = document.getElementById("fcInvMsg");
-      m.style.display = "block";
-      m.style.background = kind === "err" ? "#FEECEC" : "#E7F6EE";
-      m.style.color = kind === "err" ? "#B42318" : "#1B7A48";
-      m.textContent = t;
-    };
-
-    document.getElementById("fcInvGo").onclick = async () => {
-      const em = document.getElementById("fcInvEmail").value;
-      if (!em) return;
-      try {
-        await this.invite(projectId, em, document.getElementById("fcInvRole").value);
-        this.open(projectId, label);
-      } catch (e) {
-        msg("err", /not found|no user/i.test(e.message || "")
-          ? "No FlowCraft account with that email. They need to sign up first."
-          : (e.message || "Could not invite."));
-      }
-    };
-    document.querySelectorAll(".fcMemRole").forEach(s => s.onchange = async () => {
-      await this.setRole(projectId, s.dataset.u, s.value);
-    });
-    document.querySelectorAll(".fcMemDel").forEach(b => b.onclick = async () => {
-      await this.remove(projectId, b.dataset.u);
-      this.open(projectId, label);
-    });
-    document.getElementById("fcPubTog").onchange = async e => {
-      await sb.from("projects").update({ is_public: e.target.checked }).eq("id", projectId);
-      document.getElementById("fcLinkRow").style.display = e.target.checked ? "flex" : "none";
-    };
-    const lc = document.getElementById("fcLinkCopy");
-    if (lc) lc.onclick = () => {
-      (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(link);
-      lc.textContent = "Copied ✓";
-    };
-  }
-};
-
-/* ============================================================
  * FCComments
  * ============================================================ */
 export const FCComments = {
@@ -320,62 +205,43 @@ export const FCComments = {
     if (error) throw error;
   },
 
-  /** Names/emails mentioned with @ — used to highlight and to hint who to tell. */
-  mentions(body) {
-    return [...new Set(
-      (String(body || "").match(/(?:^|\s)@[\w.+-]+(?:@[\w.-]+\.\w+)?/g) || [])
-        .map(m => m.trim().slice(1).toLowerCase())
-    )];
-  },
-
-  /** Render a comment body with @mentions highlighted. */
-  renderBody(body) {
-    return esc(body).replace(/(^|\s)(@[\w.+-]+(?:@[\w.-]+\.\w+)?)/g,
-      (_, pre, m) => `${pre}<span style="background:#EAF0FF;color:#2C50CC;border-radius:4px;padding:0 3px;font-weight:600">${m}</span>`);
-  },
+  renderBody(body) { return esc(body); },
   async resolve(id, resolved = true) {
     await sb.from("project_comments").update({ resolved }).eq("id", id);
   },
   async remove(id) { await sb.from("project_comments").delete().eq("id", id); },
 
-  async open(projectId, { readOnly = false } = {}) {
-    FCDialog.modal("Comments", "<p style='color:#8B93A5'>Loading…</p>");
+  async open(projectId) {
+    FCDialog.modal("Notes", "<p style='color:#8B93A5'>Loading…</p>");
     const rows = await this.list(projectId);
     const open = rows.filter(r => !r.resolved), done = rows.filter(r => r.resolved);
     const item = (r) => `
       <div style="padding:10px 4px;border-bottom:1px solid #EEF0F5;${r.resolved ? "opacity:.55" : ""}">
         <div style="display:flex;align-items:baseline;gap:8px">
-          <b style="font-size:12.5px;color:#171A21">${esc(r.author_name || "Someone")}</b>
           <span style="font-size:11px;color:#8B93A5">${ago(r.created_at)}</span>
           <span style="flex:1"></span>
-          <button class="tbtn fcCRes" data-id="${r.id}" style="font-size:11px">${r.resolved ? "Reopen" : "Resolve"}</button>
+          <button class="tbtn fcCRes" data-id="${r.id}" style="font-size:11px">${r.resolved ? "Open again" : "Done"}</button>
           <button class="tbtn fcCDel" data-id="${r.id}" style="color:#E5484D;font-size:11px">✕</button>
         </div>
         <div style="font-size:13px;color:#4A5160;line-height:1.5;margin-top:4px;white-space:pre-wrap">${this.renderBody(r.body)}</div>
       </div>`;
-    FCDialog.modal("Comments", `
+    FCDialog.modal("Notes", `
       <div style="display:flex;gap:8px;margin-bottom:14px">
-        <input id="fcCBody" placeholder="Leave a comment…"
+        <input id="fcCBody" placeholder="Write a note…"
           style="flex:1;height:38px;padding:0 11px;border:1px solid #D3D8E3;border-radius:9px;font-size:13.5px">
-        <button class="tbtn" id="fcCAdd" style="background:#3D6BFF;color:#fff">Post</button>
+        <button class="tbtn" id="fcCAdd" style="background:#3D6BFF;color:#fff">Add</button>
       </div>
-      ${open.length ? open.map(item).join("") : "<p style='color:#8B93A5;font-size:13px'>No open comments.</p>"}
-      ${done.length ? `<div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B93A5;margin:16px 0 6px">Resolved</div>${done.map(item).join("")}` : ""}`);
+      ${open.length ? open.map(item).join("") : "<p style='color:#8B93A5;font-size:13px'>No notes yet.</p>"}
+      ${done.length ? `<div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B93A5;margin:16px 0 6px">Done</div>${done.map(item).join("")}` : ""}`);
 
     const post = async () => {
       const v = document.getElementById("fcCBody").value.trim();
       if (!v) return;
       try {
         await this.add(projectId, v);
-        const who = this.mentions(v);
-        if (who.length) {
-          // We can't email from the client; be honest about it rather than
-          // implying a notification was sent.
-          window.toast && window.toast(`Mentioned ${who.join(", ")} — they'll see it next time they open this project.`);
-        }
-        this.open(projectId, { readOnly });
+        this.open(projectId);
       }
-      catch (e) { alert(e.message || "Could not post."); }
+      catch (e) { alert(e.message || "The note could not be kept."); }
     };
     document.getElementById("fcCAdd").onclick = post;
     document.getElementById("fcCBody").addEventListener("keydown", e => {
@@ -384,11 +250,11 @@ export const FCComments = {
     document.querySelectorAll(".fcCRes").forEach(b => b.onclick = async () => {
       const r = rows.find(x => x.id === b.dataset.id);
       await this.resolve(b.dataset.id, !r.resolved);
-      this.open(projectId, { readOnly });
+      this.open(projectId);
     });
     document.querySelectorAll(".fcCDel").forEach(b => b.onclick = async () => {
       await this.remove(b.dataset.id);
-      this.open(projectId, { readOnly });
+      this.open(projectId);
     });
   },
 
@@ -426,7 +292,7 @@ export const FCComments = {
     this.refreshPins();
   },
 
-  /** Toggle "click the canvas to drop a comment" mode. */
+  /** Toggle "click the canvas to place a note" mode. */
   togglePinMode(on) {
     this._pinMode = on === undefined ? !this._pinMode : on;
     document.body.style.cursor = this._pinMode ? "crosshair" : "";
@@ -437,7 +303,7 @@ export const FCComments = {
         if (!pt) return;
         ev.preventDefault(); ev.stopPropagation();
         this.togglePinMode(false);
-        const body = await FCDialog.prompt("New comment", "Your comment", "");
+        const body = await FCDialog.prompt("New note", "Your note", "");
         if (!body) return;
         // Prefer anchoring to whatever element is under the click, so the
         // comment travels with the shape. Store the point too, as a fallback
@@ -523,15 +389,14 @@ export const FCComments = {
   async openThread(commentId) {
     const r = (this._pins || []).find(x => x.id === commentId);
     if (!r) return;
-    FCDialog.modal("Comment", `
+    FCDialog.modal("Note", `
       <div style="padding:4px 0 12px">
-        <b style="font-size:12.5px">${esc(r.author_name || "Someone")}</b>
         <span style="font-size:11px;color:#8B93A5;margin-left:6px">${ago(r.created_at)}</span>
         <div style="font-size:13.5px;color:#4A5160;line-height:1.55;margin-top:6px;white-space:pre-wrap">${this.renderBody(r.body)}</div>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid #EEF0F5;padding-top:12px">
         <button class="tbtn" id="fcPinDel" style="color:#E5484D">Delete</button>
-        <button class="tbtn" id="fcPinRes" style="background:#2EA26B;color:#fff">Resolve</button>
+        <button class="tbtn" id="fcPinRes" style="background:#2EA26B;color:#fff">Done</button>
       </div>`);
     document.getElementById("fcPinRes").onclick = async () => {
       await this.resolve(commentId, true); FCDialog.close(); this.refreshPins();
@@ -626,4 +491,4 @@ export const FCTags = {
   }
 };
 
-Object.assign(window, { FCHistory, FCShare, FCComments, FCTrash, FCTags });
+Object.assign(window, { FCHistory, FCComments, FCTrash, FCTags });

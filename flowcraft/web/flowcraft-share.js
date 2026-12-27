@@ -123,24 +123,11 @@ export const FCShareOut = {
     return lines.join("\n");
   },
 
-  /* ---------- embed ---------- */
-
-  embedSnippet(projectId) {
-    const base = location.href.split("?")[0];
-    const url = `${base}?share=${projectId}&embed=1`;
-    return {
-      url,
-      iframe: `<iframe src="${url}" width="100%" height="520" style="border:1px solid #E3E6EE;border-radius:12px" loading="lazy" title="FlowCraft diagram"></iframe>`,
-      markdown: `[View diagram](${url})`
-    };
-  },
-
   /* ---------- UI ---------- */
 
-  open(projectId, { isPublic = false } = {}) {
+  open() {
     const mermaid = this.toMermaid();
     const dot = this.toDOT();
-    const em = null;      // a live link needs a website; on the desktop the project is a file
 
     const row = (id, name, note) => `
       <button class="tbtn fcSO" data-a="${id}"
@@ -161,16 +148,6 @@ export const FCShareOut = {
       ${mermaid ? row("mermaid", "Copy as Mermaid", "Renders natively in GitHub, GitLab and Notion") : ""}
       ${dot ? row("dot", "Copy as Graphviz DOT", "Version-controllable text, renders anywhere") : ""}` : ""}
 
-      ${em ? `
-      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B93A5;margin:16px 0 8px">Live embed</div>
-      <p style="font-size:12px;color:#6B7385;line-height:1.5;margin-bottom:8px">
-        ${isPublic
-          ? "Always shows the current version — edits appear without re-uploading anything."
-          : "<b>Link sharing is off.</b> Turn it on in Share, or the embed will show nothing to other people."}
-      </p>
-      ${row("iframe", "Copy embed code", "iframe for Notion, Confluence or any web page")}
-      ${row("mdlink", "Copy Markdown link", "For READMEs and issue threads")}` : ""}
-
       <div id="fcSOMsg" style="display:none;font-size:12.5px;padding:9px 11px;border-radius:8px;margin-top:10px"></div>`);
 
     const msg = (k, t) => {
@@ -189,8 +166,6 @@ export const FCShareOut = {
         if (a === "svg")     { await this.copySVG(); msg("ok", "SVG markup copied."); }
         if (a === "mermaid") { await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(mermaid); msg("ok", "Mermaid copied — paste into a ```mermaid block."); }
         if (a === "dot")     { await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(dot); msg("ok", "DOT copied."); }
-        if (a === "iframe")  { await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(em.iframe); msg("ok", "Embed code copied."); }
-        if (a === "mdlink")  { await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(em.markdown); msg("ok", "Markdown link copied."); }
       } catch (e) { msg("err", e.message || "Copy failed."); }
     });
   }
