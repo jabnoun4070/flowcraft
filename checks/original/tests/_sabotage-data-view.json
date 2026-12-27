@@ -1,0 +1,310 @@
+{
+ "canary": [
+  "CANARY — every column's statistics are empty",
+  [
+   [
+    "function colStats(i){",
+    "function colStats(i){ if (1) return {};"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "missing cells are counted as present",
+   [
+    [
+     "  const missing = vals.filter(isMissing).length;",
+     "  const missing = 0;"
+    ]
+   ]
+  ],
+  [
+   "missing cells are included in the numeric summary",
+   [
+    [
+     "  const present = vals.filter(v=>!isMissing(v));",
+     "  const present = vals;"
+    ]
+   ]
+  ],
+  [
+   "uniques counts rows instead of distinct values",
+   [
+    [
+     "uniques:new Set(present.map(String)).size };",
+     "uniques:present.length };"
+    ]
+   ]
+  ],
+  [
+   "the numeric values are not sorted, so every quantile is wrong",
+   [
+    [
+     "    const ns = present.map(toNum).filter(v=>v!==null).sort((a,b)=>a-b);",
+     "    const ns = present.map(toNum).filter(v=>v!==null);"
+    ]
+   ]
+  ],
+  [
+   "non-numeric cells are kept as nulls in the numeric summary",
+   [
+    [
+     "    const ns = present.map(toNum).filter(v=>v!==null).sort((a,b)=>a-b);",
+     "    const ns = present.map(toNum).sort((a,b)=>a-b);"
+    ]
+   ]
+  ],
+  [
+   "the standard deviation divides by n, not n-1",
+   [
+    [
+     "      s.std=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,n-1));",
+     "      s.std=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/n);"
+    ]
+   ]
+  ],
+  [
+   "min and max are taken from the ends of an unsorted list",
+   [
+    [
+     "      s.min=ns[0]; s.max=ns[n-1]; s.mean=mean;",
+     "      s.min=ns[n-1]; s.max=ns[0]; s.mean=mean;"
+    ]
+   ]
+  ],
+  [
+   "the quartiles are swapped",
+   [
+    [
+     "      s.median=quantile(ns,.5); s.q1=quantile(ns,.25); s.q3=quantile(ns,.75);",
+     "      s.median=quantile(ns,.5); s.q1=quantile(ns,.75); s.q3=quantile(ns,.25);"
+    ]
+   ]
+  ],
+  [
+   "the outlier fence stops being 1.5 IQR and nothing is ever an outlier",
+   [
+    [
+     "      s.outliers = ns.filter(v=>v < s.q1-1.5*iqr || v > s.q3+1.5*iqr).length;",
+     "      s.outliers = 0;"
+    ]
+   ]
+  ],
+  [
+   "zeros are counted as negatives",
+   [
+    [
+     "      s.negatives = ns.filter(v=>v<0).length;",
+     "      s.negatives = ns.filter(v=>v<=0).length;"
+    ]
+   ]
+  ],
+  [
+   "skewness takes the wrong sign",
+   [
+    [
+     "        s.skew = (n/((n-1)*(n-2))) * ns.reduce((a,v)=>a+((v-mean)/s.std)**3, 0);",
+     "        s.skew = -(n/((n-1)*(n-2))) * ns.reduce((a,v)=>a+((v-mean)/s.std)**3, 0);"
+    ]
+   ]
+  ],
+  [
+   "the frequency table is not sorted by count",
+   [
+    [
+     "  s.top = [...freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0, 30);",
+     "  s.top = [...freq.entries()].slice(0, 30);"
+    ]
+   ]
+  ],
+  [
+   "statistics are cached but never cleared, so the panel shows old data",
+   [
+    [
+     "function invalidate(){ statsCache.clear(); viewCache = null; }",
+     "function invalidate(){ viewCache = null; }"
+    ]
+   ]
+  ],
+  [
+   "the view cache is never cleared, so a filter change shows the old rows",
+   [
+    [
+     "function invalidate(){ statsCache.clear(); viewCache = null; }",
+     "function invalidate(){ statsCache.clear(); }"
+    ]
+   ]
+  ],
+  [
+   "search matches only the first column",
+   [
+    [
+     "    if (!r.some(v=>String(v).toLowerCase().includes(q))) return false;",
+     "    if (!String(r[0]).toLowerCase().includes(q)) return false;"
+    ]
+   ]
+  ],
+  [
+   "search becomes case-sensitive",
+   [
+    [
+     "    const q = searchQ.toLowerCase();",
+     "    const q = searchQ;"
+    ]
+   ]
+  ],
+  [
+   "contains becomes case-sensitive",
+   [
+    [
+     "      case \"contains\": if (!String(v).toLowerCase().includes(String(f.val).toLowerCase())) return false; break;",
+     "      case \"contains\": if (!String(v).includes(String(f.val))) return false; break;"
+    ]
+   ]
+  ],
+  [
+   "equals becomes a substring test",
+   [
+    [
+     "      case \"equals\": if (String(v).trim() !== String(f.val)) return false; break;",
+     "      case \"equals\": if (!String(v).includes(String(f.val))) return false; break;"
+    ]
+   ]
+  ],
+  [
+   "not-equals is inverted",
+   [
+    [
+     "      case \"notequals\": if (String(v).trim() === String(f.val)) return false; break;",
+     "      case \"notequals\": if (String(v).trim() !== String(f.val)) return false; break;"
+    ]
+   ]
+  ],
+  [
+   "a non-numeric cell passes numeric comparisons, so blanks get deleted by a filter",
+   [
+    [
+     "      case \">\": { const n=toNum(v); if (n===null || !(n > +f.val)) return false; break; }",
+     "      case \">\": { const n=toNum(v); if (!(n > +f.val)) return false; break; }"
+    ]
+   ]
+  ],
+  [
+   "between excludes its own endpoints",
+   [
+    [
+     "      case \"between\": { const n=toNum(v); if (n===null || n < +f.val || n > +f.val2) return false; break; }",
+     "      case \"between\": { const n=toNum(v); if (n===null || n <= +f.val || n >= +f.val2) return false; break; }"
+    ]
+   ]
+  ],
+  [
+   "missing and not-missing are swapped",
+   [
+    [
+     "      case \"missing\": if (!isMissing(v)) return false; break;\n      case \"notmissing\": if (isMissing(v)) return false; break;",
+     "      case \"missing\": if (isMissing(v)) return false; break;\n      case \"notmissing\": if (!isMissing(v)) return false; break;"
+    ]
+   ]
+  ],
+  [
+   "filters are ignored entirely, so every row is in the view",
+   [
+    [
+     "  for (let i=0;i<ds.rows.length;i++) if (!filtered || rowMatches(ds.rows[i])) idx.push(i);",
+     "  for (let i=0;i<ds.rows.length;i++) idx.push(i);"
+    ]
+   ]
+  ],
+  [
+   "a numeric column is sorted as text, so 10 lands between 1 and 2",
+   [
+    [
+     "    const isNum = colType(sortCol)===\"num\";",
+     "    const isNum = false;"
+    ]
+   ]
+  ],
+  [
+   "the sort direction is ignored",
+   [
+    [
+     "      if (isNum){ const x=toNum(va), y=toNum(vb); return ((x??-Infinity)-(y??-Infinity))*sortDir; }",
+     "      if (isNum){ const x=toNum(va), y=toNum(vb); return ((x??-Infinity)-(y??-Infinity)); }"
+    ]
+   ]
+  ],
+  [
+   "missing values scatter through a numeric sort instead of grouping",
+   [
+    [
+     "      if (isNum){ const x=toNum(va), y=toNum(vb); return ((x??-Infinity)-(y??-Infinity))*sortDir; }",
+     "      if (isNum){ const x=toNum(va), y=toNum(vb); return ((x??0)-(y??0))*sortDir; }"
+    ]
+   ]
+  ],
+  [
+   "a value typed with the operator is thrown away, so the prompt asks twice",
+   [
+    [
+     "  const m = raw.match(/^(<>|>=|<=|==|!=|=|>|<)\\s*(.*)$/)",
+     "  const m = raw.match(/^(<>|>=|<=|==|!=|=|>|<)()$/)"
+    ]
+   ]
+  ],
+  [
+   "the operator is not lowercased, so CONTAINS is refused",
+   [
+    [
+     "  const head = m[1].toLowerCase(), rest = m[2].trim();",
+     "  const head = m[1], rest = m[2].trim();"
+    ]
+   ]
+  ],
+  [
+   "= and != stop being understood",
+   [
+    [
+     "  const ALIAS = { \"=\":\"equals\", \"==\":\"equals\", \"!=\":\"notequals\", \"<>\":\"notequals\" };",
+     "  const ALIAS = {};"
+    ]
+   ]
+  ],
+  [
+   ">= is silently mapped onto >, applying a comparison rowMatches never implements",
+   [
+    [
+     "  if (head === \">=\" || head === \"<=\")\n    return { error: `“${head}” is not supported — use ${head[0]} , or “between” for a range.` };",
+     "  if (head === \">=\" || head === \"<=\") return { op: head[0], val: rest };"
+    ]
+   ]
+  ],
+  [
+   "a refusal stops naming what the person typed",
+   [
+    [
+     "    return { error: `Couldn't read an operator from “${raw}”. Try one of: ${VALID.join(\", \")}.` };",
+     "    return { error: \"Unknown operator\" };"
+    ]
+   ]
+  ],
+  [
+   "an operator outside what rowMatches implements is accepted",
+   [
+    [
+     "  if (!VALID.includes(op))",
+     "  if (false)"
+    ]
+   ]
+  ],
+  [
+   "the prompt ignores the parse result and takes the raw text",
+   [
+    [
+     "  const r = parseFilterOp(op);\n  if (r.error){ toast(r.error); return; }\n  const o = r.op;",
+     "  const r = parseFilterOp(op);\n  const o = op.trim().toLowerCase();"
+    ]
+   ]
+  ]
+ ]
+}

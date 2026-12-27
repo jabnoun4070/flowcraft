@@ -1,0 +1,710 @@
+{
+ "canaries": [
+  [
+   "CANARY (mermaid) — the exporter emits nothing",
+   [
+    [
+     "function copyMermaid(){",
+     "function copyMermaid(){ if (1) { console.log(\"graph TD\"); return; }"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "CANARY (sheet) — every formula evaluates to 1",
+   [
+    [
+     "function evalCell(t, r, c, seen){",
+     "function evalCell(t, r, c, seen){ if (1) return \"1\";"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "CANARY (starters) — the gallery is never offered",
+   [
+    [
+     "const fcOpenStarters = () => { if (!FCStarters.fromURL()) FCStarters.maybeShow(); };",
+     "const fcOpenStarters = () => {};"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ]
+ ],
+ "sabotages": [
+  [
+   "the comment strip ignores quoting again, so %% inside a label truncates it",
+   [
+    [
+     "    if (line[i]===\"%\" && line[i+1]===\"%\" && !m[i]) return line.slice(0,i);",
+     "    if (line[i]===\"%\" && line[i+1]===\"%\") return line.slice(0,i);"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the statement splitter ignores quoting, so a label with a semicolon becomes two nodes",
+   [
+    [
+     "    if (line[i]===\";\" && !m[i]){ out.push(line.slice(start,i)); start = i+1; }",
+     "    if (line[i]===\";\"){ out.push(line.slice(start,i)); start = i+1; }"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the quote mask never enters a quoted region, so every helper is blind again",
+   [
+    [
+     "    if (s[i] === '\"'){ mask[i] = true; q = !q; continue; }",
+     "    if (s[i] === '\"'){ mask[i] = true; continue; }"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the quote mask never leaves a quoted region, so everything after the first quote is protected",
+   [
+    [
+     "  let q = false;\n  for (let i=0;i<s.length;i++){\n    if (s[i] === '\"'){ mask[i] = true; q = !q; continue; }",
+     "  let q = false;\n  for (let i=0;i<s.length;i++){\n    if (s[i] === '\"'){ mask[i] = true; q = true; continue; }"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a quoted node falls back to the regex, which stops at the first bracket",
+   [
+    [
+     "        const qn = mmdQuotedNode(rest);",
+     "        const qn = null;"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the quoted-label scanner stops at the first bracket instead of the closing quote",
+   [
+    [
+     "    while (j < rest.length && rest[j] !== '\"') j++;",
+     "    while (j < rest.length && rest[j] !== '\"' && !rest.startsWith(close, j)) j++;"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a quoted label is accepted without checking that its bracket closes",
+   [
+    [
+     "    if (!rest.startsWith(close, j+1)) return null;        // not this bracket",
+     "    if (false) return null;        // not this bracket"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the bracket table is searched shortest-first, so (( is read as ( and the type is lost",
+   [
+    [
+     "const MMD_BRACKETS = [[\"((\",\"))\"],[\"([\",\"])\"],[\"[(\",\")]\"],[\"[/\",\"/]\"],[\"{{\",\"}}\"],[\"{\",\"}\"],[\"(\",\")\"],[\"[\",\"]\"]];",
+     "const MMD_BRACKETS = [[\"(\",\")\"],[\"[\",\"]\"],[\"((\",\"))\"],[\"([\",\"])\"],[\"[(\",\")]\"],[\"[/\",\"/]\"],[\"{{\",\"}}\"],[\"{\",\"}\"]];"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the consumed length is measured from the regex match, so a quoted label leaves a tail behind",
+   [
+    [
+     "        rest = rest.slice(qn ? qn.len : nm[0].length).trim();",
+     "        rest = rest.slice(qn ? qn.br.length : nm[0].length).trim();"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "an edge label keeps the quotes the exporter wrote around it",
+   [
+    [
+     "    prev = { a:id, label:mmdDecode((em[2]||\"\").trim().replace(/^\"([\\s\\S]*)\"$/,\"$1\")),",
+     "    prev = { a:id, label:mmdDecode((em[2]||\"\").trim()),"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "an entity-encoded pipe is left encoded in the edge label",
+   [
+    [
+     "const mmdDecode = t => String(t).replace(/&#124;/g, \"|\");",
+     "const mmdDecode = t => String(t);"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the exporter writes edge labels unquoted, so a semicolon in one loses the link",
+   [
+    [
+     "(c.label ? '|\"' + esc(c.label).replace(/\\|/g, \"&#124;\") + '\"|' : \"\")",
+     "(c.label ? '|' + esc(c.label).replace(/\\|/g, \"&#124;\") + '|' : \"\")"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the exporter leaves a raw pipe in an edge label, which is the delimiter",
+   [
+    [
+     "esc(c.label).replace(/\\|/g, \"&#124;\")",
+     "esc(c.label)"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a newline in a node label is emitted raw instead of as a line break",
+   [
+    [
+     "  const esc = t => String(t||\"\").replace(/\"/g,\"'\").replace(/\\n/g,\"<br/>\").trim();",
+     "  const esc = t => String(t||\"\").replace(/\"/g,\"'\").trim();"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "every exported node is a rectangle, whatever it was on the canvas",
+   [
+    [
+     "      case \"diamond\": return \"{\"+lbl+\"}\";",
+     "      case \"diamond\": return \"[\"+lbl+\"]\";"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a dashed connector is exported as a solid one",
+   [
+    [
+     "    const dashed = c.dash === \"dashed\" || c.dash === \"dotted\";",
+     "    const dashed = false;"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "an arrowless connector is exported with an arrowhead",
+   [
+    [
+     "    const arr = dashed ? (c.endArrow!==\"none\" ? \"-.->\" : \"-.-\") : (c.endArrow!==\"none\" ? \"-->\" : \"---\");",
+     "    const arr = dashed ? \"-.->\" : \"-->\";"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "images and charts are exported as nodes, so their links point at boxes that are not there",
+   [
+    [
+     "  const shapes = state.shapes.filter(s => ![\"image\",\"chart\",\"frame\"].includes(s.type));",
+     "  const shapes = state.shapes.slice();"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a link whose endpoint was not exported is emitted anyway",
+   [
+    [
+     "    if (!a || !b) continue;\n    const dashed",
+     "    if (false) continue;\n    const dashed"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "the importer forgets the direction header, so LR diagrams come back top-down",
+   [
+    [
+     "      const m = line.match(/\\b(TD|TB|LR|RL|BT)\\b/i); if (m) dir = m[1].toUpperCase(); continue;",
+     "      continue;"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "unsupported statements are dropped without being counted",
+   [
+    [
+     "    if (/^(subgraph\\b|end$|classdef\\b|class\\b|style\\b|linkstyle\\b|click\\b|direction\\b)/i.test(low)){ skipped++; continue; }",
+     "    if (/^(subgraph\\b|end$|classdef\\b|class\\b|style\\b|linkstyle\\b|click\\b|direction\\b)/i.test(low)){ continue; }"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a <br/> in an imported label stays as markup instead of becoming a line break",
+   [
+    [
+     "    const label = (txt ?? \"\").trim().replace(/^\"(.*)\"$/s,\"$1\").replace(/<br\\s*\\/?>/gi,\"\\n\").trim() || id;",
+     "    const label = (txt ?? \"\").trim().replace(/^\"(.*)\"$/s,\"$1\").trim() || id;"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "a node with no label comes back blank rather than showing its id",
+   [
+    [
+     "    const label = (txt ?? \"\").trim().replace(/^\"(.*)\"$/s,\"$1\").replace(/<br\\s*\\/?>/gi,\"\\n\").trim() || id;\n",
+     "    const label = (txt ?? \"\").trim().replace(/^\"(.*)\"$/s,\"$1\").replace(/<br\\s*\\/?>/gi,\"\\n\").trim();\n"
+    ]
+   ],
+   "pro",
+   "pro-mermaid-roundtrip.test.mjs"
+  ],
+  [
+   "an average over nothing reports a real-looking zero again",
+   [
+    [
+     "  AVERAGE: v => v.length ? v.reduce((a,b)=>a+b,0)/v.length : NaN,",
+     "  AVERAGE: v => v.length ? v.reduce((a,b)=>a+b,0)/v.length : 0,"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a median over nothing reports zero",
+   [
+    [
+     "  MEDIAN: v => v.length ? quantile(v, .5) : NaN,",
+     "  MEDIAN: v => quantile(v, .5),"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a standard deviation over nothing reports zero",
+   [
+    [
+     "  STDEV: v => v.length ? sampleStd(v) : NaN,",
+     "  STDEV: v => sampleStd(v),"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a variance over nothing reports zero",
+   [
+    [
+     "  VAR: v => v.length ? sampleStd(v)**2 : NaN,",
+     "  VAR: v => sampleStd(v)**2,"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a sum over an empty range becomes an error rather than zero",
+   [
+    [
+     "  SUM: v => v.reduce((a,b)=>a+b,0),",
+     "  SUM: v => v.length ? v.reduce((a,b)=>a+b,0) : NaN,"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "the percent rewrite eats the modulo operator again",
+   [
+    [
+     "      s2 = s2.replace(/(\\d+(?:\\.\\d+)?)%(?![\\d.(A-Z])/g, (mm,d) => String(parseFloat(d)/100));",
+     "      s2 = s2.replace(/(\\d+(?:\\.\\d+)?)%/g, (mm,d) => String(parseFloat(d)/100));"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a trailing percent stops being a percent",
+   [
+    [
+     "      s2 = s2.replace(/(\\d+(?:\\.\\d+)?)%(?![\\d.(A-Z])/g, (mm,d) => String(parseFloat(d)/100));\n",
+     "\n"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "division by zero returns Infinity instead of #DIV/0!",
+   [
+    [
+     "        const d = parseUnary();\n        if (d === 0) throw new Error(\"div0\");\n        v /= d;",
+     "        const d = parseUnary();\n        v /= d;"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "exponentiation binds left to right, so 2^3^2 is 64",
+   [
+    [
+     "    if (s[i] === \"^\"){ i++; return Math.pow(base, parseUnary()); }",
+     "    if (s[i] === \"^\"){ i++; return Math.pow(base, parseAtom()); }"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "multiplication no longer binds tighter than addition",
+   [
+    [
+     "  function parseAdd(){\n    let v = parseMul();",
+     "  function parseAdd(){\n    let v = parseUnary();"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "trailing junk after a valid expression is ignored instead of reported",
+   [
+    [
+     "  if (i !== s.length) throw new Error(\"trailing input\");",
+     "  if (false) throw new Error(\"trailing input\");"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a two-character comparison is read as its first character, so <= becomes <",
+   [
+    [
+     "      for (const o of [\"<>\", \"<=\", \">=\", \"==\", \"!=\", \"<\", \">\", \"=\"]){",
+     "      for (const o of [\"<\", \">\", \"=\", \"<>\", \"<=\", \">=\", \"==\", \"!=\"]){"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a range that starts past the last row is clamped to a plausible wrong answer",
+   [
+    [
+     "      if (Math.min(r1,r2) > maxR || Math.min(c1,c2) > maxC || r1 < 0 || c1 < 0){\n        err = \"#REF\"; return [];\n      }",
+     "      if (false){\n        err = \"#REF\"; return [];\n      }"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a range includes the cell holding the formula, which then reports a cycle",
+   [
+    [
+     "          if (rr === r && cc === c) continue;   // never include self",
+     "          if (false) continue;   // never include self"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "text in a referenced cell is read as zero instead of #VALUE",
+   [
+    [
+     "      if (isNaN(v)){ err = \"#VALUE\"; return 0; }",
+     "      if (isNaN(v)){ return 0; }"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a self-referring cell recurses instead of reporting #CYCLE",
+   [
+    [
+     "  if (seen.has(key)) return \"#CYCLE\";",
+     "  if (false) return \"#CYCLE\";"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a whole-column range runs one row past the table",
+   [
+    [
+     "    const lastRow = Math.max(1, (t.data ? t.data.length : 1));",
+     "    const lastRow = Math.max(1, (t.data ? t.data.length : 1) + 1);"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "absolute references stop being stripped, so $A$1 is not a reference",
+   [
+    [
+     "    ex = ex.replace(/\\$/g, \"\");",
+     "    ex = ex;"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "the sample standard deviation divides by n instead of n-1",
+   [
+    [
+     "  return Math.sqrt(v.reduce((a,x)=>a+(x-m)*(x-m),0)/(n-1));",
+     "  return Math.sqrt(v.reduce((a,x)=>a+(x-m)*(x-m),0)/n);"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "the correlation drops the covariance term's mean correction",
+   [
+    [
+     "  return dd > 0 ? (n*sxy - sx*sy)/Math.sqrt(dd) : NaN;",
+     "  return dd > 0 ? (n*sxy)/Math.sqrt(dd) : NaN;"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "the quantile takes the lower of the two bracketing values instead of interpolating",
+   [
+    [
+     "  return s[lo] + (s[hi]-s[lo]) * (i-lo);",
+     "  return s[lo];"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "the regression slope and intercept are swapped",
+   [
+    [
+     "  const m = (n*sxy - sx*sy)/den, b = (sy - m*sx)/n;",
+     "  const b = (n*sxy - sx*sy)/den, m = (sy - b*sx)/n;"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "a nested call that never resolves falls through to the scalar parser",
+   [
+    [
+     "    if (!err && FNRE.test(ex)) err = \"#ERR\";",
+     "    if (false) err = \"#ERR\";"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "PERCENTILE stops accepting 90 for the 90th percentile",
+   [
+    [
+     "      let pp = numExpr(args[1] ?? \"0.5\"); if (pp > 1) pp /= 100;",
+     "      let pp = numExpr(args[1] ?? \"0.5\");"
+    ]
+   ],
+   "pro",
+   "pro-sheet-formulas.test.mjs"
+  ],
+  [
+   "init() is never called again, which is the state four apps shipped in",
+   [
+    [
+     "FCStarters.init({\n  tool: \"pro\",",
+     "FCStarters.noinit({\n  tool: \"pro\","
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the gallery is registered under a tool name nothing looks up",
+   [
+    [
+     "FCStarters.init({\n  tool: \"pro\",",
+     "FCStarters.init({\n  tool: \"diagram\","
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the emptiness test ignores connectors, so a document of pure links looks empty",
+   [
+    [
+     "  isEmpty: () => !state.shapes.length && !(state.conns || []).length,",
+     "  isEmpty: () => !state.shapes.length,"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the emptiness test is inverted",
+   [
+    [
+     "  isEmpty: () => !state.shapes.length && !(state.conns || []).length,",
+     "  isEmpty: () => !!state.shapes.length,"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the gallery opens at module-evaluation time, before the restore has finished",
+   [
+    [
+     "if (window.__fcReady) fcOpenStarters();\nelse window.addEventListener(\"fc-ready\", fcOpenStarters, { once: true });",
+     "fcOpenStarters();"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "a tab that finished loading first is left waiting for an event already fired",
+   [
+    [
+     "if (window.__fcReady) fcOpenStarters();",
+     "if (false) fcOpenStarters();"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the deep link is never consulted, so ?starter= falls back to the gallery",
+   [
+    [
+     "const fcOpenStarters = () => { if (!FCStarters.fromURL()) FCStarters.maybeShow(); };",
+     "const fcOpenStarters = () => { FCStarters.maybeShow(); };"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the gallery opens on top of a deep-linked starter",
+   [
+    [
+     "const fcOpenStarters = () => { if (!FCStarters.fromURL()) FCStarters.maybeShow(); };",
+     "const fcOpenStarters = () => { FCStarters.fromURL(); FCStarters.maybeShow(); };"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the app never announces that it has finished loading",
+   [
+    [
+     "  window.dispatchEvent(new CustomEvent(\"fc-ready\"));",
+     "  void 0;"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the ready flag is never set, so a late module waits forever",
+   [
+    [
+     "  window.__fcReady = true;",
+     "  void 0;"
+    ]
+   ],
+   "pro",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "an unknown ?starter= id reports itself handled and leaves a blank canvas",
+   [
+    [
+     "    if (!s || !s.build) return false;",
+     "    if (!s || !s.build) return true;"
+    ]
+   ],
+   "starters",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the gallery offers itself on every load, not only the first",
+   [
+    [
+     "    if (this._shown) return false;",
+     "    if (false) return false;"
+    ]
+   ],
+   "starters",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "the gallery ignores whether the document is empty",
+   [
+    [
+     "    try { if (this._isEmpty && !this._isEmpty()) return false; } catch (e) { return false; }",
+     "    try { if (false) return false; } catch (e) { return false; }"
+    ]
+   ],
+   "starters",
+   "pro-starters.test.mjs"
+  ],
+  [
+   "a deep link builds the starter but also lets the gallery through afterwards",
+   [
+    [
+     "    this._shown = true;                     // don't also pop the gallery",
+     "    void 0;"
+    ]
+   ],
+   "starters",
+   "pro-starters.test.mjs"
+  ]
+ ]
+}

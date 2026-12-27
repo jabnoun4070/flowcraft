@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCraft Schema — ER Designer</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --ink:#171A21; --ink-2:#4A5160; --ink-3:#8B93A5;
+  --panel:#FFFFFF; --canvas:#F5F6F9; --border:#E3E6EE; --border-2:#D3D8E3;
+  --accent:#3D6BFF; --accent-soft:#EAF0FF; --accent-2:#2C50CC;
+  --ok:#2EA26B; --danger:#E5484D; --hover:#F0F2F7; --field:#FAFBFD;
+  --shadow:0 8px 28px rgba(23,26,33,.10), 0 1px 3px rgba(23,26,33,.08);
+  font-size:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%; overflow:hidden}
+body{font-family:"Inter","Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--canvas); display:flex; flex-direction:column}
+button{font:inherit; color:inherit; background:none; border:none; cursor:pointer}
+input,select{font:inherit; color:inherit}
+#topbar{height:52px; flex:0 0 auto; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; padding:0 12px; z-index:30
+  /* More buttons than fit on a narrow window; scroll rather than clip. */
+  overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+  overscroll-behavior-x:contain;
+}
+#topbar::-webkit-scrollbar{ height:5px }
+#topbar::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px }
+#topbar::-webkit-scrollbar-track{ background:transparent }
+#topbar > *{ flex-shrink:0 }
+
+#brand{display:flex; align-items:center; gap:9px; margin-right:10px; user-select:none}
+#brand .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#2EA26B,#3D6BFF);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+#brand .name{font-weight:700; letter-spacing:-.01em}
+#brand .name span{color:var(--ink-3); font-weight:500}
+.tbtn{height:32px; min-width:32px; padding:0 10px; border-radius:8px; display:inline-flex; align-items:center; gap:6px; color:var(--ink-2); font-size:12.5px; font-weight:600}
+.tbtn:hover{background:var(--hover); color:var(--ink)}
+.tbtn:disabled{opacity:.35; background:none; cursor:default}
+.spacer{flex:1}
+#main{flex:1; display:flex; min-height:0}
+#stage{flex:1; position:relative; overflow:hidden; touch-action:none;
+  background-image:radial-gradient(circle, #D9DEE9 1px, transparent 1px); background-size:24px 24px}
+#world{position:absolute; left:0; top:0; transform-origin:0 0}
+#rels{position:absolute; left:0; top:0; overflow:visible; pointer-events:none}
+#rels .rel-hit{pointer-events:stroke; cursor:pointer}
+.tbl{position:absolute; min-width:190px; background:var(--panel); border:1px solid var(--border-2); border-radius:12px; box-shadow:var(--shadow); user-select:none}
+.tbl.selected{outline:2px solid var(--accent)}
+.tbl .thead{padding:9px 12px; font-weight:700; font-size:13.5px; border-bottom:1px solid var(--border); cursor:move;
+  border-radius:12px 12px 0 0; background:var(--accent-soft); color:var(--accent-2); display:flex; align-items:center; gap:7px}
+.tbl .thead .cnt{margin-left:auto; font-size:10.5px; font-weight:600; color:var(--ink-3)}
+.fld{display:flex; align-items:center; gap:7px; padding:6px 12px; font-size:12.5px; border-bottom:1px solid #F0F2F7; cursor:crosshair}
+.fld:last-child{border-bottom:none; border-radius:0 0 12px 12px}
+.fld:hover{background:var(--accent-soft)}
+.fld .key{width:15px; font-size:10.5px; flex:0 0 auto}
+.fld .fname{font-weight:600}
+.fld .ftype{margin-left:auto; color:var(--ink-3); font-size:11px; font-family:ui-monospace,monospace}
+.fld.linktarget{background:#E9F8F0; box-shadow:inset 0 0 0 1.5px var(--ok)}
+#panel{width:270px; flex:0 0 auto; background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:12px}
+#panel .empty{color:var(--ink-3); font-size:12.5px; line-height:1.55; padding:8px 2px}
+h4{font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); padding:10px 0 8px}
+.frow{display:flex; align-items:center; gap:7px; margin-bottom:7px}
+.frow label{flex:0 0 62px; font-size:12px; color:var(--ink-2)}
+.ftext{flex:1; height:28px; border:1px solid var(--border-2); border-radius:7px; padding:0 8px; background:var(--field); outline:none; min-width:0}
+.fsel{height:28px; border:1px solid var(--border-2); border-radius:7px; background:var(--field); outline:none; min-width:0}
+.ftext:focus,.fsel:focus{border-color:var(--accent); background:var(--panel)}
+.stbtn{height:30px; border:1px solid var(--border-2); border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ink-2); display:flex; align-items:center; justify-content:center; gap:6px; padding:0 10px}
+.stbtn:hover{border-color:var(--accent); color:var(--accent-2); background:var(--accent-soft)}
+.stbtn.dangr:hover{border-color:var(--danger); color:var(--danger); background:#FFF0F0}
+.fldrow{display:flex; gap:5px; align-items:center; margin-bottom:5px}
+.fldrow .ftext{height:26px; font-size:12px}
+.fldrow .fsel{height:26px; font-size:11.5px; width:86px; flex:0 0 auto}
+.fldrow .kbtn{width:24px; height:26px; border-radius:6px; font-size:10.5px; border:1px solid var(--border-2); color:var(--ink-3); flex:0 0 auto}
+.fldrow .kbtn.on{background:#FFF6E0; border-color:#EFC94C; color:#8A6D00}
+.fldrow .del{width:22px; color:var(--ink-3)}
+.fldrow .del:hover{color:var(--danger)}
+#credit{position:absolute; left:50%; transform:translateX(-50%); bottom:10px; font-size:10.5px; color:var(--ink-3); opacity:.65; pointer-events:none; user-select:none; z-index:14}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#171A21; color:#fff; font-size:12.5px; padding:9px 16px; border-radius:10px; z-index:200; opacity:0; transition:opacity .2s; box-shadow:var(--shadow)}
+.toast.show{opacity:1}
+dialog{border:none; border-radius:14px; box-shadow:var(--shadow); padding:0; max-width:640px; width:92vw}
+dialog::backdrop{background:rgba(23,26,33,.35)}
+dialog .dhead{display:flex; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border); font-weight:700}
+dialog pre{margin:0; padding:16px 18px; font:12px/1.55 ui-monospace,monospace; max-height:60vh; overflow:auto; background:var(--field); white-space:pre-wrap}
+dialog .dfoot{display:flex; gap:8px; padding:12px 18px; border-top:1px solid var(--border); justify-content:flex-end}
+
+/* ---- shared app switcher ---- */
+#appsBtnX{position:relative}
+#appsMenuX{position:fixed; z-index:400; background:var(--panel); border:1px solid var(--border-2); border-radius:12px;
+  box-shadow:var(--shadow); padding:6px; min-width:196px; display:none}
+#appsMenuX.open{display:block}
+#appsMenuX a{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; text-decoration:none;
+  color:var(--ink); font-size:12.5px; font-weight:600}
+#appsMenuX a:hover{background:var(--accent-soft); color:var(--accent-2)}
+#appsMenuX .cur{opacity:.45; pointer-events:none}
+#appsMenuX .amnote{font-size:10.5px; color:var(--ink-3); padding:6px 10px 4px; font-weight:500}
+
+/* ---------- Responsive: tablet & phone ----------
+   Design review happens on tablets. Toolbars scroll horizontally rather
+   than overflowing, panels dock to the bottom, and touch targets grow. */
+@media (max-width: 1024px){
+  #toolbar, .toolbar{ overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  #toolbar::-webkit-scrollbar, .toolbar::-webkit-scrollbar{ display:none; }
+  .tbtn{ min-width:34px; min-height:34px; flex-shrink:0; }
+  #fcDocTitle{ width:110px; }
+}
+@media (max-width: 760px){
+  .tbtn{ min-width:38px; min-height:38px; }        /* finger-sized */
+  #fcModal > div{ width:96vw !important; max-height:88vh !important; padding:16px !important; }
+  #fcPal > div{ width:96vw !important; }
+  #fcStart > div{ padding:18px !important; }
+  #fcStart [style*="minmax(190px"]{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important; }
+  /* Side panels become bottom sheets so the canvas keeps the width. */
+  #panel, #inspector, #right, .panel{
+    position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important;
+    top:auto !important; width:auto !important; max-height:46vh; overflow:auto;
+    border-left:none !important; border-top:1px solid var(--border,#E3E6EE);
+    box-shadow:0 -6px 24px rgba(23,26,33,.14); z-index:60;
+  }
+  #fcCollabBar{ display:none; }                    /* avatars eat the toolbar */
+}
+@media (hover: none){
+  /* Touch devices: let the tool own canvas gestures, not the browser. */
+  #stage, #canvas, svg#canvas{ touch-action:none; }
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div id="brand"><div class="logo">FS</div><div class="name">FlowCraft <span>Schema</span></div></div>
+  <button class="tbtn" id="appsBtnX" title="Switch between FlowCraft apps" aria-label="Switch between FlowCraft apps">▦ Apps</button>
+  <button class="tbtn" id="addTblBtn" style="background:var(--accent);color:#fff">＋ Table</button>
+  <button class="tbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">↶</button>
+  <button class="tbtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)">↷</button>
+  <div class="spacer"></div>
+  <button class="tbtn" id="fitBtn">Fit</button>
+  <button class="tbtn" id="sqlBtn">SQL ▾</button>
+  <button class="tbtn" id="saveBtn">Save JSON</button>
+  <button class="tbtn" id="openBtn">Open</button>
+  <input type="file" id="jsonInput" accept=".json" style="display:none">
+  <button class="tbtn" id="fcCopyBtn" title="Copy: picture, SVG, Mermaid" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+  <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:150px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
+  <button class="tbtn" id="fcExportBtn" title="Export image / PDF" aria-label="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></button>
+  <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+  <button class="tbtn" id="fcHistBtn" title="Version history" aria-label="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
+  <button class="tbtn" id="fcCmtBtn" title="Comments" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
+  <button class="tbtn" id="fcProjectsBtn" title="Your projects" aria-label="Your projects">Projects</button>
+  <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" style="background:var(--accent);color:#fff" aria-label="Save (Ctrl+S)">Save</button>
+  <button class="tbtn" id="fcShareBtn" title="Show the file of this project in its folder" aria-label="Show the file of this project in its folder">Show file</button>
+  <span id="fcStatus" style="font-size:12px;color:var(--ink-3,#8B93A5);margin-left:8px;white-space:nowrap"></span>
+  <button class="tbtn" id="fcSignOut" title="Open the folder of my projects" style="margin-left:6px" aria-label="Open the folder of my projects">Folder</button>
+</div>
+
+<!-- Cloud modal (projects list / share) -->
+<div id="fcModal" style="display:none;position:fixed;inset:0;background:rgba(23,26,33,.42);z-index:9999;place-items:center">
+  <div style="width:440px;max-width:92vw;max-height:80vh;overflow:auto;background:#fff;border:1px solid #E3E6EE;border-radius:16px;box-shadow:0 12px 40px rgba(23,26,33,.22);padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <strong id="fcModalTitle" style="font-size:16px">Your projects</strong>
+      <button class="tbtn" id="fcModalClose">✕</button>
+    </div>
+    <div id="fcModalBody" style="font-size:14px"></div>
+  </div>
+</div>
+<div id="main">
+  <div id="stage">
+    <div id="world"><svg id="rels"></svg><div id="tables"></div></div>
+    <div id="credit">Created by Jihed Jabnoun &amp; Fable 5 · 2026</div>
+  </div>
+  <div id="panel"><div class="empty">Select a table to edit its fields.</div></div>
+</div>
+<dialog id="sqlDlg">
+  <div class="dhead">SQL DDL <span class="spacer" style="flex:1"></span><select class="fsel" id="dialect" style="width:130px"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="sqlite">SQLite</option></select></div>
+  <pre id="sqlOut"></pre>
+  <div class="dfoot"><button class="stbtn" id="importSql">Import SQL…</button><span style="flex:1"></span><button class="stbtn" id="copySql">Copy</button><button class="stbtn" id="dlSql">Download .sql</button><button class="stbtn" id="closeSql">Close</button></div>
+</dialog>
+
+<div id="appsMenuX"><a href="flowcraft-hub.html" class=""><span>🏠</span>Hub</a><a href="flowcraft-pro.html" class=""><span>🧩</span>FlowCraft Pro</a><a href="flowcraft-proto.html" class=""><span>📱</span>App Prototyper</a><a href="flowcraft-poster.html" class=""><span>🎓</span>Academic Poster</a><a href="flowcraft-schema.html" class="cur"><span>🗄</span>Schema Designer · here</a><a href="flowcraft-data.html" class=""><span>📊</span>Data Explorer</a><div class="amnote">Keep all FlowCraft files in one folder.</div></div>
+<script>
+"use strict";
+const $ = q => document.querySelector(q);
+const esc = t => String(t ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  // Quotes matter: this output also lands inside HTML attributes
+  // (title=, value=, placeholder=), where an unescaped " lets a crafted
+  // column name or project title break out and add an event handler.
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+/* Ordered roughly by how often they're reached for. The type box is also
+   free-text, so anything not listed here can still be typed in. */
+const TYPES = [
+  // keys & numbers
+  "uuid","serial","bigserial","int","bigint","smallint","decimal(10,2)","numeric(12,4)","float","double precision",
+  // text
+  "varchar(64)","varchar(255)","text","char(2)",
+  // time
+  "date","time","timestamp","timestamptz","interval",
+  // structured / other
+  "boolean","json","jsonb","bytea","inet","enum",
+  "int[]","text[]",
+];
+const CARDS = ["1 — 1","1 — N","N — 1","N — M"];
+
+let doc = null, view = {x:60,y:60,z:1};
+let selTbl = null, selRel = null, drag = null, linkDrag = null;
+let undoStack = [], redoStack = [];
+const LS = "flowcraft-schema-doc";
+
+function newDoc(){
+  return { v:1, nextId:100, rels:[], tables:[
+    { id:"t1", name:"users", x:60, y:60, fields:[
+      {id:"f1", n:"id", t:"serial", pk:true, nn:true},
+      {id:"f2", n:"email", t:"varchar(255)", nn:true, uq:true},
+      {id:"f3", n:"name", t:"varchar(255)"},
+      {id:"f4", n:"created_at", t:"timestamp", nn:true},
+    ]},
+    { id:"t2", name:"posts", x:420, y:120, fields:[
+      {id:"f5", n:"id", t:"serial", pk:true, nn:true},
+      {id:"f6", n:"user_id", t:"int", nn:true, fk:true},
+      {id:"f7", n:"title", t:"varchar(255)", nn:true},
+      {id:"f8", n:"body", t:"text"},
+    ]},
+  ], relsInit:true, };
+}
+function seedRels(d){ d.rels = [{id:"r1", from:{table:"t2", field:"f6"}, to:{table:"t1", field:"f1"}, card:"N — 1", label:""}]; }
+const nid = () => "n" + (doc.nextId++);
+/* ONE type vocabulary for both halves of the round trip. `genSQL` compares
+   against lowercase names and `parseSQLSchema` used to hand back whatever the
+   DDL happened to say, so after an import the serial guard missed and
+   `SERIAL NOT NULL` came out. Everything that produces a field type goes
+   through here, and everything that inspects one compares against its output
+   (rule 121 — one implementation, every consumer reads it). */
+const normType = t => String(t || "").trim().toLowerCase().replace(/\s+/g, " ")
+  .replace(/\s*\(\s*/, "(").replace(/\s*\)\s*$/, ")")
+  ;
+/* Deliberately NOT a dialect map. `serial` becomes `INTEGER` in SQLite and
+   `INT AUTO_INCREMENT` in MySQL, and collapsing those back would make the
+   round trip lossy in the other direction — `INTEGER` is a legitimate type in
+   its own right. MySQL's auto-increment IS recovered, at the parse site, from
+   the keyword rather than from the type. SQLite's is not recoverable and is
+   not meant to be: `INTEGER PRIMARY KEY` is SQLite's rowid alias, so the
+   behaviour survives even though the word `serial` does not. */
+const tblById = id => doc.tables.find(t=>t.id===id);
+const fldById = (t,id) => t?.fields.find(f=>f.id===id);
+
+/* ---------- persistence / history ---------- */
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(doc)); }catch{} if(window.fcAutoSave) window.fcAutoSave(); }
+function pushHistory(){ undoStack.push(JSON.stringify(doc)); if(undoStack.length>80) undoStack.shift(); redoStack.length=0; updHist(); }
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(doc)); doc=JSON.parse(undoStack.pop()); selRel=null; renderAll(); updHist(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(doc)); doc=JSON.parse(redoStack.pop()); selRel=null; renderAll(); updHist(); }
+function updHist(){ $("#undoBtn").disabled=!undoStack.length; $("#redoBtn").disabled=!redoStack.length; }
+let toastT=null;
+function toast(m){ let el=$(".toast"); if(!el){el=document.createElement("div");el.className="toast"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite");document.body.appendChild(el);} el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2400); }
+
+/* ---------- view ---------- */
+const stage = $("#stage"), world = $("#world");
+function applyView(){ world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;  if (window.fcRepaintPins) window.fcRepaintPins(); }
+function toWorld(e){ const r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left-view.x)/view.z, y:(e.clientY-r.top-view.y)/view.z}; }
+function zoomAt(cx,cy,f){
+  const nz=Math.min(2.5,Math.max(.15,view.z*f));
+  const r=stage.getBoundingClientRect();
+  const wx=(cx-r.left-view.x)/view.z, wy=(cy-r.top-view.y)/view.z;
+  view.z=nz; view.x=cx-r.left-wx*nz; view.y=cy-r.top-wy*nz; applyView();
+}
+function fitAll(){
+  if(!doc.tables.length) return;
+  const els = [...document.querySelectorAll(".tbl")];
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  for (const t of doc.tables){
+    const el = els.find(e=>e.dataset.tbl===t.id);
+    const w = el?el.offsetWidth:220, h = el?el.offsetHeight:160;
+    x1=Math.min(x1,t.x); y1=Math.min(y1,t.y); x2=Math.max(x2,t.x+w); y2=Math.max(y2,t.y+h);
+  }
+  const r=stage.getBoundingClientRect();
+  view.z=Math.min(1.6, Math.max(.15, Math.min((r.width-100)/(x2-x1),(r.height-100)/(y2-y1))));
+  view.x=(r.width-(x2-x1)*view.z)/2 - x1*view.z;
+  view.y=(r.height-(y2-y1)*view.z)/2 - y1*view.z;
+  applyView();
+}
+
+/* ---------- render ---------- */
+function renderAll(){ renderTables(); renderRels(); renderPanel(); save(); }
+function renderTables(){
+  $("#tables").innerHTML = doc.tables.map(t=>`
+    <div class="tbl ${selTbl===t.id?"selected":""}" data-tbl="${t.id}" style="left:${t.x}px;top:${t.y}px">
+      <div class="thead" data-drag="${t.id}">🗄 ${esc(t.name)}<span class="cnt">${t.fields.length}</span></div>
+      ${t.fields.map(f=>`
+        <div class="fld" data-fld="${f.id}" data-tbl="${t.id}" title="Drag onto another table's field to create a relationship">
+          <span class="key">${f.pk?"🔑":f.fk?"🔗":""}</span>
+          <span class="fname">${esc(f.n)}</span>
+          ${f.nn?`<span style="color:#C0630A;font-size:9.5px;font-weight:700">NN</span>`:""}
+          ${f.uq?`<span style="color:#7A5CFF;font-size:9.5px;font-weight:700">UQ</span>`:""}
+          <span class="ftype">${esc(f.t)}</span>
+        </div>`).join("")}
+    </div>`).join("");
+}
+function fieldAnchor(t, f){
+  const tblEl = document.querySelector(`.tbl[data-tbl="${t.id}"]`);
+  const fldEl = tblEl?.querySelector(`[data-fld="${f?.id}"]`);
+  const w = tblEl ? tblEl.offsetWidth : 200;
+  let y = t.y + 18;
+  if (fldEl && tblEl) y = t.y + fldEl.offsetTop + fldEl.offsetHeight/2;
+  return { left:{x:t.x, y}, right:{x:t.x+w, y} };
+}
+function renderRels(){
+  const svg = $("#rels");
+  let m = "", pts=[];
+  for (const R of doc.rels){
+    const ft = tblById(R.from.table), tt = tblById(R.to.table);
+    if (!ft || !tt) continue;
+    const fa = fieldAnchor(ft, fldById(ft, R.from.field));
+    const ta = fieldAnchor(tt, fldById(tt, R.to.field));
+    // choose sides: connect nearest edges
+    const combos = [["right","left"],["left","right"],["right","right"],["left","left"]];
+    let best=null, bd=Infinity;
+    for (const [s1,s2] of combos){
+      const d = Math.hypot(fa[s1].x-ta[s2].x, fa[s1].y-ta[s2].y);
+      // A relationship pointing at a deleted field gives NaN distances, and
+      // NaN < Infinity is false — so `best` stayed null and destructuring it
+      // threw, taking every other relationship down with it. Skip instead.
+      if (Number.isFinite(d) && d<bd){ bd=d; best=[fa[s1], ta[s2], s1, s2]; }
+    }
+    if (!best) continue;              // can't route this one; draw the rest
+    const [a,b,s1,s2] = best;
+    const dx = Math.max(46, Math.abs(b.x-a.x)/2);
+    const c1x = a.x + (s1==="right"?dx:-dx), c2x = b.x + (s2==="right"?dx:-dx);
+    const d = `M${a.x},${a.y} C ${c1x},${a.y} ${c2x},${b.y} ${b.x},${b.y}`;
+    const on = selRel===R.id;
+    const col = on ? "#3D6BFF" : "#8B93A5";
+    m += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${on?2.6:1.8}"/>`;
+    const [cf, ct] = cardEnds(R.card);
+    m += endMark(a, s1, cf, col) + endMark(b, s2, ct, col);
+    if (R.label || R.card){
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2 - 8;
+      m += `<text x="${mx}" y="${my}" text-anchor="middle" font-size="11" font-weight="600" fill="${col}" style="paint-order:stroke; stroke:#F5F6F9; stroke-width:4">${esc(R.label || R.card)}</text>`;
+    }
+    m += `<path class="rel-hit" data-rel="${R.id}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;
+    pts.push(a,b);
+  }
+  if (linkDrag){
+    m += `<path d="M${linkDrag.ax},${linkDrag.ay} L${linkDrag.bx},${linkDrag.by}" fill="none" stroke="#2EA26B" stroke-width="2" stroke-dasharray="6 5"/>`;
+    pts.push({x:linkDrag.bx,y:linkDrag.by});
+  }
+  for (const t of doc.tables) pts.push({x:t.x,y:t.y},{x:t.x+400,y:t.y+400});
+  let x1=0,y1=0,x2=1500,y2=1000;
+  for (const p of pts){ x1=Math.min(x1,p.x-150); y1=Math.min(y1,p.y-150); x2=Math.max(x2,p.x+150); y2=Math.max(y2,p.y+150); }
+  svg.setAttribute("viewBox",`${x1} ${y1} ${x2-x1} ${y2-y1}`);
+  svg.style.left=x1+"px"; svg.style.top=y1+"px"; svg.style.width=(x2-x1)+"px"; svg.style.height=(y2-y1)+"px";
+  svg.innerHTML = m;
+}
+function cardEnds(card){
+  switch(card){
+    case "1 — 1": return ["one","one"];
+    case "1 — N": return ["one","many"];
+    case "N — 1": return ["many","one"];
+    default: return ["many","many"];
+  }
+}
+function endMark(p, side, kind, col){
+  const d = side==="right" ? 1 : -1; // direction pointing away from the table
+  const x1 = p.x + d*7, x2 = p.x + d*15;
+  if (kind==="one")
+    return `<line x1="${x1}" y1="${p.y-6}" x2="${x1}" y2="${p.y+6}" stroke="${col}" stroke-width="1.8"/>`;
+  return `<path d="M${p.x},${p.y-6} L${x2},${p.y} M${p.x},${p.y+6} L${x2},${p.y} M${p.x},${p.y} L${x2},${p.y}" fill="none" stroke="${col}" stroke-width="1.6"/>`;
+}
+
+/* ---------- panel ---------- */
+function renderPanel(){
+  const P = $("#panel");
+  if (selRel){
+    const R = doc.rels.find(r=>r.id===selRel);
+    if (!R){ selRel=null; return renderPanel(); }
+    const ft=tblById(R.from.table), tt=tblById(R.to.table);
+    P.innerHTML = `<h4>Relationship</h4>
+      <div class="frow"><label>From</label><span style="font-size:12px">${esc(ft?.name)}.${esc(fldById(ft,R.from.field)?.n||"?")}</span></div>
+      <div class="frow"><label>To</label><span style="font-size:12px">${esc(tt?.name)}.${esc(fldById(tt,R.to.field)?.n||"?")}</span></div>
+      <div class="frow"><label>Cardinality</label><select class="fsel" style="flex:1" data-r="card">${CARDS.map(c=>`<option ${R.card===c?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div class="frow"><label>Label</label><input class="ftext" data-r="label" value="${esc(R.label||"")}" placeholder="optional"></div>
+      <div class="frow"><button class="stbtn dangr" style="flex:1;justify-content:center" data-delrel>Delete relationship</button></div>`;
+    P.querySelectorAll("[data-r]").forEach(inp=>inp.addEventListener("input",()=>{ pushOnce(); R[inp.dataset.r]=inp.value; renderRels(); save(); }));
+    P.querySelector("[data-delrel]").onclick = ()=>{ pushHistory(); doc.rels=doc.rels.filter(r=>r.id!==R.id); selRel=null; renderAll(); };
+    return;
+  }
+  const t = tblById(selTbl);
+  if (!t){ P.innerHTML = `<div class="empty">Select a table to edit its fields.<br><br>Drag a field onto a field in another table to create a relationship.<br><br><b>PK</b> 🔑 primary key · <b>FK</b> 🔗 foreign key · <b>NN</b> not null · <b>UQ</b> unique.</div>`; return; }
+  P.innerHTML = `<h4>Table</h4>
+    <div class="frow"><label>Name</label><input class="ftext" id="tname" value="${esc(t.name)}"></div>
+    <h4>Fields</h4>
+    <div id="flds">${t.fields.map(f=>fldRow(f)).join("")}</div>
+    <div class="frow" style="margin-top:6px"><button class="stbtn" style="flex:1;justify-content:center" id="addFld">＋ Add field</button></div>
+    <h4>Actions</h4>
+    <div class="frow" style="gap:6px">
+      <button class="stbtn" style="flex:1;justify-content:center" id="dupTbl">Duplicate</button>
+      <button class="stbtn dangr" style="flex:1;justify-content:center" id="delTbl">Delete</button>
+    </div>`;
+  $("#tname").addEventListener("input", e=>{ pushOnce(); t.name = e.target.value; renderTables(); renderRels(); save(); });
+  $("#addFld").onclick = ()=>{ pushHistory(); t.fields.push({id:nid(), n:"field_"+(t.fields.length+1), t:"varchar(255)"}); renderAll(); };
+  $("#dupTbl").onclick = ()=>{ pushHistory(); const n=JSON.parse(JSON.stringify(t)); n.id=nid(); n.name=t.name+"_copy"; n.x+=40; n.y+=40; n.fields.forEach(f=>f.id=nid()); doc.tables.push(n); selTbl=n.id; renderAll(); };
+  $("#delTbl").onclick = ()=>{
+    if (!confirm(`Delete table “${t.name}”?`)) return;
+    pushHistory();
+    doc.tables = doc.tables.filter(x=>x.id!==t.id);
+    doc.rels = doc.rels.filter(r=>r.from.table!==t.id && r.to.table!==t.id);
+    selTbl=null; renderAll();
+  };
+  P.querySelectorAll("[data-fi]").forEach(el=>{
+    const f = t.fields.find(x=>x.id===el.dataset.fi);
+    el.querySelector(".fn").addEventListener("input", e=>{ pushOnce(); f.n=e.target.value; renderTables(); renderRels(); save(); });
+    el.querySelector(".ft").addEventListener("input", e=>{ pushOnce(); f.t=e.target.value; renderTables(); save(); });
+    el.querySelectorAll(".kbtn").forEach(b=>b.onclick=()=>{ pushHistory(); f[b.dataset.k]=!f[b.dataset.k]; if (b.dataset.k==="pk"&&f.pk) f.nn=true; renderAll(); });
+    el.querySelector(".del").onclick = ()=>{ pushHistory(); t.fields=t.fields.filter(x=>x!==f); doc.rels=doc.rels.filter(r=>r.from.field!==f.id&&r.to.field!==f.id); renderAll(); };
+  });
+}
+function fldRow(f){
+  const k = (key,lbl,ttl)=>`<button class="kbtn ${f[key]?"on":""}" data-k="${key}" title="${ttl}" aria-label="${ttl}">${lbl}</button>`;
+  return `<div class="fldrow" data-fi="${f.id}">
+    <input class="ftext fn" value="${esc(f.n)}">
+    <select class="fsel ft">${TYPES.map(x=>`<option ${f.t===x?"selected":""}>${x}</option>`).join("")}${TYPES.includes(f.t)?"":`<option selected>${esc(f.t)}</option>`}</select>
+    ${k("pk","PK","Primary key")}${k("nn","NN","Not null")}${k("uq","UQ","Unique")}
+    <button class="del" title="Remove field" aria-label="Remove field">×</button>
+  </div>`;
+}
+let panelPushed=false;
+function pushOnce(){ if(!panelPushed){ pushHistory(); panelPushed=true; setTimeout(()=>panelPushed=false,800);} }
+
+/* ---------- interactions ---------- */
+stage.addEventListener("pointerdown", e=>{
+  const t = e.target, w = toWorld(e);
+  const rel = t.closest(".rel-hit");
+  if (rel){ selRel = rel.dataset.rel; selTbl=null; renderRels(); renderPanel(); return; }
+  const fld = t.closest(".fld");
+  if (fld && e.button===0){
+    const tbl = tblById(fld.dataset.tbl), f = fldById(tbl, fld.dataset.fld);
+    const a = fieldAnchor(tbl, f);
+    linkDrag = { fromTable:tbl.id, fromField:f.id, ax:a.right.x, ay:a.right.y, bx:w.x, by:w.y, pending:true, sx:e.clientX, sy:e.clientY };
+    drag = { kind:"link" };
+    selTbl = tbl.id; selRel=null;
+    renderTables(); renderPanel();
+    return;
+  }
+  const head = t.closest("[data-drag]");
+  const tblEl = t.closest(".tbl");
+  if (tblEl){
+    const tbl = tblById(tblEl.dataset.tbl);
+    selTbl = tbl.id; selRel = null;
+    drag = { kind:"move", tbl, ox:tbl.x, oy:tbl.y, wx:w.x, wy:w.y, moved:false, canMove:!!head||true };
+    renderTables(); renderRels(); renderPanel();
+    return;
+  }
+  selTbl=null; selRel=null;
+  drag = { kind:"pan", sx:e.clientX, sy:e.clientY, vx:view.x, vy:view.y };
+  renderTables(); renderPanel();
+});
+window.addEventListener("pointermove", e=>{
+  if (!drag) return;
+  const w = toWorld(e);
+  if (drag.kind==="pan"){ view.x=drag.vx+e.clientX-drag.sx; view.y=drag.vy+e.clientY-drag.sy; applyView(); return; }
+  if (drag.kind==="link" && linkDrag){
+    if (linkDrag.pending && Math.hypot(e.clientX-linkDrag.sx, e.clientY-linkDrag.sy)<6) return;
+    linkDrag.pending=false;
+    linkDrag.bx=w.x; linkDrag.by=w.y;
+    document.querySelectorAll(".fld.linktarget").forEach(x=>x.classList.remove("linktarget"));
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".fld");
+    if (el && el.dataset.tbl !== linkDrag.fromTable) el.classList.add("linktarget");
+    renderRels(); return;
+  }
+  if (drag.kind==="move"){
+    if (!drag.moved && Math.hypot(w.x-drag.wx,w.y-drag.wy)>2){ drag.moved=true; pushHistory(); }
+    if (!drag.moved) return;
+    drag.tbl.x = Math.round(drag.ox + (w.x-drag.wx));
+    drag.tbl.y = Math.round(drag.oy + (w.y-drag.wy));
+    const el = document.querySelector(`.tbl[data-tbl="${drag.tbl.id}"]`);
+    if (el){ el.style.left=drag.tbl.x+"px"; el.style.top=drag.tbl.y+"px"; }
+    renderRels();
+  }
+});
+window.addEventListener("pointerup", e=>{
+  const d = drag; drag=null;
+  if (!d) return;
+  if (d.kind==="link" && linkDrag){
+    const ld = linkDrag; linkDrag=null;
+    document.querySelectorAll(".fld.linktarget").forEach(x=>x.classList.remove("linktarget"));
+    if (ld.pending){ renderRels(); return; }
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".fld");
+    if (el && el.dataset.tbl !== ld.fromTable){
+      pushHistory();
+      const R = { id:nid(), from:{table:ld.fromTable, field:ld.fromField}, to:{table:el.dataset.tbl, field:el.dataset.fld}, card:"N — 1", label:"" };
+      doc.rels.push(R);
+      const ft = tblById(ld.fromTable), ff = fldById(ft, ld.fromField);
+      if (ff && !ff.pk) ff.fk = true;
+      selRel = R.id;
+      toast(`Linked ${ft.name}.${ff?.n} → ${tblById(el.dataset.tbl).name}.${fldById(tblById(el.dataset.tbl), el.dataset.fld)?.n}`);
+    }
+    renderAll(); return;
+  }
+  if (d.kind==="move" && d.moved) save();
+});
+stage.addEventListener("wheel", e=>{
+  e.preventDefault();
+  if (e.ctrlKey||e.metaKey) zoomAt(e.clientX,e.clientY, e.deltaY<0?1.1:1/1.1);
+  else { view.x-=e.deltaX; view.y-=e.deltaY; applyView(); }
+},{passive:false});
+/* pinch */
+const tp=new Map(); let pinch=null;
+const pinfo=()=>{const [a,b]=[...tp.values()];return {cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};};
+stage.addEventListener("pointerdown",e=>{ if(e.pointerType!=="touch")return; tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(tp.size===2){ drag=null; linkDrag=null; pinch=pinfo(); e.stopImmediatePropagation(); e.preventDefault(); } },{capture:true});
+window.addEventListener("pointermove",e=>{ if(e.pointerType!=="touch"||!tp.has(e.pointerId))return; tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&tp.size>=2){ const n=pinfo(); if(n.d>8&&pinch.d>8) zoomAt(n.cx,n.cy,n.d/pinch.d); view.x+=n.cx-pinch.cx; view.y+=n.cy-pinch.cy; applyView(); pinch=n; e.stopImmediatePropagation(); e.preventDefault(); } },{capture:true,passive:false});
+const endT=e=>{ if(e.pointerType!=="touch")return; const wp=!!pinch; tp.delete(e.pointerId); if(pinch) pinch=tp.size>=2?pinfo():null; if(wp) e.stopImmediatePropagation(); };
+window.addEventListener("pointerup",endT,{capture:true});
+window.addEventListener("pointercancel",endT,{capture:true});
+
+window.addEventListener("keydown", e=>{
+  const tag=e.target.tagName;
+  if (tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA") return;
+  const meta=e.ctrlKey||e.metaKey;
+  if (meta && e.key.toLowerCase()==="z" && !e.shiftKey){ undo(); e.preventDefault(); }
+  else if (meta && (e.key.toLowerCase()==="y"||(e.shiftKey&&e.key.toLowerCase()==="z"))){ redo(); e.preventDefault(); }
+  else if (e.key==="Delete"||e.key==="Backspace"){
+    if (selRel){ pushHistory(); doc.rels=doc.rels.filter(r=>r.id!==selRel); selRel=null; renderAll(); save(); }
+    // A selected TABLE could not be deleted by keyboard at all before.
+    else if (selTbl){
+      pushHistory();
+      doc.tables = doc.tables.filter(t=>t.id!==selTbl);
+      doc.rels = (doc.rels||[]).filter(r=>r.from?.table!==selTbl && r.to?.table!==selTbl);
+      selTbl=null; renderAll(); save();
+    }
+    e.preventDefault();
+  }
+  else if (meta && e.key.toLowerCase()==="d" && selTbl){
+    // Duplicate the selected table, offset so it's visibly a copy.
+    e.preventDefault();
+    const src = doc.tables.find(t=>t.id===selTbl); if (!src) return;
+    pushHistory();
+    const nid = "t"+(doc.nextId++);
+    const copy = JSON.parse(JSON.stringify(src));
+    copy.id = nid; copy.x = (src.x||0)+40; copy.y = (src.y||0)+40;
+    copy.name = src.name + "_copy";
+    copy.fields = copy.fields.map(f=>({...f, id:"f"+(doc.nextId++)}));
+    doc.tables.push(copy); selTbl = nid; renderAll(); save();
+  }
+  else if (meta && e.key.toLowerCase()==="a"){
+    e.preventDefault();   // select-all on a canvas selects nothing useful
+  }
+  else if (e.key==="Tab" && doc.tables.length){
+    // Cycle between tables — quick way to inspect a large schema.
+    e.preventDefault();
+    const i = doc.tables.findIndex(t=>t.id===selTbl);
+    const next = doc.tables[(i + (e.shiftKey?-1:1) + doc.tables.length) % doc.tables.length];
+    selTbl = next.id; selRel = null; renderAll(); renderPanel();
+  }
+  else if (e.key==="Escape"){ selTbl=null; selRel=null; renderAll(); }
+  else if (e.key==="f"||e.key==="F"){ fitAll(); }
+});
+
+/* ---------- SQL generation ---------- */
+/* CREATE TABLE in DEPENDENCY order, not canvas order. `genSQL` used to walk
+   `doc.tables` as they sat on the canvas, so a user who made `posts` before
+   `users` got DDL whose first statement referenced a table that did not exist
+   yet — SQLite tolerates that and Postgres and MySQL reject it.
+ *
+ * Kahn's algorithm over the foreign-key graph, ties broken by canvas order so
+ * unrelated tables keep the sequence the user built them in and the output
+ * stays stable between runs. A self-reference is not a dependency on another
+ * table and is skipped. Anything left when no table has an unmet dependency is
+ * a genuine CYCLE: those tables are emitted in canvas order and the
+ * relationships that close the cycle come back in `deferred`, for `genSQL` to
+ * emit as ALTER TABLE afterwards. */
+function tableOrder(){
+  const idx = new Map(doc.tables.map((t,i)=>[t.id,i]));
+  const edges = doc.rels.filter(r => r.from.table !== r.to.table
+    && idx.has(r.from.table) && idx.has(r.to.table));
+  const needs = new Map(doc.tables.map(t=>[t.id,new Set()]));
+  for (const r of edges) needs.get(r.from.table).add(r.to.table);
+  const order = [], done = new Set();
+  let moved = true;
+  while (moved){
+    moved = false;
+    for (const t of doc.tables){
+      if (done.has(t.id)) continue;
+      if ([...needs.get(t.id)].every(d => done.has(d))){
+        done.add(t.id); order.push(t); moved = true;
+      }
+    }
+  }
+  const deferred = new Set();
+  if (done.size < doc.tables.length){
+    for (const t of doc.tables) if (!done.has(t.id)){ done.add(t.id); order.push(t); }
+    for (const r of edges) if (!deferredSafe(r, order)) deferred.add(r.id);
+  }
+  return { order, deferred };
+}
+/* True when the referenced table is created before the referencing one, i.e.
+   the constraint can stay inline. */
+function deferredSafe(r, order){
+  const at = id => order.findIndex(t => t.id === id);
+  return at(r.to.table) < at(r.from.table);
+}
+function genSQL(dialect){
+  const q = n => dialect==="mysql" ? "`"+n+"`" : `"${n}"`;
+  const typeMap = t => {
+    if (t==="serial") return dialect==="postgres" ? "SERIAL" : dialect==="mysql" ? "INT AUTO_INCREMENT" : "INTEGER";
+    if (t==="uuid" && dialect!=="postgres") return "CHAR(36)";
+    if (t==="json" && dialect==="sqlite") return "TEXT";
+    return t.toUpperCase();
+  };
+  let out = `-- Generated by FlowCraft Schema · ${new Date().toISOString().slice(0,10)}\n\n`;
+  const { order, deferred } = tableOrder();
+  const alters = [];
+  for (const t of order){
+    const lines = t.fields.map(f=>{
+      let l = `  ${q(f.n)} ${typeMap(f.t)}`;
+      /* PRIMARY KEY implies NOT NULL in every dialect, so emitting both is
+         redundant — and it is what broke SQLite idempotence: a serial comes
+         back as INTEGER, which is not `serial` any more, so the type guard
+         alone let a NOT NULL appear on the second pass that was not there on
+         the first. */
+      if (f.nn && !f.pk && normType(f.t)!=="serial") l += " NOT NULL";
+      if (f.uq) l += " UNIQUE";
+      return l;
+    });
+    const pks = t.fields.filter(f=>f.pk).map(f=>q(f.n));
+    if (pks.length) lines.push(`  PRIMARY KEY (${pks.join(", ")})`);
+    for (const R of doc.rels.filter(r=>r.from.table===t.id)){
+      const tt = tblById(R.to.table), tf = fldById(tt, R.to.field), ff = fldById(t, R.from.field);
+      if (!tt || !tf || !ff) continue;
+      /* A relationship that closes a CYCLE cannot be expressed by ordering —
+         that is what a cycle is — so its constraint is deferred to an ALTER
+         after every table exists. Guessing an order and hoping is the shape
+         that does not run (rule 57). */
+      /* SQLite's ALTER TABLE supports only RENAME and ADD COLUMN — it cannot
+         add a foreign key after creation at all, so a cyclic schema is not
+         expressible in SQLite DDL. Said in the output rather than emitted as
+         something that will not parse (rule 57). Found by EXECUTING the DDL,
+         not by reading it. */
+      if (deferred.has(R.id)) alters.push(dialect==="sqlite"
+        ? `-- unsupported: SQLite cannot ADD a FOREIGN KEY after CREATE, so ${t.name}.${ff.n} -> ${tt.name}.${tf.n} is not enforced`
+        : `ALTER TABLE ${q(t.name)} ADD FOREIGN KEY (${q(ff.n)}) REFERENCES ${q(tt.name)} (${q(tf.n)});`);
+      else lines.push(`  FOREIGN KEY (${q(ff.n)}) REFERENCES ${q(tt.name)} (${q(tf.n)})`);
+    }
+    out += `CREATE TABLE ${q(t.name)} (\n${lines.join(",\n")}\n);\n\n`;
+  }
+  if (alters.length) out += alters.join("\n") + "\n\n";
+  return out;
+}
+$("#sqlBtn").onclick = ()=>{ $("#sqlOut").textContent = genSQL($("#dialect").value); $("#sqlDlg").showModal(); };
+/* The SQL dialog was export-only, and the ONLY thing that opened the importer
+   was the starter gallery — which NEVER RUNS. `FCStarters.maybeShow()` reads
+   `_sets[_tool]`, and `_tool` is set by `FCStarters.init()`, which no app in
+   this repo ever calls: it stays null, `_sets[null]` is undefined, and the
+   guard returns false every time. So `parseSQLSchema` was unreachable for the
+   life of the app despite being built, fixed in S2 and swept. Rule 50.
+   Reported from the walkthrough as not being able to find SQL import, which is
+   exactly how an unreachable feature presents.
+   Guarded: `fcOpenSQLImport` is assigned by a later script and is undefined if
+   that fails to load. */
+$("#importSql").onclick = ()=>{ if (window.fcOpenSQLImport){ $("#sqlDlg").close(); window.fcOpenSQLImport(); } else toast("SQL import is unavailable — the schema module did not load."); };
+$("#dialect").addEventListener("input", ()=> $("#sqlOut").textContent = genSQL($("#dialect").value));
+$("#closeSql").onclick = ()=> $("#sqlDlg").close();
+$("#copySql").onclick = ()=>{ navigator.clipboard?.writeText($("#sqlOut").textContent).then(()=>toast("SQL copied")); };
+$("#dlSql").onclick = ()=>{
+  const blob = new Blob([$("#sqlOut").textContent],{type:"text/plain"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="schema.sql"; a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- toolbar ---------- */
+$("#addTblBtn").onclick = ()=>{
+  pushHistory();
+  const maxX = doc.tables.reduce((m,t)=>Math.max(m,t.x+260), 40);
+  const t = { id:nid(), name:"table_"+(doc.tables.length+1), x:maxX, y:80, fields:[{id:nid(), n:"id", t:"serial", pk:true, nn:true}] };
+  doc.tables.push(t); selTbl=t.id; renderAll();
+};
+$("#undoBtn").onclick=undo; $("#redoBtn").onclick=redo;
+$("#fitBtn").onclick=fitAll;
+$("#saveBtn").onclick = ()=>{
+  const blob=new Blob([JSON.stringify(doc,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="schema.json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#openBtn").onclick = ()=>$("#jsonInput").click();
+$("#jsonInput").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!Array.isArray(d.tables)) throw 0; pushHistory(); doc=d; selTbl=selRel=null; renderAll(); fitAll(); toast("Schema loaded"); }catch{ toast("Not a FlowCraft Schema JSON"); } };
+  r.readAsText(f); e.target.value="";
+});
+
+/* ---------- init ---------- */
+(function init(){
+  try{ const s=localStorage.getItem(LS); if(s){ doc=JSON.parse(s); if(!Array.isArray(doc.tables)) doc=null; } }catch{}
+  if (!doc){ doc=newDoc(); seedRels(doc); }
+  if (!doc.nextId) doc.nextId=1000;
+  renderAll();
+  requestAnimationFrame(()=>{ renderRels(); fitAll(); }); // anchors need laid-out DOM
+  updHist();
+})();
+
+/* ---- bridge for cloud module ---- */
+Object.defineProperty(window, "doc", { get:()=>doc, set:v=>{ doc=v; }, configurable:true });
+window.renderAll = renderAll;
+window.fitAll = fitAll;
+
+/* ---- shared app switcher ---- */
+(function(){
+  const b = document.getElementById("appsBtnX"), m = document.getElementById("appsMenuX");
+  if (!b || !m) return;
+  b.addEventListener("click", e => {
+    e.stopPropagation();
+    if (m.classList.contains("open")){ m.classList.remove("open"); return; }
+    const r = b.getBoundingClientRect();
+    m.style.top = (r.bottom + 6) + "px";
+    m.style.left = Math.min(r.left, innerWidth - 210) + "px";
+    m.classList.add("open");
+  });
+  document.addEventListener("pointerdown", e => { if (!m.contains(e.target) && e.target !== b) m.classList.remove("open"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("open"); });
+})();
+</script>
+<script>
+/* Cloud bridge for the shared controller (flowcraft-cloud-ui.js). */
+/* ---- collaboration adapter: elements are tables ---- */
+window.FC_COLLAB_ADAPTER = {
+  list: () => (window.doc && window.doc.tables) || [],
+  idOf: t => t.id,
+  replaceAll: els => { window.doc.tables = els; },
+  upsert: el => {
+    const a = window.doc.tables, i = a.findIndex(t => t.id === el.id);
+    if (i >= 0) a[i] = el; else a.push(el);
+  },
+  remove: id => {
+    window.doc.tables = window.doc.tables.filter(t => t.id !== id);
+    window.doc.rels = (window.doc.rels||[]).filter(r => r.from?.table!==id && r.to?.table!==id);
+  },
+  render: () => window.renderAll && window.renderAll(),
+  selection: () => selTbl ? [selTbl] : [],
+  // Screen <-> document mapping for comment pins and remote cursors.
+  canvasPoint: (ev) => { try { return toWorld(ev); } catch(e){ return null; } },
+  docToScreen: (x, y) => {
+    try {
+      const r = stage.getBoundingClientRect();
+      return { x: r.left + x * view.z + view.x, y: r.top + y * view.z + view.y };
+    } catch(e){ return null; }
+  },
+  elementBox: (id) => {
+    const t = (window.doc?.tables||[]).find(t=>t.id===id);
+    return t ? { x:t.x, y:t.y, w:210, h:34 + (t.fields||[]).length*25 } : null;
+  },
+  elementAt: (x, y) => {
+    const ts = window.doc?.tables || [];
+    for (let i = ts.length - 1; i >= 0; i--){
+      const t = ts[i], h = 34 + (t.fields||[]).length*25;
+      if (x >= t.x && x <= t.x+210 && y >= t.y && y <= t.y+h)
+        return { id: t.id, box: { x:t.x, y:t.y, w:210, h } };
+    }
+    return null;
+  },
+};
+/* ---- accept an inbound handoff ---- */
+window.fcImportPayload = (p, from, fresh) => {
+  if (!p) return;
+  if (Array.isArray(p.tables)) {
+    if (fresh) { doc.tables = []; doc.rels = []; }     // a new project: without the sample tables
+    window.doc.tables = (window.doc.tables||[]).concat(p.tables);
+    window.doc.rels   = (window.doc.rels||[]).concat(p.rels||[]);
+  }
+};
+
+/* ============================================================
+ * SQL import — paste CREATE TABLE statements, get a diagram.
+ * Handles the common Postgres/MySQL subset: column definitions,
+ * inline and table-level PRIMARY KEY, REFERENCES / FOREIGN KEY,
+ * NOT NULL, UNIQUE. Good enough for a real schema dump.
+ * ============================================================ */
+function parseSQLSchema(sql){
+  const tables = [], rels = [];
+  let tid = 0, fid = 0;
+  const byName = new Map();
+
+  // Strip comments and normalise whitespace, but keep statement breaks.
+  const clean = sql
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\n]*/g, " ")
+    .replace(/\s+/g, " ");
+
+  // Grab each CREATE TABLE ( ... ) by tracking paren depth.
+  const re = /create\s+table\s+(?:if\s+not\s+exists\s+)?([`"\[\]\w.]+)\s*\(/gi;
+  let m;
+  while ((m = re.exec(clean))){
+    const rawName = m[1].replace(/[`"\[\]]/g, "");
+    const name = rawName.split(".").pop();
+    let i = m.index + m[0].length, depth = 1, start = i;
+    while (i < clean.length && depth > 0){
+      if (clean[i] === "(") depth++;
+      else if (clean[i] === ")") depth--;
+      i++;
+    }
+    const body = clean.slice(start, i - 1);
+
+    // Split on commas at depth 0 so numeric(10,2) stays intact.
+    const parts = []; let buf = "", d = 0;
+    for (const ch of body){
+      if (ch === "(") d++;
+      if (ch === ")") d--;
+      if (ch === "," && d === 0){ parts.push(buf); buf = ""; continue; }
+      buf += ch;
+    }
+    if (buf.trim()) parts.push(buf);
+
+    const t = { id: "t" + (++tid), name, x: 0, y: 0, fields: [] };
+    const pkCols = new Set();
+    const fks = [];
+
+    for (const raw of parts){
+      const p = raw.trim();
+      if (!p) continue;
+      const low = p.toLowerCase();
+
+      // table-level constraints
+      let cm;
+      if ((cm = low.match(/^(?:constraint\s+\S+\s+)?primary\s+key\s*\(([^)]+)\)/))){
+        cm[1].split(",").forEach(c => pkCols.add(c.trim().replace(/[`"\[\]]/g,"")));
+        continue;
+      }
+      if ((cm = low.match(/^(?:constraint\s+\S+\s+)?foreign\s+key\s*\(([^)]+)\)\s*references\s+([`"\[\]\w.]+)\s*(?:\(([^)]+)\))?/))){
+        fks.push({ col: cm[1].trim().replace(/[`"\[\]]/g,""),
+                   refTable: cm[2].replace(/[`"\[\]]/g,"").split(".").pop(),
+                   refCol: (cm[3]||"id").trim().replace(/[`"\[\]]/g,"") });
+        continue;
+      }
+      if (/^(unique|check|key|index|constraint)\b/.test(low)) continue;
+
+      // column definition
+      /* The trailing optional word exists for two-word types — DOUBLE
+         PRECISION, INT UNSIGNED, TIMESTAMP WITHOUT... — and it used to swallow
+         the NOT of NOT NULL, so a column's type became `VARCHAR(255) NOT` and
+         `genSQL` then appended NOT NULL to it. Proven by executing the second
+         pass: `near "NOT": syntax error`. The second word is now taken only
+         when it is part of a type, never when it opens a constraint. */
+      const cm2 = p.match(/^([`"\[\]\w]+)\s+([\w]+(?:\s*\([^)]*\))?(?:\s+(?!not\b|null\b|primary\b|unique\b|references\b|default\b|check\b|constraint\b|auto_increment\b|generated\b|collate\b|comment\b)\w+)?)/i);
+      if (!cm2) continue;
+      const col = cm2[1].replace(/[`"\[\]]/g,"");
+      let type = normType(cm2[2]);
+      /* MySQL writes a serial as `INT AUTO_INCREMENT`; the keyword is a
+         constraint, not part of the type, so the column regex stops before it
+         and it is recovered here. */
+      if (/\bauto_increment\b/i.test(p)) type = "serial";
+      const f = { id: "f" + (++fid), n: col, t: type };
+      if (/\bnot\s+null\b/i.test(p)) f.nn = true;
+      if (/\bunique\b/i.test(p)) f.uq = true;
+      if (/\bprimary\s+key\b/i.test(p)){ f.pk = true; f.nn = true; }
+      const ref = p.match(/references\s+([`"\[\]\w.]+)\s*(?:\(([^)]+)\))?/i);
+      if (ref){
+        f.fk = true;
+        fks.push({ col, refTable: ref[1].replace(/[`"\[\]]/g,"").split(".").pop(),
+                   refCol: (ref[2]||"id").trim().replace(/[`"\[\]]/g,"") });
+      }
+      t.fields.push(f);
+    }
+
+    t.fields.forEach(f => { if (pkCols.has(f.n)){ f.pk = true; f.nn = true; } });
+    t._fks = fks;
+    tables.push(t);
+    byName.set(name.toLowerCase(), t);
+  }
+
+  // Resolve foreign keys into relationships now that every table exists.
+  for (const t of tables){
+    for (const fk of (t._fks || [])){
+      const target = byName.get(fk.refTable.toLowerCase());
+      if (!target) continue;
+      const from = t.fields.find(f => f.n === fk.col);
+      const to = target.fields.find(f => f.n === fk.refCol) || target.fields.find(f => f.pk);
+      if (!from || !to) continue;
+      from.fk = true;
+      rels.push({ id: "r" + rels.length, from:{ table:t.id, field:from.id },
+                  to:{ table:target.id, field:to.id }, card:"N — 1", label:"" });
+    }
+    delete t._fks;
+  }
+
+  // Simple grid layout; the user can rearrange.
+  tables.forEach((t, i) => { t.x = 60 + (i % 4) * 320; t.y = 60 + Math.floor(i / 4) * 320; });
+  /* Deferred foreign keys come back too. Without this a cyclic schema loses a
+     relationship on every import — the diagram silently drops an edge and the
+     next export is a different schema. Found by EXECUTING the DDL, not reading it. */
+  for (const m of sql.matchAll(/alter\s+table\s+([`"\[\]\w.]+)\s+add\s+(?:constraint\s+\S+\s+)?foreign\s+key\s*\(([^)]+)\)\s*references\s+([`"\[\]\w.]+)\s*\(([^)]+)\)/gi)){
+    const clean = x => x.trim().replace(/[`"\[\]]/g,"").split(".").pop();
+    const ft = tables.find(t=>t.name===clean(m[1])), tt = tables.find(t=>t.name===clean(m[3]));
+    if (!ft || !tt) continue;
+    const ff = ft.fields.find(f=>f.n===clean(m[2])), tf = tt.fields.find(f=>f.n===clean(m[4]));
+    if (!ff || !tf) continue;
+    ff.fk = true;
+    rels.push({ id:"r"+(rels.length+1), from:{table:ft.id,field:ff.id}, to:{table:tt.id,field:tf.id}, card:"N — 1", label:"" });
+  }
+  return { tables, rels };
+}
+
+window.fcOpenSQLImport = function(){
+  const modal = document.getElementById("fcModal");
+  document.getElementById("fcModalTitle").textContent = "Import SQL";
+  document.getElementById("fcModalBody").innerHTML = `
+    <p style="color:#4A5160;font-size:13px;line-height:1.5;margin-bottom:10px">
+      Paste <code>CREATE TABLE</code> statements — a schema dump, a migration file,
+      or the output of <code>pg_dump --schema-only</code>. Foreign keys become relationships.
+    </p>
+    <textarea id="fcSQLIn" spellcheck="false" placeholder="create table users (&#10;  id uuid primary key,&#10;  email varchar(255) not null unique&#10;);"
+      style="width:100%;height:190px;padding:11px;border:1px solid #D3D8E3;border-radius:10px;
+             font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;resize:vertical"></textarea>
+    <div id="fcSQLMsg" style="display:none;font-size:12.5px;padding:9px 11px;border-radius:8px;margin-top:10px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="tbtn" id="fcSQLCancel">Cancel</button>
+      <button class="tbtn" id="fcSQLGo" style="background:#3D6BFF;color:#fff">Import</button>
+    </div>`;
+  modal.style.display = "grid";
+  const ta = document.getElementById("fcSQLIn");
+  ta.focus();
+  document.getElementById("fcSQLCancel").onclick = () => { modal.style.display = "none"; };
+  document.getElementById("fcSQLGo").onclick = () => {
+    const msg = document.getElementById("fcSQLMsg");
+    const show = (k, t) => { msg.style.display="block";
+      msg.style.background = k==="err" ? "#FEECEC" : "#E7F6EE";
+      msg.style.color = k==="err" ? "#B42318" : "#1B7A48"; msg.textContent = t; };
+    let out;
+    try { out = parseSQLSchema(ta.value); }
+    catch(e){ show("err", "Could not parse that SQL: " + e.message); return; }
+    if (!out.tables.length){ show("err", "No CREATE TABLE statements found."); return; }
+    doc.tables = out.tables; doc.rels = out.rels; doc.nextId = 500;
+    renderAll(); fitAll(); if (window.fcAutoSave) window.fcAutoSave();
+    show("ok", `Imported ${out.tables.length} tables and ${out.rels.length} relationships.`);
+    setTimeout(()=>{ modal.style.display="none"; }, 900);
+  };
+};
+
+
+/* ============================================================
+ * Schema migrations — ALTER TABLE between two versions.
+ * DDL-from-scratch is a one-time thing; migrations are forever.
+ * Diffs the current schema against any saved snapshot.
+ * ============================================================ */
+function diffSchemas(oldDoc, newDoc, dialect){
+  const q = n => dialect==="mysql" ? "`"+n+"`" : `"${n}"`;
+  const typeMap = t => {
+    if (t==="serial") return dialect==="postgres" ? "SERIAL" : dialect==="mysql" ? "INT AUTO_INCREMENT" : "INTEGER";
+    if (t==="uuid" && dialect!=="postgres") return "CHAR(36)";
+    if (t==="json" && dialect==="sqlite") return "TEXT";
+    return String(t||"text").toUpperCase();
+  };
+  const byId = list => new Map((list||[]).map(t=>[t.id,t]));
+  const A = byId(oldDoc?.tables), B = byId(newDoc?.tables);
+  const up = [], down = [], notes = [];
+
+  // Dropped tables
+  for (const [id,t] of A) if (!B.has(id)){
+    up.push(`DROP TABLE IF EXISTS ${q(t.name)};`);
+    down.push(`-- recreate ${t.name} (definition lost on drop)`);
+  }
+  // New tables
+  for (const [id,t] of B) if (!A.has(id)){
+    const cols = (t.fields||[]).map(f=>{
+      let l = `  ${q(f.n)} ${typeMap(f.t)}`;
+      if (f.pk) l += " PRIMARY KEY";
+      if (f.nn && !f.pk) l += " NOT NULL";
+      if (f.uq && !f.pk) l += " UNIQUE";
+      return l;
+    }).join(",\n");
+    up.push(`CREATE TABLE ${q(t.name)} (\n${cols}\n);`);
+    down.push(`DROP TABLE IF EXISTS ${q(t.name)};`);
+  }
+  // Changed tables
+  for (const [id,tb] of B){
+    const ta = A.get(id);
+    if (!ta) continue;
+    if (ta.name !== tb.name){
+      up.push(dialect==="sqlite"
+        ? `ALTER TABLE ${q(ta.name)} RENAME TO ${q(tb.name)};`
+        : `ALTER TABLE ${q(ta.name)} RENAME TO ${q(tb.name)};`);
+      down.push(`ALTER TABLE ${q(tb.name)} RENAME TO ${q(ta.name)};`);
+    }
+    const fa = new Map((ta.fields||[]).map(f=>[f.id,f]));
+    const fb = new Map((tb.fields||[]).map(f=>[f.id,f]));
+    for (const [fid,f] of fb) if (!fa.has(fid)){
+      const nn = f.nn ? " NOT NULL" : "";
+      up.push(`ALTER TABLE ${q(tb.name)} ADD COLUMN ${q(f.n)} ${typeMap(f.t)}${nn};`);
+      if (f.nn) notes.push(`${tb.name}.${f.n} is NOT NULL — existing rows need a default or backfill.`);
+      down.push(`ALTER TABLE ${q(tb.name)} DROP COLUMN ${q(f.n)};`);
+    }
+    for (const [fid,f] of fa) if (!fb.has(fid)){
+      up.push(`ALTER TABLE ${q(tb.name)} DROP COLUMN ${q(f.n)};`);
+      down.push(`ALTER TABLE ${q(tb.name)} ADD COLUMN ${q(f.n)} ${typeMap(f.t)};`);
+      notes.push(`Dropping ${tb.name}.${f.n} destroys its data.`);
+    }
+    for (const [fid,f] of fb){
+      const o = fa.get(fid); if (!o) continue;
+      if (o.n !== f.n){
+        up.push(`ALTER TABLE ${q(tb.name)} RENAME COLUMN ${q(o.n)} TO ${q(f.n)};`);
+        down.push(`ALTER TABLE ${q(tb.name)} RENAME COLUMN ${q(f.n)} TO ${q(o.n)};`);
+      }
+      if (o.t !== f.t){
+        up.push(dialect==="postgres"
+          ? `ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} TYPE ${typeMap(f.t)};`
+          : `ALTER TABLE ${q(tb.name)} MODIFY ${q(f.n)} ${typeMap(f.t)};`);
+        down.push(dialect==="postgres"
+          ? `ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} TYPE ${typeMap(o.t)};`
+          : `ALTER TABLE ${q(tb.name)} MODIFY ${q(f.n)} ${typeMap(o.t)};`);
+        notes.push(`${tb.name}.${f.n} changes type ${o.t} → ${f.t}; check the cast.`);
+      }
+      if (!o.nn && f.nn){
+        up.push(dialect==="postgres"
+          ? `ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} SET NOT NULL;`
+          : `-- set ${f.n} NOT NULL (dialect-specific)`);
+        down.push(dialect==="postgres"
+          ? `ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} DROP NOT NULL;` : "");
+      }
+      if (o.nn && !f.nn && dialect==="postgres"){
+        up.push(`ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} DROP NOT NULL;`);
+        down.push(`ALTER TABLE ${q(tb.name)} ALTER COLUMN ${q(f.n)} SET NOT NULL;`);
+      }
+    }
+  }
+  return { up, down: down.filter(Boolean).reverse(), notes: [...new Set(notes)] };
+}
+
+window.fcOpenMigration = async function(){
+  const modal = document.getElementById("fcModal");
+  document.getElementById("fcModalTitle").textContent = "Generate migration";
+  document.getElementById("fcModalBody").innerHTML =
+    `<p style="color:#8B93A5;font-size:13px">Loading snapshots…</p>`;
+  modal.style.display = "grid";
+
+  let versions = [];
+  try { if (window.FCHistory && window.fcProjectId) versions = await window.FCHistory.list(window.fcProjectId); }
+  catch(e){}
+
+  const dia = (document.getElementById("dialect")||{}).value || "postgres";
+  document.getElementById("fcModalBody").innerHTML = `
+    <p style="color:#4A5160;font-size:13px;line-height:1.5;margin-bottom:12px">
+      Compares a saved snapshot against the schema on screen and writes the
+      <code>ALTER TABLE</code> statements to get from one to the other.
+    </p>
+    ${versions.length ? `
+      <label style="display:block;font-size:12px;font-weight:600;color:#4A5160;margin-bottom:5px">Migrate from</label>
+      <select id="fcMigFrom" style="width:100%;height:38px;border:1px solid #D3D8E3;border-radius:9px;font-size:13px;padding:0 9px;margin-bottom:10px">
+        ${versions.map(v=>`<option value="${v.id}">${esc(v.label||v.title||"Snapshot")} · ${new Date(v.created_at).toLocaleString()}</option>`).join("")}
+      </select>
+      <button class="tbtn" id="fcMigRun" style="background:#3D6BFF;color:#fff;width:100%">Generate</button>
+      <div id="fcMigOut" style="margin-top:12px"></div>`
+    : `<p style="color:#8B93A5;font-size:13px">
+         No snapshots yet. Snapshots are taken automatically as you work, or you can
+         create one from Version history — then come back to generate a migration.
+       </p>`}`;
+
+  const run = document.getElementById("fcMigRun");
+  if (run) run.onclick = async () => {
+    const vid = document.getElementById("fcMigFrom").value;
+    const v = await window.FCHistory.get(vid);
+    if (!v){ return; }
+    const d = diffSchemas(v.data, doc, dia);
+    const out = document.getElementById("fcMigOut");
+    if (!d.up.length){
+      out.innerHTML = `<p style="color:#1B7A48;font-size:13px">No schema changes since that snapshot.</p>`;
+      return;
+    }
+    const sql = `-- Migration · generated by FlowCraft Schema\n-- ${new Date().toISOString().slice(0,19).replace("T"," ")}\n\n`
+      + `-- ===== UP =====\n${d.up.join("\n")}\n\n`
+      + `-- ===== DOWN (rollback) =====\n${d.down.join("\n")}\n`;
+    out.innerHTML = `
+      ${d.notes.length ? `<div style="background:#FFF6E5;border:1px solid #F0D9A8;border-radius:9px;padding:9px 11px;margin-bottom:10px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#B25E09;margin-bottom:4px">Check before running</div>
+        ${d.notes.map(n=>`<div style="font-size:12.5px;color:#7A4708;line-height:1.45">• ${esc(n)}</div>`).join("")}
+      </div>`:""}
+      <textarea id="fcMigSQL" readonly spellcheck="false"
+        style="width:100%;height:210px;padding:11px;border:1px solid #D3D8E3;border-radius:10px;
+               font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;resize:vertical">${esc(sql)}</textarea>
+      <div style="display:flex;gap:8px;margin-top:9px">
+        <button class="tbtn" id="fcMigCopy" style="background:#3D6BFF;color:#fff;flex:1">Copy</button>
+        <button class="tbtn" id="fcMigDl" style="flex:1">Download .sql</button>
+      </div>`;
+    document.getElementById("fcMigCopy").onclick = () => {
+      (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(sql);
+      document.getElementById("fcMigCopy").textContent = "Copied ✓";
+    };
+    document.getElementById("fcMigDl").onclick = () => {
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([sql],{type:"text/plain"}));
+      a.download=`migration-${Date.now()}.sql`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    };
+  };
+};
+
+/* ---- graph view for Mermaid / DOT export ---- */
+window.FC_GRAPH = () => ({
+  nodes: (doc.tables||[]).map(t=>({ id:t.id, label:t.name||"table" })),
+  edges: (doc.rels||[]).map(r=>({ from:r.from?.table, to:r.to?.table, label:r.card||"" }))
+});
+
+/* ---- helpers for find-in-document ---- */
+window.fcCenterOn = (b) => {
+  try{
+    const r = stage.getBoundingClientRect();
+    view.x = r.width/2  - (b.x + b.w/2) * view.z;
+    view.y = r.height/2 - (b.y + b.h/2) * view.z;
+    applyView();
+  }catch(e){}
+};
+window.fcSelectElement = (id) => {
+  try{ selTbl = id; selRel = null; renderAll(); renderPanel(); }catch(e){}
+};
+
+/* ---- export source: Schema draws tables as HTML, so build SVG from data ---- */
+window.FC_EXPORT_SOURCE = {
+  title: () => (doc && doc.title) || "schema",
+  hasSelection: () => !!selTbl,
+  svgString: ({ transparent = false, selectionOnly = false } = {}) => {
+    const TW = 210, HEAD = 34, ROW = 25, PAD = 40;
+    const tables = (doc.tables || []).filter(t => !selectionOnly || t.id === selTbl);
+    if (!tables.length) return null;
+    const box = t => ({ x: t.x, y: t.y, w: TW, h: HEAD + (t.fields||[]).length * ROW });
+    const bs = tables.map(box);
+    const x1 = Math.min(...bs.map(b=>b.x)) - PAD, y1 = Math.min(...bs.map(b=>b.y)) - PAD;
+    const x2 = Math.max(...bs.map(b=>b.x+b.w)) + PAD, y2 = Math.max(...bs.map(b=>b.y+b.h)) + PAD;
+    const W = x2-x1, H = y2-y1;
+    const esc2 = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const ids = new Set(tables.map(t=>t.id));
+
+    // relationship lines (only when both ends are included)
+    const rels = (doc.rels||[]).filter(r => ids.has(r.from?.table) && ids.has(r.to?.table))
+      .map(r => {
+        const a = box(tables.find(t=>t.id===r.from.table));
+        const b = box(tables.find(t=>t.id===r.to.table));
+        const ax = a.x + a.w/2, ay = a.y + a.h/2, bx = b.x + b.w/2, by = b.y + b.h/2;
+        const mx = (ax+bx)/2;
+        return `<path d="M${ax} ${ay} C${mx} ${ay} ${mx} ${by} ${bx} ${by}"
+                  fill="none" stroke="#8B93A5" stroke-width="1.6"/>
+                <text x="${mx}" y="${(ay+by)/2 - 5}" font-family="Inter,sans-serif" font-size="10.5"
+                  fill="#6B7385" text-anchor="middle">${esc2(r.card||"")}</text>`;
+      }).join("");
+
+    const boxes = tables.map(t => {
+      const b = box(t);
+      const rows = (t.fields||[]).map((f,i) => {
+        const y = b.y + HEAD + i*ROW;
+        const key = f.pk ? "PK" : f.fk ? "FK" : "";
+        return `<line x1="${b.x}" y1="${y}" x2="${b.x+b.w}" y2="${y}" stroke="#F0F2F7" stroke-width="1"/>
+          <text x="${b.x+10}" y="${y+16.5}" font-family="Inter,sans-serif" font-size="11.5" fill="#171A21">${esc2(f.n||"")}</text>
+          ${key?`<text x="${b.x+b.w-10}" y="${y+16.5}" font-family="Inter,sans-serif" font-size="9" font-weight="700"
+             fill="${f.pk?"#C0630A":"#7A5CFF"}" text-anchor="end">${key}</text>`:""}
+          <text x="${b.x+b.w-(key?26:10)}" y="${y+16.5}" font-family="Inter,sans-serif" font-size="10"
+            fill="#8B93A5" text-anchor="end">${esc2(f.t||"")}</text>`;
+      }).join("");
+      return `<g>
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="11"
+          fill="#FFFFFF" stroke="#D3D8E3" stroke-width="1.2"/>
+        <path d="M${b.x} ${b.y+11} a11 11 0 0 1 11-11 h${b.w-22} a11 11 0 0 1 11 11 v${HEAD-11} h-${b.w} Z"
+          fill="#F2F5FF"/>
+        <text x="${b.x+11}" y="${b.y+22}" font-family="Inter,sans-serif" font-size="13"
+          font-weight="700" fill="#171A21">${esc2(t.name||"table")}</text>
+        ${rows}
+      </g>`;
+    }).join("");
+
+    const bg = transparent ? "" : `<rect x="${x1}" y="${y1}" width="${W}" height="${H}" fill="#FFFFFF"/>`;
+    return {
+      w: W, h: H,
+      str: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${W} ${H}" width="${Math.ceil(W)}" height="${Math.ceil(H)}">${bg}${rels}${boxes}</svg>`
+    };
+  }
+};
+
+/* starters registered by the module below */
+window.FC_TOOL = {
+  tool: "schema",
+  label: "schema",
+  valid: d => d && Array.isArray(d.tables),
+  titleOf: () => (window.doc && window.doc.title) || "Untitled schema",
+  newDoc: () => { const d = newDoc(); if (typeof seedRels === "function") seedRels(d); return d; }
+};
+</script>
+<script type="module" src="./flowcraft-cloud-ui.js"></script>
+<script type="module">
+import { FCStarters } from "./flowcraft-starters.js";
+
+/* ---- Schema starters ---- */
+FCStarters.register("schema", [
+  { id:"blog", name:"Blog / CMS", note:"users, posts, comments, tags",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="14" width="52" height="30" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="76" y="14" width="52" height="30" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="76" y="54" width="52" height="30" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="144" y="14" width="40" height="22" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><line x1="60" y1="28" x2="76" y2="28" stroke="#8B93A5" stroke-width="1.5"/><line x1="102" y1="44" x2="102" y2="54" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
+    build(){
+      doc.tables=[
+        { id:"t1", name:"users", x:60, y:60, fields:[
+          {id:"f1",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f2",n:"email",t:"varchar(255)",nn:true,uq:true},
+          {id:"f3",n:"display_name",t:"varchar(255)"},
+          {id:"f4",n:"created_at",t:"timestamptz",nn:true}]},
+        { id:"t2", name:"posts", x:400, y:60, fields:[
+          {id:"f5",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f6",n:"author_id",t:"uuid",nn:true,fk:true},
+          {id:"f7",n:"title",t:"varchar(255)",nn:true},
+          {id:"f8",n:"body",t:"text"},
+          {id:"f9",n:"published_at",t:"timestamptz"}]},
+        { id:"t3", name:"comments", x:400, y:330, fields:[
+          {id:"f10",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f11",n:"post_id",t:"uuid",nn:true,fk:true},
+          {id:"f12",n:"author_id",t:"uuid",fk:true},
+          {id:"f13",n:"body",t:"text",nn:true}]},
+        { id:"t4", name:"tags", x:740, y:60, fields:[
+          {id:"f14",n:"id",t:"serial",pk:true,nn:true},
+          {id:"f15",n:"label",t:"varchar(64)",nn:true,uq:true}]},
+      ];
+      doc.rels=[
+        {id:"r1",from:{table:"t2",field:"f6"},to:{table:"t1",field:"f1"},card:"N — 1",label:""},
+        {id:"r2",from:{table:"t3",field:"f11"},to:{table:"t2",field:"f5"},card:"N — 1",label:""},
+        {id:"r3",from:{table:"t3",field:"f12"},to:{table:"t1",field:"f1"},card:"N — 1",label:""},
+      ];
+      doc.nextId=200; renderAll(); fitAll();
+    } },
+
+  { id:"shop", name:"E-commerce", note:"customers, orders, products",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="6" y="16" width="48" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="70" y="16" width="48" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="134" y="16" width="48" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="134" y="56" width="48" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><line x1="54" y1="29" x2="70" y2="29" stroke="#8B93A5" stroke-width="1.5"/><line x1="118" y1="29" x2="134" y2="29" stroke="#8B93A5" stroke-width="1.5"/><line x1="158" y1="42" x2="158" y2="56" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
+    build(){
+      doc.tables=[
+        { id:"t1", name:"customers", x:60, y:60, fields:[
+          {id:"f1",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f2",n:"email",t:"varchar(255)",nn:true,uq:true},
+          {id:"f3",n:"full_name",t:"varchar(255)"}]},
+        { id:"t2", name:"orders", x:400, y:60, fields:[
+          {id:"f4",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f5",n:"customer_id",t:"uuid",nn:true,fk:true},
+          {id:"f6",n:"status",t:"varchar(32)",nn:true},
+          {id:"f7",n:"total",t:"numeric(10,2)",nn:true},
+          {id:"f8",n:"placed_at",t:"timestamptz",nn:true}]},
+        { id:"t3", name:"order_items", x:740, y:60, fields:[
+          {id:"f9",n:"id",t:"bigserial",pk:true,nn:true},
+          {id:"f10",n:"order_id",t:"uuid",nn:true,fk:true},
+          {id:"f11",n:"product_id",t:"uuid",nn:true,fk:true},
+          {id:"f12",n:"qty",t:"integer",nn:true},
+          {id:"f13",n:"unit_price",t:"numeric(10,2)",nn:true}]},
+        { id:"t4", name:"products", x:740, y:340, fields:[
+          {id:"f14",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f15",n:"sku",t:"varchar(64)",nn:true,uq:true},
+          {id:"f16",n:"name",t:"varchar(255)",nn:true},
+          {id:"f17",n:"price",t:"numeric(10,2)",nn:true}]},
+      ];
+      doc.rels=[
+        {id:"r1",from:{table:"t2",field:"f5"},to:{table:"t1",field:"f1"},card:"N — 1",label:""},
+        {id:"r2",from:{table:"t3",field:"f10"},to:{table:"t2",field:"f4"},card:"N — 1",label:""},
+        {id:"r3",from:{table:"t3",field:"f11"},to:{table:"t4",field:"f14"},card:"N — 1",label:""},
+      ];
+      doc.nextId=200; renderAll(); fitAll();
+    } },
+
+  { id:"saas", name:"SaaS multi-tenant", note:"orgs, members, projects",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="6" y="10" width="50" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="6" y="58" width="50" height="26" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="72" y="32" width="48" height="30" rx="4" fill="#F0EBFF" stroke="#7A5CFF" stroke-width="1.5"/><rect x="136" y="32" width="48" height="30" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><line x1="56" y1="24" x2="72" y2="42" stroke="#8B93A5" stroke-width="1.5"/><line x1="56" y1="70" x2="72" y2="54" stroke="#8B93A5" stroke-width="1.5"/><line x1="120" y1="47" x2="136" y2="47" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
+    build(){
+      doc.tables=[
+        { id:"t1", name:"organisations", x:60, y:60, fields:[
+          {id:"f1",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f2",n:"name",t:"varchar(255)",nn:true},
+          {id:"f3",n:"plan",t:"varchar(32)",nn:true}]},
+        { id:"t2", name:"users", x:60, y:330, fields:[
+          {id:"f4",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f5",n:"email",t:"varchar(255)",nn:true,uq:true}]},
+        { id:"t3", name:"memberships", x:400, y:190, fields:[
+          {id:"f6",n:"org_id",t:"uuid",pk:true,nn:true,fk:true},
+          {id:"f7",n:"user_id",t:"uuid",pk:true,nn:true,fk:true},
+          {id:"f8",n:"role",t:"varchar(32)",nn:true}]},
+        { id:"t4", name:"projects", x:740, y:190, fields:[
+          {id:"f9",n:"id",t:"uuid",pk:true,nn:true},
+          {id:"f10",n:"org_id",t:"uuid",nn:true,fk:true},
+          {id:"f11",n:"name",t:"varchar(255)",nn:true},
+          {id:"f12",n:"created_at",t:"timestamptz",nn:true}]},
+      ];
+      doc.rels=[
+        {id:"r1",from:{table:"t3",field:"f6"},to:{table:"t1",field:"f1"},card:"N — 1",label:""},
+        {id:"r2",from:{table:"t3",field:"f7"},to:{table:"t2",field:"f4"},card:"N — 1",label:""},
+        {id:"r3",from:{table:"t4",field:"f10"},to:{table:"t1",field:"f1"},card:"N — 1",label:""},
+      ];
+      doc.nextId=200; renderAll(); fitAll();
+    } },
+
+  { id:"import", name:"Paste existing SQL", note:"Build from CREATE TABLE",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="30" y="14" width="130" height="68" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="42" y="24" width="86" height="5" rx="2.5" fill="#D3D8E3"/><rect x="42" y="36" width="64" height="5" rx="2.5" fill="#D3D8E3"/><rect x="42" y="48" width="74" height="5" rx="2.5" fill="#D3D8E3"/><rect x="42" y="60" width="52" height="5" rx="2.5" fill="#D3D8E3"/></svg>`,
+    build(){ if (window.fcOpenSQLImport) window.fcOpenSQLImport(); } },
+]);
+
+</script>
+</body>
+</html>

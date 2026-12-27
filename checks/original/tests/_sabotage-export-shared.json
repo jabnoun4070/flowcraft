@@ -1,0 +1,76 @@
+{
+ "canary": [
+  "CANARY — toPNG returns nothing",
+  [
+   [
+    "  async toPNG(svgStr, w, h, targetW, bg) {",
+    "  async toPNG(svgStr, w, h, targetW, bg) { if (1) return null;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "the SVG is rasterised through a blob: URL again, tainting the canvas",
+   [
+    [
+     "    const url = \"data:image/svg+xml;charset=utf-8,\" + encodeURIComponent(svgStr);",
+     "    const url = URL.createObjectURL(new Blob([svgStr], { type: \"image/svg+xml;charset=utf-8\" }));"
+    ]
+   ]
+  ],
+  [
+   "the data: URL is built but the SVG is not put in it",
+   [
+    [
+     "\"data:image/svg+xml;charset=utf-8,\" + encodeURIComponent(svgStr)",
+     "\"data:image/svg+xml;charset=utf-8,\" + encodeURIComponent(\"\")"
+    ]
+   ]
+  ],
+  [
+   "the rasteriser never draws the image onto the canvas",
+   [
+    [
+     "      ctx.drawImage(img, 0, 0, cw, ch);",
+     "      ;"
+    ]
+   ]
+  ],
+  [
+   "the oversized-canvas guard is dropped",
+   [
+    [
+     "    if (cw > 16000 || ch > 16000)",
+     "    if (false)"
+    ]
+   ]
+  ],
+  [
+   "the oversized-canvas guard fires only after the canvas is drawn",
+   [
+    [
+     "    if (cw > 16000 || ch > 16000)\n      throw new Error(`Image would be ${cw}×${ch}px — too large. Choose a smaller size.`);",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the SVG preset claims it is editable in Illustrator again",
+   [
+    [
+     "    note: \"Infinitely scalable; opens in Illustrator, Inkscape and Figma\" },",
+     "    note: \"Infinitely scalable, editable in Illustrator/Inkscape\" },"
+    ]
+   ]
+  ],
+  [
+   "the SVG preset is emptied instead of corrected",
+   [
+    [
+     "    note: \"Infinitely scalable; opens in Illustrator, Inkscape and Figma\" },",
+     "    note: \"\" },"
+    ]
+   ]
+  ]
+ ]
+}

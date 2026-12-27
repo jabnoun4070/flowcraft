@@ -1,0 +1,282 @@
+{
+ "canary": [
+  "CANARY — the spec is collected and then thrown away, so nothing is reproducible",
+  [
+   [
+    "  recipe.push({ text, spec: spec || null, at: Date.now() });",
+    "  recipe.push({ text, spec: null, at: Date.now() });"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "type changes stop being recorded",
+   [
+    [
+     "  }, { op:\"astype\", col:ds.columns[i], to:t });",
+     "  });"
+    ]
+   ]
+  ],
+  [
+   "fills stop being recorded",
+   [
+    [
+     "  }, { op:\"fillna\", col:ds.columns[i], value: method===\"value\" ? custom : fillValue(i, method, custom) });",
+     "  });"
+    ]
+   ]
+  ],
+  [
+   "dedupe stops being recorded",
+   [
+    [
+     "  }, { op:\"dedupe\" });",
+     "  });"
+    ]
+   ]
+  ],
+  [
+   "dropping missing rows stops being recorded",
+   [
+    [
+     "    }, ci<0 ? null : { op:\"dropna\", col:ds.columns[ci] });",
+     "    });"
+    ]
+   ]
+  ],
+  [
+   "sampling stops being recorded",
+   [
+    [
+     "    }, { op:\"sample\", n });",
+     "    });"
+    ]
+   ]
+  ],
+  [
+   "sorting stops being recorded",
+   [
+    [
+     "    }, { op:\"sort\", col:ds.columns[ci], dir: dir>0 ? \"asc\" : \"desc\" });",
+     "    });"
+    ]
+   ]
+  ],
+  [
+   "the sort direction is not recorded, so a replay always sorts ascending",
+   [
+    [
+     "    }, { op:\"sort\", col:ds.columns[ci], dir: dir>0 ? \"asc\" : \"desc\" });",
+     "    }, { op:\"sort\", col:ds.columns[ci] });"
+    ]
+   ]
+  ],
+  [
+   "a whole-table dropna records a column-less spec that plans ready and does nothing",
+   [
+    [
+     "    }, ci<0 ? null : { op:\"dropna\", col:ds.columns[ci] });",
+     "    }, { op:\"dropna\", col:ds.columns[ci] });"
+    ]
+   ]
+  ],
+  [
+   "runSpec forgets how to replay a sort",
+   [
+    [
+     "      case \"sort\":    applyOp(label, ()=>{",
+     "      case \"sortX\":    applyOp(label, ()=>{"
+    ]
+   ]
+  ],
+  [
+   "runSpec forgets how to replay a fill",
+   [
+    [
+     "      case \"fillna\":  applyOp(label, ()=>{",
+     "      case \"fillnaX\":  applyOp(label, ()=>{"
+    ]
+   ]
+  ],
+  [
+   "runSpec forgets how to replay a type change",
+   [
+    [
+     "      case \"astype\":  applyOp(label, ()=>{ colTypes[i].forced = spec.to===\"auto\" ? undefined : spec.to; }, spec); return true;",
+     "      case \"astypeX\":  applyOp(label, ()=>{ colTypes[i].forced = spec.to===\"auto\" ? undefined : spec.to; }, spec); return true;"
+    ]
+   ]
+  ],
+  [
+   "runSpec forgets dedupe, dropna and sample",
+   [
+    [
+     "      case \"dedupe\":  applyOp(label, ()=>{",
+     "      case \"dedupeX\":  applyOp(label, ()=>{"
+    ],
+    [
+     "      case \"dropna\":  applyOp(label, ()=>{ ds.rows = ds.rows.filter(r=>!isMissing(r[i])); }, spec); return true;",
+     "      case \"dropnaX\":  applyOp(label, ()=>{ ds.rows = ds.rows.filter(r=>!isMissing(r[i])); }, spec); return true;"
+    ],
+    [
+     "      case \"sample\":  applyOp(label, ()=>{",
+     "      case \"sampleX\":  applyOp(label, ()=>{"
+    ]
+   ]
+  ],
+  [
+   "a replay branch stops reporting that it ran, so the applied count lies",
+   [
+    [
+     "      case \"dropna\":  applyOp(label, ()=>{ ds.rows = ds.rows.filter(r=>!isMissing(r[i])); }, spec); return true;",
+     "      case \"dropna\":  applyOp(label, ()=>{ ds.rows = ds.rows.filter(r=>!isMissing(r[i])); }, spec); break;"
+    ]
+   ]
+  ],
+  [
+   "an unknown op is accepted instead of refused",
+   [
+    [
+     "      default: return false;",
+     "      default: return true;"
+    ]
+   ]
+  ],
+  [
+   "runSpec stops checking the column exists before using its index",
+   [
+    [
+     "  if (spec.col && i < 0) return false;",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "runSpec loses its catch, so one bad step aborts the whole replay",
+   [
+    [
+     "  }catch(e){ return false; }",
+     "  }finally{ }"
+    ]
+   ]
+  ],
+  [
+   "an aborted operation is logged as if it had run",
+   [
+    [
+     "  if (r === false){ undoStack.pop(); updHist(); return; } // op aborted",
+     "  if (r === false){ undoStack.pop(); updHist(); } // op aborted"
+    ]
+   ]
+  ],
+  [
+   "the column guard goes, so a column-less spec acts on index -1",
+   [
+    [
+     "  if (!spec.col && spec.op !== \"dedupe\") return false;",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "the preset records the columns the recipe produced as the ones it was built from",
+   [
+    [
+     "{ name: ds.name, columns: srcColumns, profile: srcProfile }",
+     "{ name: ds.name, columns: ds.columns, profile: srcProfile }"
+    ]
+   ]
+  ],
+  [
+   "the preset carries no profile again, while the format still claims to support one",
+   [
+    [
+     "{ name: ds.name, columns: srcColumns, profile: srcProfile }",
+     "{ name: ds.name, columns: srcColumns }"
+    ]
+   ]
+  ],
+  [
+   "the source columns are captured but never refreshed, so a second file inherits the first's",
+   [
+    [
+     "  srcColumns = ds.columns.slice();",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the profile is never taken, so datasetProfile has no caller again",
+   [
+    [
+     "  try { if (window.ML) srcProfile = window.ML.datasetProfile(ds, ds.columns.map((_,i)=>colType(i)), { name }); }",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the profile is taken with the wrong types, so it records what the app does not display",
+   [
+    [
+     "window.ML.datasetProfile(ds, ds.columns.map((_,i)=>colType(i)), { name })",
+     "window.ML.datasetProfile(ds, ds.columns.map(()=>\"cat\"), { name })"
+    ]
+   ]
+  ],
+  [
+   "the Recipe card's save control is removed, sending people back to the export menu",
+   [
+    [
+     "      <button class=\"stbtn\" id=\"recipeSave\">Save these steps…</button>\n",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the Recipe card's apply control is removed",
+   [
+    [
+     "      <button class=\"stbtn\" id=\"recipeLoad\">Apply saved steps…</button>\n",
+     ""
+    ]
+   ]
+  ],
+  [
+   "the save control is wired to nothing",
+   [
+    [
+     "  $(\"#recipeSave\").onclick = ()=>savePipelineFile();",
+     "  $(\"#recipeSave\").onclick = ()=>{};"
+    ]
+   ]
+  ],
+  [
+   "the apply control is wired to nothing",
+   [
+    [
+     "  $(\"#recipeLoad\").onclick = ()=>loadPipelineFile();",
+     "  $(\"#recipeLoad\").onclick = ()=>{};"
+    ]
+   ]
+  ],
+  [
+   "the export menu builds its own preset again, so two writers can drift apart",
+   [
+    [
+     "      if (a===\"pipe\")   return savePipelineFile();",
+     "      if (a===\"pipe\")   return dlBlob(new Blob([ML.exportPipeline(recipe,{name:ds.name,columns:cols})],{type:\"application/json\"}), base+\".flowcraft.json\");"
+    ]
+   ]
+  ],
+  [
+   "an empty recipe is written out as a preset with no steps in it",
+   [
+    [
+     "  if (!recipe.length){ toast(\"No steps to save yet — clean something first.\"); return; }",
+     ""
+    ]
+   ]
+  ]
+ ]
+}

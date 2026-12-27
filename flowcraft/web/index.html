@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowCraft</title>
+<link rel="icon" href="icon.png">
+<style>
+  html,body{height:100%;margin:0}
+  body{
+    display:grid;place-items:center;
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    background:#FBFCFE;color:#4A5160;
+  }
+  @media (prefers-color-scheme:dark){ body{background:#101219;color:#B8BFCE} }
+  .box{text-align:center}
+  .logo{
+    width:44px;height:44px;border-radius:13px;margin:0 auto 14px;
+    background:linear-gradient(135deg,#3D6BFF,#7A5CFF);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:21px;
+  }
+  a{color:#3D6BFF}
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo" aria-hidden="true">F</div>
+    <p>Opening FlowCraft… <a href="flowcraft-hub.html">continue</a></p>
+  </div>
+
+<script>
+/* Supabase returns the session in the URL *fragment* after email
+   confirmation and OAuth — e.g. /#access_token=…&refresh_token=…
+   Dropping the hash would throw the session away and leave the user
+   signed out, so it's carried across along with any query string.
+
+   replace() rather than assign() keeps this page out of the back-button
+   history, so "back" from the hub doesn't bounce through here again. */
+(function () {
+  var target = "flowcraft-hub.html" + window.location.search + window.location.hash;
+  window.location.replace(target);
+})();
+</script>
+<noscript>
+  <p style="text-align:center"><a href="flowcraft-hub.html">Continue to FlowCraft</a></p>
+</noscript>
+</body>
+</html>

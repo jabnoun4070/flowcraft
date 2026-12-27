@@ -1,0 +1,19 @@
+# Simplest self-host: Caddy serves the folder and handles TLS automatically.
+#   1. put the app files in ./app
+#   2. edit the domain in selfhost/Caddyfile
+#   3. docker compose up -d
+services:
+  flowcraft:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../:/srv/flowcraft:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:
