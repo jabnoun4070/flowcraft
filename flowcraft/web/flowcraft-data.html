@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCraft Data — Analysis & Preprocessing</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --ink:#171A21; --ink-2:#4A5160; --ink-3:#8B93A5;
+  --panel:#FFFFFF; --canvas:#F5F6F9; --border:#E3E6EE; --border-2:#D3D8E3;
+  --accent:#3D6BFF; --accent-soft:#EAF0FF; --accent-2:#2C50CC;
+  --ok:#2EA26B; --warn:#C0630A; --danger:#E5484D; --field:#FAFBFD; --hover:#F0F2F7;
+  --shadow:0 8px 28px rgba(23,26,33,.10), 0 1px 3px rgba(23,26,33,.08);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:"Inter","Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--canvas); display:flex; flex-direction:column; overflow:hidden}
+button{font:inherit; color:inherit; background:none; border:none; cursor:pointer}
+input,select,textarea{font:inherit; color:inherit}
+#topbar{height:52px; flex:0 0 auto; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; padding:0 12px; z-index:30
+  /* More buttons than fit on a narrow window; scroll rather than clip. */
+  overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+  overscroll-behavior-x:contain;
+}
+#topbar::-webkit-scrollbar{ height:5px }
+#topbar::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px }
+#topbar::-webkit-scrollbar-track{ background:transparent }
+#topbar > *{ flex-shrink:0 }
+
+#brand{display:flex; align-items:center; gap:9px; user-select:none}
+#brand .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#E5484D,#7A5CFF);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+#brand .name{font-weight:700; letter-spacing:-.01em}
+#brand .name span{color:var(--ink-3); font-weight:500}
+.tbtn{height:32px; min-width:32px; padding:0 10px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--ink-2); font-size:12.5px; font-weight:600}
+.tbtn:hover{background:var(--hover); color:var(--ink)}
+.tbtn:disabled{opacity:.35; cursor:default; background:none}
+.spacer{flex:1}
+#dsInfo{font-size:12px; color:var(--ink-3); font-weight:600; margin:0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:340px}
+#tabs{height:42px; flex:0 0 auto; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:flex-end; gap:2px; padding:0 14px}
+#tabs button{height:36px; padding:0 16px; border-radius:9px 9px 0 0; font-weight:600; font-size:13px; color:var(--ink-3); border-bottom:2.5px solid transparent}
+#tabs button:hover{color:var(--ink)}
+#tabs button.on{color:var(--accent-2); border-bottom-color:var(--accent); background:var(--accent-soft)}
+#content{flex:1; overflow-y:auto; padding:16px 18px 60px}
+.card{background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:15px 17px; margin-bottom:14px}
+.card h3{font-size:12.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-3); margin-bottom:11px; display:flex; align-items:center; gap:8px}
+.stbtn{height:29px; border:1px solid var(--border-2); border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 11px; background:var(--panel)}
+.stbtn:hover{border-color:var(--accent); color:var(--accent-2); background:var(--accent-soft)}
+.stbtn.dangr:hover{border-color:var(--danger); color:var(--danger); background:#FFF0F0}
+.stbtn.prim{background:var(--accent); border-color:var(--accent); color:#fff}
+.stbtn.prim:hover{background:var(--accent-2); color:#fff}
+.sinput,.ssel{height:29px; border:1px solid var(--border-2); border-radius:8px; padding:0 9px; background:var(--field); outline:none; font-size:12.5px; min-width:0}
+.sinput:focus,.ssel:focus{border-color:var(--accent); background:var(--panel)}
+label.sl{font-size:12px; color:var(--ink-2); font-weight:600}
+
+/* drop zone */
+#drop{border:2px dashed var(--border-2); border-radius:18px; background:var(--panel); padding:60px 24px; text-align:center; cursor:pointer; margin:30px auto; max-width:640px}
+#drop:hover,#drop.over{border-color:var(--accent); background:var(--accent-soft)}
+#drop .big{font-size:38px; margin-bottom:10px}
+#drop h2{font-size:18px; margin-bottom:6px}
+#drop p{font-size:13px; color:var(--ink-2)}
+#drop .hint{margin-top:14px; font-size:11.5px; color:var(--ink-3)}
+
+/* overview */
+#summary{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px}
+.stat{background:var(--field); border:1px solid var(--border); border-radius:11px; padding:11px}
+.stat .v{font-size:19px; font-weight:700; letter-spacing:-.02em}
+.stat .l{font-size:10.5px; color:var(--ink-3); font-weight:600; text-transform:uppercase; letter-spacing:.05em; margin-top:2px}
+.cols{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:13px}
+.colcard{border:1px solid var(--border); border-radius:12px; padding:12px 13px; background:var(--field); cursor:pointer; transition:border-color .1s}
+.colcard:hover{border-color:var(--accent)}
+.colcard .chead{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+.colcard .cname{font-weight:700; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.badge{font-size:9.5px; font-weight:700; letter-spacing:.06em; padding:2.5px 7px; border-radius:99px; text-transform:uppercase; flex:0 0 auto}
+.badge.num{background:var(--accent-soft); color:var(--accent-2)}
+.badge.cat{background:#F0EBFF; color:#7A5CFF}
+.badge.date{background:#E9F8F0; color:var(--ok)}
+.badge.bool{background:#FFF6E0; color:#8A6D00}
+.mini{display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; font-size:11.5px; margin-bottom:8px}
+.mini span{color:var(--ink-3)} .mini b{font-weight:600; text-align:right; font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.miss{color:var(--warn) !important}
+
+/* table */
+.ttools{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px}
+.chips{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px}
+.chip{display:inline-flex; align-items:center; gap:6px; background:var(--accent-soft); color:var(--accent-2); border:1px solid #CBD9FF; font-size:11.5px; font-weight:600; border-radius:99px; padding:3px 6px 3px 10px}
+.chip button{color:var(--accent-2); font-size:13px; width:16px}
+.tablewrap{overflow:auto; max-height:calc(100vh - 300px); border:1px solid var(--border); border-radius:11px; background:var(--panel)}
+table{border-collapse:separate; border-spacing:0; width:100%; font-size:12px}
+th,td{padding:6px 10px; border-bottom:1px solid var(--border); text-align:left; white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis}
+th{font-size:10.5px; letter-spacing:.04em; color:var(--ink-2); position:sticky; top:0; background:var(--panel); z-index:2; cursor:pointer; user-select:none; border-bottom:2px solid var(--border-2)}
+th .thc{display:flex; align-items:center; gap:6px}
+th .cmenu{opacity:0; width:17px; height:17px; border-radius:5px; color:var(--ink-3); font-size:11px; flex:0 0 auto}
+th:hover .cmenu{opacity:1}
+th .cmenu:hover{background:var(--hover); color:var(--ink)}
+td.num{font-variant-numeric:tabular-nums; text-align:right}
+td .nul{color:var(--ink-3); opacity:.6; font-style:italic}
+tr:hover td{background:#FAFBFE}
+td.rowi{color:var(--ink-3); font-size:10.5px; text-align:right; background:var(--field); position:sticky; left:0}
+th.rowi{position:sticky; left:0; z-index:3}
+.pager{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12px; color:var(--ink-2); flex-wrap:wrap}
+.pager button{min-width:28px}
+
+/* popover column menu */
+#colPop{position:fixed; z-index:400; background:var(--panel); border:1px solid var(--border-2); border-radius:12px; box-shadow:var(--shadow); padding:6px; min-width:200px; display:none}
+#colPop.open{display:block}
+#colPop .mi{display:flex; width:100%; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; font-size:12.5px; font-weight:500; text-align:left}
+#colPop .mi:hover{background:var(--accent-soft); color:var(--accent-2)}
+#colPop .sep{height:1px; background:var(--border); margin:4px 6px}
+
+/* clean tab */
+.cleangrid{display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:start}
+@media (max-width:900px){ .cleangrid{grid-template-columns:1fr} }
+.opform{border:1px solid var(--border); border-radius:11px; padding:12px; margin-bottom:10px; background:var(--field)}
+.opform h5{font-size:12.5px; font-weight:700; margin-bottom:9px; display:flex; align-items:center; gap:7px}
+.oprow{display:flex; gap:7px; align-items:center; margin-bottom:7px; flex-wrap:wrap}
+.oprow label{font-size:12px; color:var(--ink-2); min-width:70px}
+.recipe{font-size:12px}
+.recipe .step{display:flex; gap:8px; padding:6px 8px; border-radius:8px; align-items:baseline}
+.recipe .step:nth-child(odd){background:var(--field)}
+.recipe .step .n{color:var(--ink-3); font-variant-numeric:tabular-nums; min-width:18px}
+code{background:var(--field); border:1px solid var(--border); border-radius:5px; padding:1px 5px; font-size:11px}
+
+/* plots */
+.plotgrid{display:grid; grid-template-columns:250px 1fr; gap:14px; align-items:start}
+@media (max-width:900px){ .plotgrid{grid-template-columns:1fr} }
+#chartHost{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:10px; overflow:auto}
+#chartHost svg{display:block; max-width:100%; height:auto}
+.frow{display:flex; align-items:center; gap:7px; margin-bottom:8px}
+.frow label{flex:0 0 74px; font-size:12px; color:var(--ink-2)}
+.frow .ssel,.frow .sinput{flex:1}
+.val{min-width:30px; text-align:right; font-size:11px; color:var(--ink-3)}
+
+#credit{text-align:center; margin-top:26px; font-size:11px; color:var(--ink-3); opacity:.7}
+.toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#171A21; color:#fff; font-size:12.5px; padding:9px 16px; border-radius:10px; z-index:500; opacity:0; transition:opacity .2s; box-shadow:var(--shadow)}
+.toast.show{opacity:1}
+dialog{border:none; border-radius:16px; box-shadow:var(--shadow); padding:0; max-width:560px; width:92vw}
+dialog::backdrop{background:rgba(23,26,33,.4)}
+dialog .dhead{display:flex; align-items:center; gap:8px; padding:13px 17px; border-bottom:1px solid var(--border); font-weight:700}
+dialog .dbody{padding:15px 17px; max-height:64vh; overflow:auto}
+.ubar{display:flex; align-items:center; gap:8px; font-size:12px; margin-bottom:4px}
+.ubar .ub{height:14px; background:#7A5CFF; border-radius:3px; opacity:.7; min-width:2px}
+.ubar .uk{min-width:110px; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600}
+.ubar .uc{color:var(--ink-3); font-variant-numeric:tabular-nums}
+/* apps switcher */
+#appsMenuX{position:fixed; z-index:600; background:var(--panel); border:1px solid var(--border-2); border-radius:12px; box-shadow:var(--shadow); padding:6px; min-width:196px; display:none}
+#appsMenuX.open{display:block}
+#appsMenuX a{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; text-decoration:none; color:var(--ink); font-size:12.5px; font-weight:600}
+#appsMenuX a:hover{background:var(--accent-soft); color:var(--accent-2)}
+#appsMenuX .cur{opacity:.45; pointer-events:none}
+#appsMenuX .amnote{font-size:10.5px; color:var(--ink-3); padding:6px 10px 4px; font-weight:500}
+svg text{font-family:Inter,"Segoe UI",sans-serif}
+
+/* ---------- Responsive: tablet & phone ----------
+   Design review happens on tablets. Toolbars scroll horizontally rather
+   than overflowing, panels dock to the bottom, and touch targets grow. */
+@media (max-width: 1024px){
+  #toolbar, .toolbar{ overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  #toolbar::-webkit-scrollbar, .toolbar::-webkit-scrollbar{ display:none; }
+  .tbtn{ min-width:34px; min-height:34px; flex-shrink:0; }
+  #fcDocTitle{ width:110px; }
+}
+@media (max-width: 760px){
+  .tbtn{ min-width:38px; min-height:38px; }        /* finger-sized */
+  #fcModal > div{ width:96vw !important; max-height:88vh !important; padding:16px !important; }
+  #fcPal > div{ width:96vw !important; }
+  #fcStart > div{ padding:18px !important; }
+  #fcStart [style*="minmax(190px"]{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important; }
+  /* Side panels become bottom sheets so the canvas keeps the width. */
+  #panel, #inspector, #right, .panel{
+    position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important;
+    top:auto !important; width:auto !important; max-height:46vh; overflow:auto;
+    border-left:none !important; border-top:1px solid var(--border,#E3E6EE);
+    box-shadow:0 -6px 24px rgba(23,26,33,.14); z-index:60;
+  }
+  #fcCollabBar{ display:none; }                    /* avatars eat the toolbar */
+}
+@media (hover: none){
+  /* Touch devices: let the tool own canvas gestures, not the browser. */
+  #stage, #canvas, svg#canvas{ touch-action:none; }
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div id="brand"><div class="logo">FD</div><div class="name">FlowCraft <span>Data</span></div></div>
+  <button class="tbtn" id="appsBtnX">▦ Apps</button>
+  <button class="tbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">↶</button>
+  <button class="tbtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)">↷</button>
+  <span id="dsInfo"></span>
+  <div class="spacer"></div>
+  <button class="tbtn" id="openBtn">Open file</button>
+  <button class="tbtn" id="sampleBtn">Sample data</button>
+  <button class="tbtn" id="csvBtn" title="Download the cleaned dataset as CSV" aria-label="Download the cleaned dataset as CSV">⬇ CSV</button>
+  <button class="tbtn" id="jsonBtn" title="Download as JSON" aria-label="Download as JSON">⬇ JSON</button>
+  <button class="tbtn" id="resetBtn" style="display:none">✕ Close dataset</button>
+  <input type="file" id="fileInput" accept=".csv,.tsv,.json,.txt" style="display:none">
+  <span id="fcStatus" style="font-size:12px;color:#8B93A5;margin-left:8px"></span>
+  <button class="tbtn" id="fcExportBtn" title="Export image / PDF" aria-label="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></button>
+  <button class="tbtn" id="fcSignOut" title="Open the folder of my projects" style="margin-left:6px" aria-label="Open the folder of my projects">Folder</button>
+</div>
+<div id="tabs" style="display:none">
+  <button data-tab="overview" class="on">Overview</button>
+  <button data-tab="table">Table</button>
+  <button data-tab="clean">Clean</button>
+  <button data-tab="plots">Plots</button>
+</div>
+<div id="content">
+  <div id="drop">
+    <div class="big">📊</div>
+    <h2>Drop a CSV, TSV or JSON file</h2>
+    <p>…or click to browse. A full analysis &amp; preprocessing workbench — everything runs locally in your browser, nothing is uploaded.</p>
+    <div class="hint">CSV with header row · JSON array of objects · comfortably handles tens of thousands of rows</div>
+  </div>
+  <div id="view"></div>
+  <div id="credit">Created by Jihed Jabnoun &amp; Fable 5 · 2026</div>
+</div>
+
+<div id="colPop"></div>
+<dialog id="colDlg"><div class="dhead"><span id="colDlgTitle"></span><span class="spacer" style="flex:1"></span><button class="tbtn" id="colDlgClose">✕</button></div><div class="dbody" id="colDlgBody"></div></dialog>
+
+<div id="appsMenuX">
+  <a href="flowcraft-hub.html"><span>🏠</span>Hub</a>
+  <a href="flowcraft-pro.html"><span>🧩</span>FlowCraft Pro</a>
+  <a href="flowcraft-proto.html"><span>📱</span>App Prototyper</a>
+  <a href="flowcraft-poster.html"><span>🎓</span>Poster</a>
+  <a href="flowcraft-schema.html"><span>🗄</span>Schema Designer</a>
+  <a href="flowcraft-data.html" class="cur"><span>📊</span>Data · here</a>
+  <div class="amnote">Keep all FlowCraft files in one folder.</div>
+</div>
+
+<script>
+const EXPR_FNS = {
+  ABS: Math.abs, SQRT: Math.sqrt, LN: Math.log, LOG: Math.log10, LOG10: Math.log10,
+  EXP: Math.exp, FLOOR: Math.floor, CEIL: Math.ceil, CEILING: Math.ceil,
+  ROUND: (v,n=0)=>{ const k=Math.pow(10,n); return Math.round(v*k)/k; },
+  MIN: (...a)=>Math.min(...a), MAX: (...a)=>Math.max(...a),
+  POW: Math.pow, POWER: Math.pow, MOD: (a,b)=> b ? a%b : NaN,
+  SIN: Math.sin, COS: Math.cos, TAN: Math.tan, ATAN: Math.atan,
+  SIGN: Math.sign, TRUNC: Math.trunc,
+  IF: (c,a,b)=> c ? a : b,
+};
+/* Safe arithmetic evaluator — replaces new Function() so the app works under a
+   Content-Security-Policy without 'unsafe-eval'. Handles the operator set the
+   formula engine actually produces: + - * / % ( ) and comparisons, plus
+   scientific notation. Returns NaN on anything malformed. */
+function evalExpr(src, vars){
+  const s = String(src);
+  let i = 0;
+  const ws = () => { while (i < s.length && /\s/.test(s[i])) i++; };
+  const peek = (str) => { ws(); return s.startsWith(str, i); };
+  const eat = (str) => { ws(); if (s.startsWith(str, i)) { i += str.length; return true; } return false; };
+
+  // comparison  <  >  <=  >=  ==  !=
+  function parseCompare(){
+    let left = parseAdd();
+    for (;;){
+      ws();
+      let op = null;
+      for (const o of ["<=", ">=", "==", "!=", "<", ">"]) if (peek(o)) { op = o; break; }
+      if (!op) return left;
+      i += op.length;
+      const right = parseAdd();
+      switch (op){
+        case "<":  left = left <  right ? 1 : 0; break;
+        case ">":  left = left >  right ? 1 : 0; break;
+        case "<=": left = left <= right ? 1 : 0; break;
+        case ">=": left = left >= right ? 1 : 0; break;
+        case "==": left = left === right ? 1 : 0; break;
+        case "!=": left = left !== right ? 1 : 0; break;
+      }
+    }
+  }
+  function parseAdd(){
+    let v = parseMul();
+    for (;;){
+      ws();
+      if (eat("+")) v += parseMul();
+      else if (eat("-")) v -= parseMul();
+      else return v;
+    }
+  }
+  function parseMul(){
+    let v = parseUnary();
+    for (;;){
+      ws();
+      if (eat("*")) v *= parseUnary();
+      else if (eat("/")) { const d = parseUnary(); v = d === 0 ? NaN : v / d; }
+      // No zero guard here, deliberately: `x % 0` is already NaN by IEEE, so a
+      // `d === 0 ? NaN :` in front of it can never fire. Division needs one
+      // because `x / 0` is Infinity, which would poison the whole column.
+      else if (eat("%")) v %= parseUnary();
+      else return v;
+    }
+  }
+  function parseUnary(){
+    ws();
+    if (eat("-")) return -parseUnary();
+    if (eat("+")) return parseUnary();
+    return parseAtom();
+  }
+  function parseAtom(){
+    ws();
+    if (eat("(")){
+      const v = parseCompare();
+      if (!eat(")")) throw new Error("unbalanced");
+      return v;
+    }
+    // identifier: a variable, or a supported function call
+    const id = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(s.slice(i));
+    if (id){
+      i += id[0].length;
+      const name = id[0];
+      if (eat("(")){
+        const args = [];
+        if (!peek(")")) { do { args.push(parseCompare()); } while (eat(",")); }
+        if (!eat(")")) throw new Error("unbalanced call");
+        const F = EXPR_FNS[name] || EXPR_FNS[name.toUpperCase()];
+        if (!F) throw new Error("unknown function " + name);
+        return F(...args);
+      }
+      if (vars && Object.prototype.hasOwnProperty.call(vars, name)){
+        const v = vars[name];
+        const n = typeof v === "number" ? v : parseFloat(v);
+        return isNaN(n) ? NaN : n;
+      }
+      const K = { PI: Math.PI, E: Math.E, TRUE: 1, FALSE: 0 };
+      if (name.toUpperCase() in K) return K[name.toUpperCase()];
+      throw new Error("unknown identifier " + name);
+    }
+    const m = /^\d*\.?\d+(?:[eE][-+]?\d+)?/.exec(s.slice(i));
+    if (!m) throw new Error("unexpected token at " + i);
+    i += m[0].length;
+    return parseFloat(m[0]);
+  }
+
+  try {
+    const v = parseCompare();
+    ws();
+    if (i !== s.length) return NaN;      // trailing junk
+    return typeof v === "number" ? v : NaN;
+  } catch { return NaN; }
+}
+
+
+"use strict";
+const $ = q => document.querySelector(q);
+const esc = t => String(t ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  // Quotes matter: this output also lands inside HTML attributes
+  // (title=, value=, placeholder=), where an unescaped " lets a crafted
+  // column name or project title break out and add an event handler.
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+let toastT=null;
+function toast(m){ let el=$(".toast"); if(!el){el=document.createElement("div");el.className="toast"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite");document.body.appendChild(el);} el.textContent=m; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),2800); }
+
+/* ================= parsing ================= */
+function parseCSV(text, delim){
+  if (!delim){
+    const head = text.slice(0, 4000);
+    const counts = [",",";","\t","|"].map(d=>[d,(head.split("\n")[0]||"").split(d).length]);
+    delim = counts.sort((a,b)=>b[1]-a[1])[0][0];
+  }
+  const rows = [];
+  let row = [], cell = "", inQ = false;
+  for (let i=0;i<text.length;i++){
+    const ch = text[i];
+    if (inQ){ if (ch==='"'){ if (text[i+1]==='"'){ cell+='"'; i++; } else inQ=false; } else cell+=ch; }
+    else if (ch==='"') inQ=true;
+    else if (ch===delim){ row.push(cell); cell=""; }
+    else if (ch==="\n"||ch==="\r"){
+      if (ch==="\r" && text[i+1]==="\n") i++;
+      row.push(cell); cell="";
+      if (row.length>1 || row[0]!=="") rows.push(row);
+      row=[];
+    } else cell+=ch;
+  }
+  if (cell!=="" || row.length){ row.push(cell); if (row.length>1||row[0]!=="") rows.push(row); }
+  if (!rows.length) return null;
+  const header = rows[0].map((h,i)=>String(h).trim()||"col_"+(i+1));
+  /* A row wider than the header used to lose its extra cells without a word.
+     One unescaped quote or one stray delimiter in a large file and a column's
+     worth of values disappears, with no error and no visible change in shape —
+     every statistic afterwards is then computed correctly from data that is
+     missing something. The row still follows the header, but the loss is
+     counted so the caller can say so. */
+  let dropped = 0;
+  const body = rows.slice(1).map(r => {
+    if (r.length > header.length) dropped += r.length - header.length;
+    return header.map((_,i)=>r[i]??"");
+  });
+  return { columns:header, rows:body, dropped };
+}
+function parseJSON(text){
+  let data = JSON.parse(text);
+  if (!Array.isArray(data)){
+    const arr = Object.values(data).find(v=>Array.isArray(v)&&v.length&&typeof v[0]==="object");
+    if (arr) data=arr; else throw new Error("no array");
+  }
+  if (!data.length) throw new Error("empty");
+  const cols=[];
+  /* EVERY row, not the first 300. JSON exports routinely put optional fields
+     on later records — an error field, a second address — and a key first seen
+     on row 301 used to become no column at all, so its values vanished from
+     the table while the table looked complete. Object.keys over 100,000 rows
+     costs milliseconds; a lost column costs the analysis. */
+  for (const r of data) if (r && typeof r==="object")
+    for (const k of Object.keys(r)) if (!cols.includes(k)) cols.push(k);
+  // An array of scalars has no keys, and a table with no columns is not a
+  // table — it used to be returned as one, with a row per value and nothing in it.
+  if (!cols.length) throw new Error("no columns");
+  const rows = data.map(r=>cols.map(c=>{ const v=r?.[c]; return v==null?"":typeof v==="object"?JSON.stringify(v):String(v); }));
+  return { columns:cols, rows };
+}
+
+/* ================= typing & stats ================= */
+const isMissing = v => v===""||v==null||/^(na|n\/a|null|none|nan|-)?$/i.test(String(v).trim());
+/* `isNaN("Infinity")` is false, so a cell reading Infinity used to become an
+   infinite number — and an infinity in a column does not look broken. It makes
+   the mean infinite, the standard deviation NaN, the correlation NaN and the
+   axis unplottable, and every one of those renders as a value rather than as
+   an error. A cell that is not a finite number is not a number. */
+function toNum(v){ const s=String(v).replace(/[,\s]/g,""); if (s===""||isNaN(s)||!isFinite(s)) return null; return +s; }
+function inferType(vals){
+  let n=0,num=0,date=0,bool=0;
+  for (const v of vals){
+    if (isMissing(v)) continue;
+    n++;
+    if (toNum(v)!==null) num++;
+    else if (/^(true|false|yes|no|y|n)$/i.test(String(v).trim())) bool++;
+    else if (!isNaN(Date.parse(v)) && /[\/\-:]|\d{4}/.test(v)) date++;
+  }
+  if (!n) return "cat";
+  if (num/n>.92) return "num";
+  if (bool/n>.92) return "bool";
+  if (date/n>.85) return "date";
+  return "cat";
+}
+function quantile(sorted,q){
+  if (!sorted.length) return null;
+  const pos=(sorted.length-1)*q, lo=Math.floor(pos), hi=Math.ceil(pos);
+  return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);
+}
+const fmt = v => {
+  if (v==null||isNaN(v)) return "—";
+  const a=Math.abs(v);
+  if (a>=1e6) return (v/1e6).toFixed(1)+"M";
+  if (a>=1e4) return (v/1e3).toFixed(1)+"k";
+  if (Number.isInteger(v)) return String(v);
+  return a<1 ? v.toFixed(3) : v.toFixed(2);
+};
+/* ONE CONTRACT, two copies. The other copy is exported from
+   flowcraft-dataml.js, which reaches this page only through the module script
+   at the bottom that sets window.ML — the classic script this function lives
+   in cannot import it, and every use of ML is guarded because an ES module
+   import fails outright from file://. So the duplicate is structural and
+   cannot be deleted; what CAN be removed is the disagreement, and
+   data-stats.test.mjs asserts the two now agree rather than recording how
+   they differ (rule 53).
+   The contract, settled in D5:
+     * `null` when there is no correlation to report — fewer than three usable
+       pairs, or a constant column. Chosen by measurement, not by taste: this
+       file's callers test `r != null`, and `NaN == null` is FALSE, so a NaN
+       sentinel would print the literal text "NaN" in a heatmap cell; the
+       module's callers test `Number.isFinite(r)`, and `Number.isFinite(null)`
+       is ALSO false, so they are correct under either. `null` is the only
+       sentinel both sets of callers already handle.
+     * unusable values are dropped PAIRWISE, here rather than in the caller.
+       Both callers already clean their input, so this changes no number on
+       screen — measured over generated datasets — but a future caller that
+       forgets now gets the right answer instead of a silent NaN.
+     * mismatched lengths are defended against rather than trusted. No caller
+       can reach it today, so the sweep pairs it with a caller that could
+       (rule 110). */
+function pearson(xs,ys){
+  /* xs.length, not Math.min(xs.length, ys.length): the pairwise cleaning
+     below already handles a mismatch, because an index past the shorter array
+     reads `undefined` and toNum rejects it, so the pair is dropped. Measured
+     as a sweep survivor — the Math.min could not change an answer on any
+     input, which makes it a second guard on a bound the cleaning already
+     holds (rules 42, 93). The cleaning is the single clamp, and
+     `a.length < 3` below is the guard that actually fires. */
+  const n=xs.length; if (n<3) return null;
+  const a=[], b=[];
+  for (let i=0;i<n;i++){
+    const x=toNum(xs[i]), y=toNum(ys[i]);
+    if (x!==null && y!==null){ a.push(x); b.push(y); }
+  }
+  if (a.length<3) return null;
+  const ma=a.reduce((p,q)=>p+q,0)/a.length, mb=b.reduce((p,q)=>p+q,0)/b.length;
+  let sxy=0,sxx=0,syy=0;
+  for (let i=0;i<a.length;i++){ const dx=a[i]-ma, dy=b[i]-mb; sxy+=dx*dy; sxx+=dx*dx; syy+=dy*dy; }
+  return (sxx===0||syy===0) ? null : sxy/Math.sqrt(sxx*syy);
+}
+
+/* ================= state ================= */
+let ds = null;                 // {name, columns:[names], rows:[[str]]}
+let colTypes = [];             // per column: {auto, forced?}
+let filters = [];              // {col, op, val, val2}
+let searchQ = "";
+let sortCol = -1, sortDir = 1;
+let page = 0, pageSize = 25, viewMode = "head"; // head | tail | paged
+let recipe = [];
+let tab = "overview";
+let undoStack = [], redoStack = [];
+let statsCache = new Map();    // colIdx -> analyzed
+let viewCache = null;          // filtered+sorted row indices
+
+function colType(i){ return colTypes[i]?.forced || colTypes[i]?.auto || "cat"; }
+function retype(){
+  colTypes = ds.columns.map((_,i)=>{
+    const forced = colTypes[i]?.forced;
+    const sample = ds.rows.length>4000 ? ds.rows.filter((_,k)=>k%Math.ceil(ds.rows.length/4000)===0) : ds.rows;
+    return { auto: inferType(sample.map(r=>r[i])), forced };
+  });
+}
+function invalidate(){ statsCache.clear(); viewCache = null; }
+function colStats(i){
+  if (statsCache.has(i)) return statsCache.get(i);
+  const vals = ds.rows.map(r=>r[i]);
+  const missing = vals.filter(isMissing).length;
+  const present = vals.filter(v=>!isMissing(v));
+  const type = colType(i);
+  const s = { name:ds.columns[i], type, count:vals.length, missing, uniques:new Set(present.map(String)).size };
+  if (type==="num"){
+    const ns = present.map(toNum).filter(v=>v!==null).sort((a,b)=>a-b);
+    s.nums = ns;
+    const n = ns.length;
+    if (n){
+      const mean = ns.reduce((a,b)=>a+b,0)/n;
+      s.min=ns[0]; s.max=ns[n-1]; s.mean=mean;
+      s.median=quantile(ns,.5); s.q1=quantile(ns,.25); s.q3=quantile(ns,.75);
+      s.std=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,n-1));
+      const iqr = s.q3-s.q1;
+      s.outliers = ns.filter(v=>v < s.q1-1.5*iqr || v > s.q3+1.5*iqr).length;
+      s.zeros = ns.filter(v=>v===0).length;
+      s.negatives = ns.filter(v=>v<0).length;
+      s.p90 = quantile(ns,.90); s.p95 = quantile(ns,.95); s.p99 = quantile(ns,.99);
+      // Fisher-Pearson skewness: >0 tail to the right, <0 tail to the left.
+      if (s.std > 0 && n > 2)
+        s.skew = (n/((n-1)*(n-2))) * ns.reduce((a,v)=>a+((v-mean)/s.std)**3, 0);
+    }
+  }
+  const freq = new Map();
+  for (const v of present){ const k=String(v).trim(); freq.set(k,(freq.get(k)||0)+1); }
+  s.top = [...freq.entries()].sort((a,b)=>b[1]-a[1]).slice(0, 30);
+  statsCache.set(i, s);
+  return s;
+}
+
+/* ================= filters & view pipeline ================= */
+function rowMatches(r){
+  if (searchQ){
+    const q = searchQ.toLowerCase();
+    if (!r.some(v=>String(v).toLowerCase().includes(q))) return false;
+  }
+  for (const f of filters){
+    const v = r[f.col];
+    switch (f.op){
+      case "contains": if (!String(v).toLowerCase().includes(String(f.val).toLowerCase())) return false; break;
+      case "equals": if (String(v).trim() !== String(f.val)) return false; break;
+      case "notequals": if (String(v).trim() === String(f.val)) return false; break;
+      case ">": { const n=toNum(v); if (n===null || !(n > +f.val)) return false; break; }
+      case "<": { const n=toNum(v); if (n===null || !(n < +f.val)) return false; break; }
+      case "between": { const n=toNum(v); if (n===null || n < +f.val || n > +f.val2) return false; break; }
+      case "missing": if (!isMissing(v)) return false; break;
+      case "notmissing": if (isMissing(v)) return false; break;
+    }
+  }
+  return true;
+}
+function viewIdx(){
+  if (viewCache) return viewCache;
+  let idx = [];
+  const filtered = searchQ || filters.length;
+  for (let i=0;i<ds.rows.length;i++) if (!filtered || rowMatches(ds.rows[i])) idx.push(i);
+  if (sortCol >= 0){
+    const isNum = colType(sortCol)==="num";
+    idx.sort((a,b)=>{
+      const va=ds.rows[a][sortCol], vb=ds.rows[b][sortCol];
+      if (isNum){ const x=toNum(va), y=toNum(vb); return ((x??-Infinity)-(y??-Infinity))*sortDir; }
+      return String(va).localeCompare(String(vb))*sortDir;
+    });
+  }
+  viewCache = idx;
+  return idx;
+}
+
+/* ================= history & recipe ================= */
+function snapCap(){ return ds.rows.length > 20000 ? 2 : ds.rows.length > 5000 ? 5 : 12; }
+function pushHistory(){
+  undoStack.push(JSON.stringify({ ds, forced: colTypes.map(t=>t.forced||null), recipe }));
+  while (undoStack.length > snapCap()) undoStack.shift();
+  redoStack.length = 0; updHist();
+}
+function restore(s){
+  const p = JSON.parse(s);
+  ds = p.ds; recipe = p.recipe;
+  retype();
+  p.forced.forEach((f,i)=>{ if (colTypes[i]) colTypes[i].forced = f||undefined; });
+  filters = filters.filter(f=>f.col < ds.columns.length);
+  if (sortCol >= ds.columns.length) sortCol = -1;
+  invalidate(); refresh();
+}
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify({ds, forced:colTypes.map(t=>t.forced||null), recipe})); restore(undoStack.pop()); updHist(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify({ds, forced:colTypes.map(t=>t.forced||null), recipe})); restore(redoStack.pop()); updHist(); }
+function updHist(){ $("#undoBtn").disabled=!undoStack.length; $("#redoBtn").disabled=!redoStack.length; }
+/* Every cleaning op goes through here.
+   `spec` is an optional structured description — {op:"drop", col:"email"} —
+   which is what makes Python/SQL codegen possible. The prose label is what
+   the user reads; the spec is what machines read. Calls that pass no spec
+   still work, they just can't be exported as code. */
+function applyOp(label, fn, spec){
+  pushHistory();
+  const r = fn();
+  if (r === false){ undoStack.pop(); updHist(); return; } // op aborted
+  const text = label + (typeof r === "string" ? r : "");
+  recipe.push({ text, spec: spec || null, at: Date.now() });
+  retype(); invalidate(); refresh();
+  if (window.fcOnChange) window.fcOnChange();     // session autosave
+}
+/* Older serialized sessions stored plain strings. */
+function recipeText(step){ return typeof step === "string" ? step : (step && step.text) || ""; }
+function recipeSpec(step){ return (step && typeof step === "object") ? step.spec : null; }
+
+/* ------------------------------------------------------------
+ * Bridge to the module script below.
+ * Top-level `let` lives in script scope, NOT on window — so the module
+ * can't read `ds`/`recipe` directly. These accessors close over the real
+ * bindings and stay live.
+ * ------------------------------------------------------------ */
+window.fcState = {
+  get ds(){ return ds; },
+  get recipe(){ return recipe; },
+  set recipe(v){ recipe = v; },
+  get colTypes(){ return colTypes; }
+};
+Object.defineProperty(window, "ds",     { get: ()=>ds, configurable:true });
+Object.defineProperty(window, "recipe", { get: ()=>recipe, set:v=>{ recipe = v; }, configurable:true });
+
+/* ================= shared UI plumbing ================= */
+function dsInfo(){
+  if (!ds){ $("#dsInfo").textContent=""; return; }
+  const v = viewIdx();
+  const filtered = v.length !== ds.rows.length;
+  $("#dsInfo").textContent = `${ds.name} — ${ds.rows.length.toLocaleString()} rows × ${ds.columns.length} cols${filtered?` · ${v.length.toLocaleString()} match filters`:""}`;
+}
+function refresh(){ dsInfo(); renderTab(); }
+function setTab(t){
+  tab = t;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  renderTab();
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+function renderTab(){
+  if (!ds) return;
+  if (tab==="overview") renderOverview();
+  else if (tab==="table") renderTable();
+  else if (tab==="clean") renderClean();
+  else renderPlots();
+}
+
+/* ================= overview ================= */
+function sparkHist(s){
+  const ns=s.nums; if (!ns?.length) return "";
+  const bins=Math.min(24,Math.max(6,Math.round(Math.sqrt(ns.length))));
+  const lo=s.min, hi=s.max, span=(hi-lo)||1;
+  const counts=new Array(bins).fill(0);
+  for (const v of ns) counts[Math.min(bins-1,Math.floor((v-lo)/span*bins))]++;
+  const mx=Math.max(...counts), W=300, H=64, bw=W/bins;
+  return `<svg viewBox="0 0 ${W} ${H+15}" style="width:100%">${counts.map((c,i)=>{
+    const h=mx?c/mx*(H-4):0;
+    return `<rect x="${(i*bw+1).toFixed(1)}" y="${(H-h).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="#3D6BFF" opacity=".8"><title>${fmt(lo+span*i/bins)} – ${fmt(lo+span*(i+1)/bins)}: ${c}</title></rect>`;
+  }).join("")}
+  <text x="1" y="${H+11}" font-size="9.5" fill="#8B93A5">${fmt(lo)}</text>
+  <text x="${W-1}" y="${H+11}" font-size="9.5" fill="#8B93A5" text-anchor="end">${fmt(hi)}</text></svg>`;
+}
+function sparkTop(s){
+  const top=s.top.slice(0,6); if (!top.length) return "";
+  const mx=top[0][1], W=300, rh=16;
+  return `<svg viewBox="0 0 ${W} ${top.length*rh}" style="width:100%">${top.map(([k,c],i)=>{
+    const w=mx?c/mx*(W-56):0, label=k.length>24?k.slice(0,23)+"…":(k||"(empty)");
+    return `<g transform="translate(0,${i*rh})"><rect x="0" y="2.5" width="${w.toFixed(1)}" height="${rh-5}" rx="3" fill="#7A5CFF" opacity=".72"><title>${esc(k)}: ${c}</title></rect>
+    <text x="4" y="${rh/2+3.5}" font-size="9.6" fill="#171A21">${esc(label)}</text>
+    <text x="${W}" y="${rh/2+3.5}" font-size="9.6" fill="#8B93A5" text-anchor="end">${c}</text></g>`;
+  }).join("")}</svg>`;
+}
+function renderOverview(){
+  const v = $("#view");
+  const numCols = ds.columns.map((_,i)=>i).filter(i=>colType(i)==="num");
+  const totalMissing = ds.columns.reduce((a,_,i)=>a+colStats(i).missing,0);
+  const dupes = countDuplicateRows();
+  let h = `<div class="card"><h3>Dataset</h3><div id="summary">
+    <div class="stat"><div class="v">${ds.rows.length.toLocaleString()}</div><div class="l">Rows</div></div>
+    <div class="stat"><div class="v">${ds.columns.length}</div><div class="l">Columns</div></div>
+    <div class="stat"><div class="v">${numCols.length}</div><div class="l">Numeric</div></div>
+    <div class="stat"><div class="v" class="${totalMissing?"miss":""}">${totalMissing.toLocaleString()}</div><div class="l">Missing cells</div></div>
+    <div class="stat"><div class="v">${dupes.toLocaleString()}</div><div class="l">Duplicate rows</div></div>
+  </div></div>`;
+  h += `<div class="card"><h3>Columns <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-3)">— click a column for the full inspector</span></h3><div class="cols">`+
+    ds.columns.map((name,i)=>{
+      const s = colStats(i);
+      const tn = {num:"numeric",cat:"categorical",date:"date",bool:"boolean"}[s.type];
+      let mini;
+      if (s.type==="num") mini = `<span>mean</span><b>${fmt(s.mean)}</b><span>std</span><b>${fmt(s.std)}</b>
+        <span>min · max</span><b>${fmt(s.min)} · ${fmt(s.max)}</b><span>median</span><b>${fmt(s.median)}</b>
+        <span>missing</span><b class="${s.missing?"miss":""}">${s.missing} (${(s.missing/s.count*100).toFixed(1)}%)</b>
+        <span>outliers</span><b>${s.outliers??0}</b>`;
+      else mini = `<span>unique</span><b>${s.uniques.toLocaleString()}</b>
+        <span>missing</span><b class="${s.missing?"miss":""}">${s.missing} (${(s.missing/s.count*100).toFixed(1)}%)</b>
+        <span>top</span><b title="${esc(s.top[0]?.[0]??"")}">${esc(String(s.top[0]?.[0]??"—")).slice(0,20)}</b>
+        <span>top count</span><b>${s.top[0]?.[1]??"—"}</b>`;
+      return `<div class="colcard" data-inspect="${i}">
+        <div class="chead"><span class="cname" title="${esc(name)}">${esc(name)}</span><span class="badge ${s.type}">${tn}</span></div>
+        <div class="mini">${mini}</div>
+        ${s.type==="num" ? sparkHist(s) : sparkTop(s)}
+      </div>`;
+    }).join("")+`</div></div>`;
+  if (numCols.length >= 2) h += `<div class="card"><h3>Correlation matrix (Pearson) <button class="stbtn" style="margin-left:auto" data-corr-pro>➡ Send to Pro</button></h3><div style="overflow:auto" id="corrHost">${corrSVG(numCols, ds.rows.map((_,i)=>i))}</div></div>`;
+  v.innerHTML = h;
+  v.querySelectorAll("[data-inspect]").forEach(el=>el.onclick=()=>openInspector(+el.dataset.inspect));
+  v.querySelector("[data-corr-pro]")?.addEventListener("click", ()=>sendSVGToPro($("#corrHost svg")));
+  try{ if (ML) { $("#view").insertAdjacentHTML("afterbegin", mlDiagnostics()); mlBindDiagnostics(); } }catch(e){ console.warn(e); }
+}
+function countDuplicateRows(){
+  const seen = new Set(); let d=0;
+  for (const r of ds.rows){ const k=r.join("\u0001"); if (seen.has(k)) d++; else seen.add(k); }
+  return d;
+}
+/* `idx` is the set of row indices to measure over, and it is REQUIRED rather
+   than defaulted. buildChart passes viewIdx(), like every other chart type;
+   renderOverview passes every row, because the overview is a whole-dataset
+   summary — colStats reads ds.rows and the panel counts ds.rows.length, so
+   following the table's filter there would be the wrong answer. Until D4 this
+   function read ds.rows directly, so with a filter active the heatmap on the
+   PLOTS tab silently reported the whole dataset while the panel above it said
+   "Plotting the filtered view (N rows)" — and the scatter of the same two
+   columns disagreed with it. A defaulted parameter is how that comes back
+   (rule 50), so there is no default. */
+function corrSVG(numCols, idx){
+  const n = numCols.length, cell = Math.max(34, Math.min(56, 620/n)), lab = 90;
+  const W = lab + n*cell + 10, H = lab + n*cell + 10;
+  let m = `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg" style="background:#fff">`;
+  const vals = numCols.map(i=>idx.map(ri=>toNum(ds.rows[ri][i])));
+  for (let a=0;a<n;a++){
+    m += `<text x="${lab-6}" y="${lab + a*cell + cell/2 + 3}" font-size="10" text-anchor="end" fill="#4A5160">${esc(ds.columns[numCols[a]].slice(0,13))}</text>`;
+    m += `<text x="${lab + a*cell + cell/2}" y="${lab-8}" font-size="10" text-anchor="end" fill="#4A5160" transform="rotate(-45 ${lab + a*cell + cell/2} ${lab-8})">${esc(ds.columns[numCols[a]].slice(0,13))}</text>`;
+    for (let b=0;b<n;b++){
+      let r;
+      if (a===b) r=1;
+      /* The whole column pair goes in. pearson drops any index where either
+         value is unusable, PAIRWISE, so the hand-rolled filter that used to
+         live here was a second guard on a bound the function now holds itself
+         — measured as a sweep survivor, since removing it changed nothing on
+         any input (rules 42, 93). One clamp, where the value is constructed. */
+      else r = pearson(vals[a], vals[b]);
+      const col = r==null ? "#F0F2F7" : r>=0 ? `rgba(61,107,255,${(Math.abs(r)*.88).toFixed(2)})` : `rgba(229,72,77,${(Math.abs(r)*.88).toFixed(2)})`;
+      const tc = r!=null && Math.abs(r)>.55 ? "#fff" : "#171A21";
+      m += `<rect x="${lab+b*cell}" y="${lab+a*cell}" width="${cell-2}" height="${cell-2}" rx="4" fill="${col}"><title>${esc(ds.columns[numCols[a]])} × ${esc(ds.columns[numCols[b]])}: ${r==null?"—":r.toFixed(3)}</title></rect>`;
+      m += `<text x="${lab+b*cell+(cell-2)/2}" y="${lab+a*cell+cell/2+2}" font-size="${cell>44?10:8.5}" text-anchor="middle" fill="${tc}">${r==null?"—":r.toFixed(2)}</text>`;
+    }
+  }
+  return m+"</svg>";
+}
+
+/* ================= column inspector ================= */
+function openInspector(i){
+  const s = colStats(i);
+  $("#colDlgTitle").innerHTML = `${esc(s.name)} <span class="badge ${s.type}" style="margin-left:6px">${s.type}</span>`;
+  let h = `<div class="mini" style="grid-template-columns:1fr 1fr 1fr 1fr; margin-bottom:12px">
+    <span>rows</span><b>${s.count.toLocaleString()}</b><span>unique</span><b>${s.uniques.toLocaleString()}</b>
+    <span>missing</span><b class="${s.missing?"miss":""}">${s.missing} (${(s.missing/s.count*100).toFixed(1)}%)</b><span>&nbsp;</span><b>&nbsp;</b>`;
+  if (s.type==="num") h += `<span>mean</span><b>${fmt(s.mean)}</b><span>std</span><b>${fmt(s.std)}</b><span>min</span><b>${fmt(s.min)}</b><span>max</span><b>${fmt(s.max)}</b>
+    <span>Q1</span><b>${fmt(s.q1)}</b><span>median</span><b>${fmt(s.median)}</b><span>Q3</span><b>${fmt(s.q3)}</b><span>IQR</span><b>${fmt(s.q3-s.q1)}</b>
+    <span>outliers</span><b>${s.outliers}</b><span>zeros</span><b>${s.zeros}</b><span>negatives</span><b>${s.negatives}</b>
+    <span>P90</span><b>${fmt(s.p90)}</b><span>P95</span><b>${fmt(s.p95)}</b><span>P99</span><b>${fmt(s.p99)}</b>
+    <span>skew</span><b>${s.skew===undefined?"—":fmt(s.skew)}</b>`;
+  // One-click outlier handling — knowing the count isn't useful without a remedy.
+  try { if (window.ML && s.type==="num") h += `<div style="margin-top:9px">${mlOutlierPanel(i)}</div>`; } catch(e){}
+  h += `</div>`;
+  if (s.type==="num") h += sparkHist(s);
+  h += `<h3 style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 8px">Value counts</h3>
+    <input class="sinput" id="uniqSearch" placeholder="Search values…" style="width:100%;margin-bottom:8px">
+    <div id="uniqList"></div>
+    <div style="display:flex;gap:6px;margin-top:14px;flex-wrap:wrap">
+      <button class="stbtn" data-ia="rename">Rename</button>
+      <button class="stbtn" data-ia="type">Change type</button>
+      <button class="stbtn" data-ia="fill">Fill missing</button>
+      <button class="stbtn" data-ia="plot">Plot it</button>
+      <button class="stbtn dangr" data-ia="drop">Drop column</button>
+    </div>`;
+  $("#colDlgBody").innerHTML = h;
+  const renderUniq = q => {
+    const list = s.top.filter(([k])=>!q || k.toLowerCase().includes(q.toLowerCase())).slice(0,20);
+    const mx = s.top[0]?.[1]||1;
+    $("#uniqList").innerHTML = list.map(([k,c])=>
+      `<div class="ubar"><span class="uk" title="${esc(k)}">${esc(k)||"<i>(empty)</i>"}</span><span class="ub" style="width:${(c/mx*180).toFixed(0)}px"></span><span class="uc">${c} · ${(c/s.count*100).toFixed(1)}%</span></div>`).join("") || `<div class="side-note">No matching values.</div>`;
+  };
+  renderUniq("");
+  $("#uniqSearch").addEventListener("input", e=>renderUniq(e.target.value));
+  $("#colDlgBody").querySelectorAll("[data-ia]").forEach(b=>b.onclick=()=>{
+    $("#colDlg").close();
+    const a = b.dataset.ia;
+    if (a==="rename") opRename(i);
+    else if (a==="type") opType(i);
+    else if (a==="fill") opFillPrompt(i);
+    else if (a==="drop") applyOp(`Dropped column “${ds.columns[i]}”`, ()=>dropCols([i]), {op:"drop", col:ds.columns[i]});
+    else if (a==="plot"){ plotCfg = { type: s.type==="num" ? "hist" : "bar", x:i, y:-1, agg:"count", series:-1, bins:20, topN:12 }; setTab("plots"); }
+  });
+  $("#colDlg").showModal();
+}
+$("#colDlgClose").onclick = ()=>$("#colDlg").close();
+
+/* ================= table tab ================= */
+function renderTable(){
+  const v = $("#view");
+  const idx = viewIdx();
+  const N = idx.length;
+  const pages = Math.max(1, Math.ceil(N/pageSize));
+  page = Math.min(page, pages-1);
+  let slice;
+  if (viewMode==="head") slice = idx.slice(0, pageSize);
+  else if (viewMode==="tail") slice = idx.slice(-pageSize);
+  else slice = idx.slice(page*pageSize, (page+1)*pageSize);
+  const chips = filters.map((f,fi)=>`<span class="chip">${esc(ds.columns[f.col])} ${f.op==="between"?`${f.val}–${f.val2}`:f.op==="missing"?"is missing":f.op==="notmissing"?"not missing":`${f.op} ${esc(f.val)}`}<button data-unfilter="${fi}">×</button></span>`).join("")
+    + (searchQ ? `<span class="chip">search: “${esc(searchQ)}”<button data-unsearch>×</button></span>` : "");
+  v.innerHTML = `<div class="card">
+    <div class="ttools">
+      <input class="sinput" id="tblSearch" placeholder="Search all columns…" value="${esc(searchQ)}" style="width:220px">
+      <span class="sl">Show</span>
+      <select class="ssel" id="pageSizeSel">${[5,10,25,50,100,250].map(n=>`<option ${pageSize===n?"selected":""}>${n}</option>`).join("")}</select>
+      <div class="seg" style="display:flex;border:1px solid var(--border-2);border-radius:8px;overflow:hidden">
+        ${["head","paged","tail"].map(m=>`<button style="height:27px;padding:0 11px;font-size:12px;${viewMode===m?"background:var(--accent-soft);color:var(--accent-2);":""}" data-vm="${m}">${m==="head"?"Head":m==="tail"?"Tail":"Pages"}</button>`).join("")}
+      </div>
+      <span class="spacer"></span>
+      <button class="stbtn" id="sendTblPro" title="Send the current view (first 50 rows) to FlowCraft Pro as a table shape" aria-label="Send the current view (first 50 rows) to FlowCraft Pro as a table shape">➡ Send to Pro</button>
+    </div>
+    ${chips?`<div class="chips">${chips}</div>`:""}
+    <div class="tablewrap"><table><thead><tr><th class="rowi">#</th>${ds.columns.map((c,i)=>`
+      <th data-sort="${i}"><div class="thc"><span>${esc(c)}</span><span class="badge ${colType(i)}" style="font-size:8px;padding:1.5px 5px">${colType(i)}</span>${sortCol===i?(sortDir>0?"▲":"▼"):""}<button class="cmenu" data-cmenu="${i}" title="Column actions" aria-label="Column actions">▾</button></div></th>`).join("")}
+    </tr></thead><tbody>${slice.map(ri=>`<tr><td class="rowi">${ri+1}</td>${ds.rows[ri].map((val,ci)=>
+      `<td class="${colType(ci)==="num"?"num":""}">${isMissing(val)?`<span class="nul">∅</span>`:esc(val)}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <div class="pager">
+      <span>${viewMode==="head"?`First ${Math.min(pageSize,N)}`:viewMode==="tail"?`Last ${Math.min(pageSize,N)}`:`Rows ${N?page*pageSize+1:0}–${Math.min((page+1)*pageSize,N)}`} of ${N.toLocaleString()}${N!==ds.rows.length?` (filtered from ${ds.rows.length.toLocaleString()})`:""}</span>
+      ${viewMode==="paged"?`<span class="spacer"></span>
+        <button class="stbtn" data-pg="0" ${page===0?"disabled":""}>«</button>
+        <button class="stbtn" data-pg="${page-1}" ${page===0?"disabled":""}>‹</button>
+        <span>page ${page+1} / ${pages}</span>
+        <button class="stbtn" data-pg="${page+1}" ${page>=pages-1?"disabled":""}>›</button>
+        <button class="stbtn" data-pg="${pages-1}" ${page>=pages-1?"disabled":""}>»</button>`:""}
+    </div></div>`;
+  let searchT=null;
+  $("#tblSearch").addEventListener("input", e=>{ clearTimeout(searchT); searchT=setTimeout(()=>{ searchQ=e.target.value; page=0; viewCache=null; refresh(); const s=$("#tblSearch"); s.focus(); s.selectionStart=s.selectionEnd=s.value.length; }, 250); });
+  $("#pageSizeSel").addEventListener("input", e=>{ pageSize=+e.target.value; page=0; renderTable(); });
+  v.querySelectorAll("[data-vm]").forEach(b=>b.onclick=()=>{ viewMode=b.dataset.vm; page=0; renderTable(); });
+  v.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{ page=Math.max(0,+b.dataset.pg); renderTable(); });
+  v.querySelectorAll("[data-sort]").forEach(th=>th.addEventListener("click", e=>{
+    if (e.target.closest(".cmenu")) return;
+    const i=+th.dataset.sort;
+    if (sortCol===i) sortDir*=-1; else { sortCol=i; sortDir=1; }
+    viewCache=null; renderTable();
+  }));
+  v.querySelectorAll("[data-cmenu]").forEach(b=>b.addEventListener("click", e=>{ e.stopPropagation(); openColMenu(+b.dataset.cmenu, b); }));
+  v.querySelectorAll("[data-unfilter]").forEach(b=>b.onclick=()=>{ filters.splice(+b.dataset.unfilter,1); viewCache=null; refresh(); });
+  v.querySelector("[data-unsearch]")?.addEventListener("click", ()=>{ searchQ=""; viewCache=null; refresh(); });
+  $("#sendTblPro").onclick = ()=>{
+    const rows = viewIdx().slice(0,50).map(ri=>ds.rows[ri]);
+    sendToPro({ kind:"table", data:[ds.columns, ...rows] });
+  };
+}
+/* column menu popover */
+function openColMenu(i, anchor){
+  const pop = $("#colPop");
+  const t = colType(i);
+  pop.innerHTML = `
+    <button class="mi" data-a="sortA">↑ Sort ascending</button>
+    <button class="mi" data-a="sortD">↓ Sort descending</button>
+    <div class="sep"></div>
+    <button class="mi" data-a="filter">⧩ Filter…</button>
+    <button class="mi" data-a="inspect">🔍 Inspect column</button>
+    <div class="sep"></div>
+    <button class="mi" data-a="rename">✎ Rename…</button>
+    <button class="mi" data-a="type">⇄ Change type (${t})…</button>
+    <button class="mi" data-a="fill">◧ Fill missing…</button>
+    <button class="mi" data-a="trim">✂ Trim whitespace</button>
+    <div class="sep"></div>
+    <button class="mi" style="color:var(--danger)" data-a="drop">🗑 Drop column</button>`;
+  const r = anchor.getBoundingClientRect();
+  pop.style.top = (r.bottom+4)+"px";
+  pop.style.left = Math.min(r.left, innerWidth-220)+"px";
+  pop.classList.add("open");
+  pop.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{
+    pop.classList.remove("open");
+    const a=b.dataset.a;
+    if (a==="sortA"){ sortCol=i; sortDir=1; viewCache=null; renderTable(); }
+    else if (a==="sortD"){ sortCol=i; sortDir=-1; viewCache=null; renderTable(); }
+    else if (a==="filter") opFilterPrompt(i);
+    else if (a==="inspect") openInspector(i);
+    else if (a==="rename") opRename(i);
+    else if (a==="type") opType(i);
+    else if (a==="fill") opFillPrompt(i);
+    else if (a==="trim") applyOp(`Trimmed whitespace in “${ds.columns[i]}”`, ()=>{ for (const r of ds.rows) r[i]=String(r[i]).trim(); }, {op:"trim", col:ds.columns[i]});
+    else if (a==="drop") applyOp(`Dropped column “${ds.columns[i]}”`, ()=>dropCols([i]), {op:"drop", col:ds.columns[i]});
+  });
+}
+document.addEventListener("pointerdown", e=>{ const p=$("#colPop"); if (p.classList.contains("open") && !p.contains(e.target)) p.classList.remove("open"); });
+
+/* ================= cleaning operations ================= */
+function dropCols(idxs){
+  const set = new Set(idxs);
+  ds.columns = ds.columns.filter((_,i)=>!set.has(i));
+  for (let r=0;r<ds.rows.length;r++) ds.rows[r] = ds.rows[r].filter((_,i)=>!set.has(i));
+  colTypes = colTypes.filter((_,i)=>!set.has(i));
+  filters = filters.filter(f=>!set.has(f.col)).map(f=>({ ...f, col: f.col - idxs.filter(x=>x<f.col).length }));
+  if (set.has(sortCol)) sortCol = -1; else sortCol -= idxs.filter(x=>x<sortCol).length;
+}
+function opRename(i){
+  const n = prompt(`Rename column “${ds.columns[i]}” to:`, ds.columns[i]);
+  if (!n || n===ds.columns[i]) return;
+  applyOp(`Renamed “${ds.columns[i]}” → “${n}”`, ()=>{ const from=ds.columns[i]; ds.columns[i]=n.trim(); }, {op:"rename", col:ds.columns[i], to:n.trim()});
+}
+function opType(i){
+  const cur = colType(i);
+  const n = prompt(`Type for “${ds.columns[i]}” (current: ${cur}).\nEnter one of: num, cat, date, bool, auto\n\n"num"/"date"/"bool" also coerce the values; "auto" clears the override.`, cur);
+  if (!n) return;
+  const t = n.trim().toLowerCase();
+  if (!["num","cat","date","bool","auto"].includes(t)){ toast("Unknown type — use num, cat, date, bool or auto"); return; }
+  applyOp(`Changed type of “${ds.columns[i]}” to ${t}`, ()=>{
+    let failed = 0;
+    if (t==="num"){
+      for (const r of ds.rows){ if (isMissing(r[i])) continue; const v=toNum(r[i]); if (v===null){ r[i]=""; failed++; } else r[i]=String(v); }
+    } else if (t==="date"){
+      for (const r of ds.rows){ if (isMissing(r[i])) continue; const d=Date.parse(r[i]); if (isNaN(d)){ r[i]=""; failed++; } else r[i]=new Date(d).toISOString().slice(0,10); }
+    } else if (t==="bool"){
+      for (const r of ds.rows){ if (isMissing(r[i])) continue; const s=String(r[i]).trim().toLowerCase();
+        if (["true","yes","y","1"].includes(s)) r[i]="true"; else if (["false","no","n","0"].includes(s)) r[i]="false"; else { r[i]=""; failed++; } }
+    }
+    colTypes[i].forced = t==="auto" ? undefined : t;
+    if (failed) toast(`${failed} value${failed>1?"s":""} couldn't be converted and became missing`);
+    return failed ? ` (${failed} failed → missing)` : "";
+  }, { op:"astype", col:ds.columns[i], to:t });
+}
+function fillValue(i, method, custom){
+  const s = colStats(i);
+  if (method==="value") return custom;
+  if (method==="mean") return s.mean!=null ? String(+s.mean.toFixed(4)) : "";
+  if (method==="median") return s.median!=null ? String(s.median) : "";
+  if (method==="mode") return s.top[0]?.[0] ?? "";
+  return "";
+}
+function opFill(i, method, custom){
+  applyOp(`Filled missing in “${ds.columns[i]}” with ${method==="value"?`“${custom}”`:method}`, ()=>{
+    let n = 0;
+    if (method==="ffill"){
+      let last = "";
+      for (const r of ds.rows){ if (isMissing(r[i])){ if (last!==""){ r[i]=last; n++; } } else last=r[i]; }
+    } else {
+      const v = fillValue(i, method, custom);
+      if (v==="" && method!=="value"){ toast("Nothing to fill with"); return false; }
+      for (const r of ds.rows) if (isMissing(r[i])){ r[i]=v; n++; }
+    }
+    toast(`Filled ${n} missing value${n===1?"":"s"}`);
+    return ` (${n} cells)`;
+  }, { op:"fillna", col:ds.columns[i], value: method==="value" ? custom : fillValue(i, method, custom) });
+}
+function opFillPrompt(i){
+  const t = colType(i);
+  const m = prompt(`Fill missing values in “${ds.columns[i]}” with:\n${t==="num" ? "mean · median · mode · ffill (forward-fill) · or type a value" : "mode · ffill (forward-fill) · or type a value"}`, t==="num" ? "median" : "mode");
+  if (m==null) return;
+  const k = m.trim().toLowerCase();
+  if (["mean","median","mode","ffill"].includes(k)) opFill(i, k);
+  else opFill(i, "value", m);
+}
+/* Read an operator, and the value if the person typed it in the same breath.
+ *
+ * REPORTED FROM THE WALKTHROUGH: "filter always says Unknown operator". The
+ * whitelist was right about every VALID input; the fault was everything
+ * adjacent to valid. Asked for an "operator?", a person types `>5` or `> 5`,
+ * and both were refused by a message that named nothing — not what it had
+ * received, not what it wanted. Refusing is fine; refusing mutely is not
+ * (rule 57).
+ *
+ * `>=` and `<=` are deliberately refused BY NAME rather than mapped onto `>`
+ * and `<`: `rowMatches` has no case for them, and a filter that silently
+ * applies the wrong comparison is a wrong answer with no symptom (rule 108).
+ *
+ * Returns { op, val } or { error }. The operators it can return are asserted
+ * against `rowMatches`' own cases in data-view.test.mjs, so the two cannot
+ * drift apart. */
+function parseFilterOp(input){
+  const raw = String(input == null ? "" : input).trim();
+  const ALIAS = { "=":"equals", "==":"equals", "!=":"notequals", "<>":"notequals" };
+  const VALID = ["contains","equals","notequals",">","<","between","missing","notmissing"];
+  const m = raw.match(/^(<>|>=|<=|==|!=|=|>|<)\s*(.*)$/)
+    || raw.match(/^([A-Za-z]+)\s*(.*)$/);
+  if (!m) return { error: `Couldn't read an operator from “${raw}”.` };
+  const head = m[1].toLowerCase(), rest = m[2].trim();
+  if (head === ">=" || head === "<=")
+    return { error: `“${head}” is not supported — use ${head[0]} , or “between” for a range.` };
+  const op = ALIAS[head] || head;
+  if (!VALID.includes(op))
+    return { error: `Couldn't read an operator from “${raw}”. Try one of: ${VALID.join(", ")}.` };
+  if (rest && ["missing","notmissing","between"].includes(op))
+    return { error: `“${op}” doesn't take a value on the same line.` };
+  return { op, val: rest };
+}
+function opFilterPrompt(i){
+  const t = colType(i);
+  const ops = t==="num" ? "contains, equals, notequals, >, <, between, missing, notmissing" : "contains, equals, notequals, missing, notmissing";
+  const op = prompt(`Filter “${ds.columns[i]}” — operator?\nYou can include the value, e.g. “> 100”.\n(${ops})`, t==="num" ? ">" : "contains");
+  if (op == null) return;
+  const r = parseFilterOp(op);
+  if (r.error){ toast(r.error); return; }
+  const o = r.op;
+  let val = r.val, val2 = "";
+  if (!["missing","notmissing"].includes(o)){
+    if (!val){ val = prompt(o==="between" ? "From value:" : "Value:"); if (val==null) return; }
+    if (o==="between"){ val2 = prompt("To value:"); if (val2==null) return; }
+  }
+  filters.push({ col:i, op:o, val, val2 });
+  viewCache=null; setTab("table");
+}
+
+/* ================= clean tab ================= */
+function colOptions(sel, onlyType){
+  return ds.columns.map((c,i)=> (onlyType && colType(i)!==onlyType) ? "" : `<option value="${i}" ${sel===i?"selected":""}>${esc(c)}</option>`).join("");
+}
+function identSafe(name, taken){
+  let id = name.replace(/[^\w$]/g,"_").replace(/^(\d)/,"_$1") || "_c";
+  while (taken.has(id)) id += "_";
+  taken.add(id);
+  return id;
+}
+function renderClean(){
+  const v = $("#view");
+  const dupes = countDuplicateRows();
+  const anyMissing = ds.columns.some((_,i)=>colStats(i).missing>0);
+  v.innerHTML = `<div class="cleangrid"><div>
+    <div class="card"><h3>Rows</h3>
+      <div class="opform"><h5>🧹 Remove duplicate rows <span style="font-weight:400;color:var(--ink-3)">— ${dupes} found</span></h5>
+        <div class="oprow"><button class="stbtn" id="opDedup" ${dupes?"":"disabled"}>Remove ${dupes} duplicate${dupes===1?"":"s"}</button></div></div>
+      <div class="opform"><h5>◧ Drop rows with missing values</h5>
+        <div class="oprow"><label>Where</label>
+          <select class="ssel" id="dropMissCol"><option value="-1">any column is missing</option>${colOptions(-2)}</select>
+          <button class="stbtn" id="opDropMiss" ${anyMissing?"":"disabled"}>Drop rows</button></div></div>
+      <div class="opform"><h5>⧩ Keep / remove by current filters <span style="font-weight:400;color:var(--ink-3)">— ${filters.length||searchQ?viewIdx().length.toLocaleString()+" rows match":"no filters active (set them in the Table tab)"}</span></h5>
+        <div class="oprow">
+          <button class="stbtn" id="opKeepFiltered" ${filters.length||searchQ?"":"disabled"}>Keep matching rows only</button>
+          <button class="stbtn dangr" id="opDropFiltered" ${filters.length||searchQ?"":"disabled"}>Remove matching rows</button></div></div>
+      <div class="opform"><h5>🎲 Sample rows</h5>
+        <div class="oprow"><label>Keep</label><input class="sinput" id="sampleN" type="number" value="${Math.min(1000,ds.rows.length)}" min="1" max="${ds.rows.length}" style="width:100px"><span class="sl">random rows</span>
+          <button class="stbtn" id="opSample">Sample</button></div></div>
+      <div class="opform"><h5>Σ Group &amp; aggregate <span style="font-weight:400;color:var(--ink-3)">— replaces the table with one row per group; undo or the recipe is the way back</span></h5>
+        <div class="oprow"><label>Group by</label><select class="ssel" id="aggKeyCol">${colOptions(0)}</select>
+          <label class="sl" style="flex:0 0 auto"><input type="checkbox" id="aggSize" checked> row count</label></div>
+        ${[0,1,2].map(k=>`<div class="oprow"><label>${k?"and":"Aggregate"}</label>
+          <select class="ssel" id="aggKind${k}" style="flex:0 0 110px">${["sum","mean","median","min","max"].map(x=>`<option value="${x}" ${x===(k?"sum":"mean")?"selected":""}>${x}</option>`).join("")}</select>
+          <span class="sl">of</span>
+          <select class="ssel" id="aggCol${k}"><option value="-1">— none —</option>${ds.columns.map((cn,i)=>colType(i)==="num"?`<option value="${i}">${esc(cn)}</option>`:"").join("")}</select></div>`).join("")}
+        <div class="oprow"><span style="font-size:11px;color:var(--ink-3);line-height:1.5">Groups the WHOLE table, not the filtered view — filters are not part of the recipe, so a filtered result could not be reproduced by the exported pipeline. Use “Keep matching rows only” first, which is recorded.</span></div>
+        <div class="oprow"><button class="stbtn" id="opAggregate">Group rows</button></div></div>
+      <div class="opform"><h5>⇅ Sort dataset permanently</h5>
+        <div class="oprow"><label>By</label><select class="ssel" id="sortByCol">${colOptions(0)}</select>
+          <select class="ssel" id="sortByDir" style="flex:0 0 110px"><option value="1">ascending</option><option value="-1">descending</option></select>
+          <button class="stbtn" id="opSort">Sort</button></div></div>
+    </div>
+    <div class="card"><h3>Values</h3>
+      <div class="opform"><h5>🔁 Find &amp; replace</h5>
+        <div class="oprow"><label>In</label><select class="ssel" id="frCol"><option value="-1">all columns</option>${colOptions(-2)}</select>
+          <select class="ssel" id="frMode" style="flex:0 0 120px"><option value="exact">exact cell</option><option value="contains">substring</option></select></div>
+        <div class="oprow"><label>Find</label><input class="sinput" id="frFind" style="flex:1"></div>
+        <div class="oprow"><label>Replace</label><input class="sinput" id="frRepl" style="flex:1"><button class="stbtn" id="opReplace">Replace all</button></div></div>
+      <div class="opform"><h5>✂ Text cleanup</h5>
+        <div class="oprow"><label>Column</label><select class="ssel" id="txtCol"><option value="-1">all columns</option>${colOptions(-2)}</select>
+          <button class="stbtn" id="opTrim">Trim spaces</button>
+          <button class="stbtn" id="opLower">lowercase</button>
+          <button class="stbtn" id="opUpper">UPPERCASE</button>
+          <button class="stbtn" id="opTitle">Title Case</button></div></div>
+    </div>
+    <div class="card"><h3>Columns</h3>
+      <div class="opform"><h5>🗑 Drop columns</h5>
+        <div class="oprow"><select class="ssel" id="dropColsSel" multiple size="4" style="flex:1;height:auto;padding:4px">${ds.columns.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join("")}</select>
+          <button class="stbtn dangr" id="opDropCols">Drop selected</button></div></div>
+      <div class="opform"><h5>ƒ Derived column <span style="font-weight:400;color:var(--ink-3)">— JavaScript expression per row</span></h5>
+        <div class="oprow"><label>Name</label><input class="sinput" id="dcName" value="new_col" style="flex:1"></div>
+        <div class="oprow"><label>Formula</label><input class="sinput" id="dcExpr" placeholder="e.g. ${esc(previewIdents().slice(0,2).join(" * ")||"a * b")}" style="flex:1"></div>
+        <div class="oprow"><span style="font-size:11px;color:var(--ink-3);line-height:1.5">Columns are available as: ${previewIdents().map(x=>`<code>${esc(x)}</code>`).join(" ")}. Numeric columns arrive as numbers, everything else as strings. Rows where the formula fails become missing.</span></div>
+        <div class="oprow"><button class="stbtn prim" id="opDerive">Add column</button></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>Recipe <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-3)">— steps applied</span></h3>
+    <div class="recipe">${recipe.length ? recipe.map((s,i)=>`<div class="step"><span class="n">${i+1}.</span><span>${esc(recipeText(s))}</span></div>`).join("") : `<div class="side-note">No steps yet. Every cleaning operation is logged here, and ↶ undo in the top bar reverses it.</div>`}</div>
+    <!-- Wave 3 item 1. These lived at Export → Code, beside the pandas
+         emitter. A pipeline is not an export format; it is the only feature in
+         the app that makes work carry forward, and nobody looking for "clean
+         this month's file the way I cleaned last month's" opens an export
+         menu. The Recipe card is where the steps already are.
+         "Apply" is NOT gated on a non-empty recipe: the reason to want it is a
+         new file and an OLD recipe, which is exactly when the card is empty. -->
+    <div class="oprow" style="margin-top:12px;gap:8px">
+      <button class="stbtn" id="recipeSave">Save these steps…</button>
+      <button class="stbtn" id="recipeLoad">Apply saved steps…</button>
+    </div>
+    <div class="side-note" style="margin-top:6px">Saved steps re-run on next month's file, and report what changed since this one.</div>
+  </div></div>`;
+
+  $("#recipeSave").onclick = ()=>savePipelineFile();
+  $("#recipeLoad").onclick = ()=>loadPipelineFile();
+
+  $("#opDedup").onclick = ()=>applyOp("Removed duplicate rows", ()=>{
+    const seen=new Set(); const keep=[];
+    for (const r of ds.rows){ const k=r.join("\u0001"); if (!seen.has(k)){ seen.add(k); keep.push(r); } }
+    const n = ds.rows.length-keep.length; ds.rows=keep;
+    toast(`Removed ${n} duplicate row${n===1?"":"s"}`);
+    return ` (${n} rows)`;
+  }, { op:"dedupe" });
+  $("#opDropMiss").onclick = ()=>{
+    const ci = +$("#dropMissCol").value;
+    applyOp(ci<0 ? "Dropped rows with any missing value" : `Dropped rows where “${ds.columns[ci]}” is missing`, ()=>{
+      const before = ds.rows.length;
+      ds.rows = ds.rows.filter(r => ci<0 ? !r.some(isMissing) : !isMissing(r[ci]));
+      const n = before-ds.rows.length;
+      toast(`Dropped ${n} row${n===1?"":"s"}`);
+      return ` (${n} rows)`;
+    }, ci<0 ? null : { op:"dropna", col:ds.columns[ci] });
+  };
+  $("#opKeepFiltered").onclick = ()=>applyOp("Kept only rows matching filters", ()=>{
+    const keep = new Set(viewIdx());
+    const before = ds.rows.length;
+    ds.rows = ds.rows.filter((_,i)=>keep.has(i));
+    filters=[]; searchQ="";
+    return ` (${before-ds.rows.length} removed)`;
+  });
+  $("#opDropFiltered").onclick = ()=>applyOp("Removed rows matching filters", ()=>{
+    const kill = new Set(viewIdx());
+    const before = ds.rows.length;
+    ds.rows = ds.rows.filter((_,i)=>!kill.has(i));
+    filters=[]; searchQ="";
+    return ` (${before-ds.rows.length} removed)`;
+  });
+  $("#opSample").onclick = ()=>{
+    const n = Math.max(1, Math.min(ds.rows.length, +$("#sampleN").value||0));
+    if (n >= ds.rows.length){ toast("Sample size is the whole dataset"); return; }
+    applyOp(`Sampled ${n} random rows`, ()=>{
+      const arr = ds.rows.slice();
+      for (let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+      ds.rows = arr.slice(0,n);
+    }, { op:"sample", n });
+  };
+  $("#opAggregate").onclick = opAggregate;
+  $("#opSort").onclick = ()=>{
+    const ci=+$("#sortByCol").value, dir=+$("#sortByDir").value;
+    applyOp(`Sorted by “${ds.columns[ci]}” ${dir>0?"ascending":"descending"}`, ()=>{
+      const isNum = colType(ci)==="num";
+      ds.rows.sort((a,b)=>{
+        if (isNum){ const x=toNum(a[ci]), y=toNum(b[ci]); return ((x??-Infinity)-(y??-Infinity))*dir; }
+        return String(a[ci]).localeCompare(String(b[ci]))*dir;
+      });
+    }, { op:"sort", col:ds.columns[ci], dir: dir>0 ? "asc" : "desc" });
+  };
+  $("#opReplace").onclick = ()=>{
+    const ci=+$("#frCol").value, mode=$("#frMode").value, find=$("#frFind").value, repl=$("#frRepl").value;
+    if (find===""){ toast("Enter a value to find"); return; }
+    applyOp(`Replaced ${mode==="exact"?"cells equal to":"occurrences of"} “${find}” with “${repl}” in ${ci<0?"all columns":`“${ds.columns[ci]}”`}`, ()=>{
+      let n=0;
+      const cols = ci<0 ? ds.columns.map((_,i)=>i) : [ci];
+      for (const r of ds.rows) for (const c of cols){
+        if (mode==="exact"){ if (String(r[c])===find){ r[c]=repl; n++; } }
+        else if (String(r[c]).includes(find)){ r[c]=String(r[c]).split(find).join(repl); n++; }
+      }
+      toast(`Changed ${n} cell${n===1?"":"s"}`);
+      return ` (${n} cells)`;
+    });
+  };
+  const textOp = (label, fn) => ()=>{
+    const ci=+$("#txtCol").value;
+    const cols = ci<0 ? ds.columns.map((_,i)=>i) : [ci];
+    applyOp(`${label} in ${ci<0?"all columns":`“${ds.columns[ci]}”`}`, ()=>{
+      for (const r of ds.rows) for (const c of cols) if (!isMissing(r[c])) r[c]=fn(String(r[c]));
+    });
+  };
+  $("#opTrim").onclick = textOp("Trimmed whitespace", s=>s.trim());
+  $("#opLower").onclick = textOp("Lowercased text", s=>s.toLowerCase());
+  $("#opUpper").onclick = textOp("Uppercased text", s=>s.toUpperCase());
+  $("#opTitle").onclick = textOp("Title-cased text", s=>s.toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase()));
+  $("#opDropCols").onclick = ()=>{
+    const idxs = [...$("#dropColsSel").selectedOptions].map(o=>+o.value);
+    if (!idxs.length){ toast("Select one or more columns first"); return; }
+    if (idxs.length >= ds.columns.length){ toast("Can't drop every column"); return; }
+    applyOp(`Dropped column${idxs.length>1?"s":""} ${idxs.map(i=>`“${ds.columns[i]}”`).join(", ")}`, ()=>dropCols(idxs));
+  };
+  $("#opDerive").onclick = ()=>{
+    const name = ($("#dcName").value||"new_col").trim();
+    const expr = $("#dcExpr").value.trim();
+    if (!expr){ toast("Enter a formula"); return; }
+    const taken = new Set();
+    const idents = ds.columns.map(c=>identSafe(c, taken));
+    // CSP-safe: no new Function(). Values are bound by name and the expression
+    // is evaluated by a small arithmetic parser.
+    const fn = (...args) => {
+      const vars = {};
+      idents.forEach((nm, k) => { vars[nm] = args[k]; });
+      return evalExpr(expr, vars);
+    };
+    { const probe = fn(...idents.map(()=>1));
+      if (typeof probe !== "number" || Number.isNaN(probe)){
+        // still allow it (a column may legitimately be non-numeric), but warn
+        console.warn("formula probe returned", probe);
+      } }
+    applyOp(`Added derived column “${name}” = ${expr}`, ()=>{
+      let failed=0;
+      const types = ds.columns.map((_,i)=>colType(i));
+      for (const r of ds.rows){
+        const args = r.map((v,i)=> types[i]==="num" ? (toNum(v) ?? NaN) : String(v));
+        let out;
+        try { out = fn(...args); } catch { out = null; failed++; }
+        r.push(out==null || (typeof out==="number" && !isFinite(out)) ? "" : String(out));
+      }
+      ds.columns.push(name);
+      colTypes.push({auto:"cat"});
+      if (failed) toast(`${failed} row${failed>1?"s":""} failed and became missing`);
+      return failed ? ` (${failed} failed)` : "";
+    });
+  };
+  try{ if (ML) { $("#view").insertAdjacentHTML("beforeend", `<div class="cleangrid"><div>${mlFeaturePanel()}</div></div>`); mlBindFeatures(); } }catch(e){ console.warn(e); }
+}
+function previewIdents(){
+  if (!ds) return [];
+  const taken = new Set();
+  return ds.columns.map(c=>identSafe(c, taken));
+}
+
+/* ================= plots ================= */
+const PALETTE = ["#3D6BFF","#E5484D","#2EA26B","#F5A623","#7A5CFF","#0FB5BA","#D6336C","#8B93A5"];
+let plotCfg = null;
+let srcColumns = [], srcProfile = null;
+function firstOf(type){ return ds.columns.findIndex((_,i)=>colType(i)===type); }
+function defaultPlot(){
+  const num = firstOf("num"), cat = firstOf("cat");
+  if (num>=0) return { type:"hist", x:num, y:-1, agg:"count", series:-1, bins:20, topN:12 };
+  return { type:"bar", x:Math.max(0,cat), y:-1, agg:"count", series:-1, bins:20, topN:12 };
+}
+function niceTicks(lo, hi, n=5){
+  if (!(isFinite(lo)&&isFinite(hi))) return [0,1];
+  if (lo===hi){ lo-=1; hi+=1; }
+  const span=hi-lo, step0=span/n, mag=10**Math.floor(Math.log10(step0));
+  const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>span/s<=n+0.5)||mag*10;
+  const start=Math.ceil(lo/step)*step, ticks=[];
+  for (let t=start;t<=hi+1e-9;t+=step) ticks.push(+t.toPrecision(12));
+  return ticks;
+}
+function renderPlots(){
+  if (!plotCfg) plotCfg = defaultPlot();
+  const v = $("#view");
+  const c = plotCfg;
+  const numOpts = sel=>colOptions(sel,"num");
+  const catish = sel=>ds.columns.map((cn,i)=>colType(i)!=="num"?`<option value="${i}" ${sel===i?"selected":""}>${esc(cn)}</option>`:"").join("");
+  const types = [["hist","Histogram"],["bar","Bar"],["line","Line"],["scatter","Scatter"],["box","Box plot"],["pie","Pie / donut"],["corr","Correlation heatmap"]];
+  let ctrl = `<div class="frow"><label>Chart</label><select class="ssel" data-pc="type">${types.map(([k,n])=>`<option value="${k}" ${c.type===k?"selected":""}>${n}</option>`).join("")}</select></div>`;
+  if (c.type==="hist") ctrl += `
+    <div class="frow"><label>Column</label><select class="ssel" data-pc="x">${numOpts(c.x)}</select></div>
+    <div class="frow"><label>Bins</label><input type="range" min="4" max="80" data-pc="bins" value="${c.bins}" style="flex:1"><span class="val">${c.bins}</span></div>`;
+  else if (c.type==="bar") ctrl += `
+    <div class="frow"><label>Category (X)</label><select class="ssel" data-pc="x"><option value="-1">— pick —</option>${catish(c.x)}</select></div>
+    <div class="frow"><label>Value (Y)</label><select class="ssel" data-pc="y"><option value="-1">count of rows</option>${numOpts(c.y)}</select></div>
+    ${c.y>=0?`<div class="frow"><label>Aggregate</label><select class="ssel" data-pc="agg">${["sum","mean","median","min","max"].map(a=>`<option ${c.agg===a?"selected":""}>${a}</option>`).join("")}</select></div>`:""}
+    <div class="frow"><label>Top N</label><input type="range" min="3" max="30" data-pc="topN" value="${c.topN}" style="flex:1"><span class="val">${c.topN}</span></div>`;
+  else if (c.type==="line") ctrl += `
+    <div class="frow"><label>X</label><select class="ssel" data-pc="x">${ds.columns.map((cn,i)=>["num","date"].includes(colType(i))?`<option value="${i}" ${c.x===i?"selected":""}>${esc(cn)}</option>`:"").join("")}</select></div>
+    <div class="frow"><label>Y</label><select class="ssel" data-pc="y">${numOpts(c.y<0?firstOf("num"):c.y)}</select></div>
+    <div class="frow"><label>Aggregate</label><select class="ssel" data-pc="agg">${["mean","sum","median","min","max"].map(a=>`<option ${c.agg===a?"selected":""}>${a}</option>`).join("")}</select></div>
+    <div class="frow"><label>Series by</label><select class="ssel" data-pc="series"><option value="-1">— none —</option>${catish(c.series)}</select></div>`;
+  else if (c.type==="scatter") ctrl += `
+    <div class="frow"><label>X</label><select class="ssel" data-pc="x">${numOpts(c.x)}</select></div>
+    <div class="frow"><label>Y</label><select class="ssel" data-pc="y">${numOpts(c.y<0?firstOf("num"):c.y)}</select></div>
+    <div class="frow"><label>Color by</label><select class="ssel" data-pc="series"><option value="-1">— none —</option>${catish(c.series)}</select></div>`;
+  else if (c.type==="box") ctrl += `
+    <div class="frow"><label>Value</label><select class="ssel" data-pc="x">${numOpts(c.x)}</select></div>
+    <div class="frow"><label>Group by</label><select class="ssel" data-pc="series"><option value="-1">— whole dataset —</option>${catish(c.series)}</select></div>`;
+  else if (c.type==="pie") ctrl += `
+    <div class="frow"><label>Category</label><select class="ssel" data-pc="x"><option value="-1">— pick —</option>${catish(c.x)}</select></div>
+    <div class="frow"><label>Top N</label><input type="range" min="3" max="14" data-pc="topN" value="${Math.min(c.topN,14)}" style="flex:1"><span class="val">${Math.min(c.topN,14)}</span></div>
+    <div class="frow"><label>Donut</label><input type="checkbox" data-pc="donut" ${c.donut?"checked":""}></div>`;
+  const filteredNote = (filters.length||searchQ) ? `<div class="frow"><span style="font-size:11px;color:var(--warn)">Plotting the filtered view (${viewIdx().length.toLocaleString()} rows).</span></div>` : "";
+  v.innerHTML = `<div class="plotgrid">
+    <div class="card"><h3>Chart builder</h3>${ctrl}${filteredNote}
+      <div class="frow" style="margin-top:10px; gap:5px; flex-wrap:wrap">
+        <button class="stbtn" id="dlSvg">⬇ SVG</button>
+        <button class="stbtn" id="dlPng">⬇ PNG</button>
+        <button class="stbtn prim" id="sendChartPro">➡ Send to Pro</button>
+      </div>
+      <div class="frow"><span style="font-size:11px;color:var(--ink-3);line-height:1.5">“Send to Pro” opens FlowCraft Pro with this chart placed on the canvas as an image.</span></div>
+    </div>
+    <div id="chartHost">${buildChart()}</div>
+  </div>`;
+  v.querySelectorAll("[data-pc]").forEach(inp=>inp.addEventListener("input", ()=>{
+    const k = inp.dataset.pc;
+    c[k] = inp.type==="checkbox" ? inp.checked : ["x","y","series","bins","topN"].includes(k) ? +inp.value : inp.value;
+    if (k==="type"){ // reset incompatible fields when switching chart type
+      if (["hist","scatter","box","line"].includes(c.type) && colType(c.x)!=="num" && c.type!=="line") c.x = firstOf("num");
+      if (["bar","pie"].includes(c.type) && (c.x<0 || colType(c.x)==="num")) c.x = firstOf("cat");
+      renderPlots(); return;
+    }
+    if (inp.type==="range" && inp.nextElementSibling) inp.nextElementSibling.textContent = inp.value;
+    if (["x","y","series","agg"].includes(k)) renderPlots();
+    else $("#chartHost").innerHTML = buildChart();
+  }));
+  $("#dlSvg").onclick = ()=>{
+    const svg = $("#chartHost svg"); if (!svg) return;
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], {type:"image/svg+xml"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="chart.svg"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("#dlPng").onclick = async ()=>{
+    const svg = $("#chartHost svg"); if (!svg) return;
+    try {
+      const url = await svgToPng(svg, 2);
+      const a=document.createElement("a"); a.href=url; a.download="chart.png"; a.click();
+    } catch { toast("PNG export failed — SVG export always works"); }
+  };
+  $("#sendChartPro").onclick = ()=>sendSVGToPro($("#chartHost svg"));
+}
+async function svgToPng(svgEl, scale){
+  const xml = new XMLSerializer().serializeToString(svgEl);
+  const url = "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);
+  const img = new Image();
+  await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=url; });
+  const vb = svgEl.viewBox.baseVal;
+  const w = vb?.width || img.width || 860, h = vb?.height || img.height || 480;
+  const cv = document.createElement("canvas");
+  cv.width=Math.round(w*scale); cv.height=Math.round(h*scale);
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.scale(scale,scale); ctx.drawImage(img,0,0,w,h);
+  return cv.toDataURL("image/png");
+}
+/* ---- chart building ---- */
+function chartFrame(W,H,M,inner){ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" xmlns="http://www.w3.org/2000/svg" style="background:#fff">${inner}</svg>`; }
+function axes(W,H,M,xt,yt,fmtX,fmtY,xLab,yLab){
+  let m = `<line x1="${M.l}" y1="${H-M.b}" x2="${W-M.r}" y2="${H-M.b}" stroke="#C9CFDC"/>`+
+          `<line x1="${M.l}" y1="${M.t}" x2="${M.l}" y2="${H-M.b}" stroke="#C9CFDC"/>`;
+  for (const [tx,px] of xt) m += `<line x1="${px}" y1="${H-M.b}" x2="${px}" y2="${H-M.b+4}" stroke="#C9CFDC"/><text x="${px}" y="${H-M.b+16}" font-size="10" text-anchor="middle" fill="#6B7280">${esc(fmtX(tx))}</text>`;
+  for (const [ty,py] of yt) m += `<line x1="${M.l}" y1="${py}" x2="${W-M.r}" y2="${py}" stroke="#F0F2F7"/><text x="${M.l-6}" y="${py+3}" font-size="10" text-anchor="end" fill="#6B7280">${esc(fmtY(ty))}</text>`;
+  if (xLab) m += `<text x="${(M.l+W-M.r)/2}" y="${H-6}" font-size="11" font-weight="600" text-anchor="middle" fill="#4A5160">${esc(xLab)}</text>`;
+  if (yLab) m += `<text x="12" y="${(M.t+H-M.b)/2}" font-size="11" font-weight="600" text-anchor="middle" fill="#4A5160" transform="rotate(-90 12 ${(M.t+H-M.b)/2})">${esc(yLab)}</text>`;
+  return m;
+}
+function legend(items, W){
+  let x = W-16, m = "";
+  const parts = items.map(([name,col])=>{ const w = name.length*6.2+22; return {name,col,w}; });
+  let total = parts.reduce((a,p)=>a+p.w,0), cx = W-16-total;
+  for (const p of parts){
+    m += `<rect x="${cx}" y="8" width="9" height="9" rx="2" fill="${p.col}"/><text x="${cx+13}" y="16" font-size="10" fill="#4A5160">${esc(p.name)}</text>`;
+    cx += p.w;
+  }
+  return m;
+}
+/* One pass for both ends of a range. Not Math.min(...xs): spreading a column
+   into an argument list throws RangeError past roughly 125,000 values — the
+   same fault fixed in agg() below in D2, and left standing in TWO more places
+   inside buildChart, twenty lines under the comment recording the fix (rule
+   53: the same bug fixed in one place is not fixed in the other, and that
+   holds inside one file). Measured: 125,000 fine, 130,000 throws.
+   Empty input gives [Infinity, -Infinity], exactly as Math.min()/Math.max()
+   do, so callers that already guard on length are unaffected. */
+function extent(xs){
+  let lo = Infinity, hi = -Infinity;
+  for (const v of xs){ if (v < lo) lo = v; if (v > hi) hi = v; }
+  return [lo, hi];
+}
+function agg(values, kind){
+  const ns = values.filter(v=>v!==null);
+  if (!ns.length) return null;
+  if (kind==="sum") return ns.reduce((a,b)=>a+b,0);
+  if (kind==="mean") return ns.reduce((a,b)=>a+b,0)/ns.length;
+  /* Not Math.min(...ns): spreading a column into an argument list throws
+     RangeError past roughly 125,000 values, and a CSV that size is ordinary.
+     Measured: 125,000 fine, 200,000 "Maximum call stack size exceeded" — so
+     every bar or line chart with a min or max aggregate over a large file
+     failed, while the same chart with sum or mean worked. */
+  if (kind==="min") return ns.reduce((a,b)=>a<b?a:b);
+  if (kind==="max") return ns.reduce((a,b)=>a>b?a:b);
+  const s=[...ns].sort((a,b)=>a-b); return quantile(s,.5);
+}
+/* Group rows by one column and aggregate another. ONE implementation, used by
+   the bar chart and by the Aggregate operation, because a bar chart and the
+   table it summarises disagreeing about what "mean of amount by region" means
+   is exactly the fault nobody reports and everybody believes (rules 42, 108).
+     rows  — row indices to read, already filtered by the caller
+     keyCol— column to group on; cells are trimmed, blanks become "(empty)"
+     specs — [{ col, kind }]; col < 0 means "count the rows", and `kind` is
+             then ignored, which is why the count is spelled out here rather
+             than left to agg()
+   Returns [{ key, rows, values: [...] }] in first-seen order; the caller
+   sorts, because the bar chart wants descending value and a table wants key
+   order. `rows` is the group's own row indices, which is what a future
+   drill-through and the Aggregate operation both need;
+A
+   group whose aggregate is null keeps the null — dropping it is a CHART
+   decision and does not belong to the grouping. */
+function groupRows(rows, keyCol, specs){
+  const groups = new Map();
+  for (const ri of rows){
+    const k = String(ds.rows[ri][keyCol]).trim() || "(empty)";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(ri);
+  }
+  return [...groups.entries()].map(([key, ris]) => ({
+    key,
+    values: specs.map(sp => sp.col < 0 ? ris.length
+      : agg(ris.map(ri => toNum(ds.rows[ri][sp.col])), sp.kind)),
+  }));
+}
+
+/* ------------------------------------------------------------
+ * Group-by / aggregate as a TABLE operation — groupRows' second
+ * consumer. BACKLOG-DATA Wave 4 item 1.
+ *
+ * `flowcraft-dataml.js` has its own `uniqueName`, and this is the same
+ * rule written again, because the module reaches the page only through
+ * the script that sets `window.ML` and an ES import fails from file://
+ * — the same structural duplication the two `pearson`s have. It is not
+ * reconcilable, so `data-aggregate.test.mjs` asserts the two AGREE
+ * instead (rules 53, 117).
+ * ------------------------------------------------------------ */
+function uniqueColName(base, taken){
+  let n = String(base).replace(/\s+/g, "_").replace(/[^\w.]/g, "") || "col";
+  if (taken.includes(n)){
+    let i = 2;
+    while (taken.includes(`${n}_${i}`)) i++;
+    n = `${n}_${i}`;
+  }
+  taken.push(n);
+  return n;
+}
+/* The output names are resolved ONCE, here, and stored on the recorded spec.
+   runSpec and all three code emitters read them off the spec rather than
+   recomputing, so there is no second implementation that could name a column
+   differently from the app — which is the fault Wave 5's verified codegen
+   exists to catch, and is cheaper to prevent than to detect. */
+function aggNames(keyName, aggs, size){
+  const taken = [String(keyName)];
+  const sizeAs = size ? uniqueColName("n", taken) : null;
+  return { sizeAs, as: aggs.map(x => uniqueColName(`${x.kind}_${x.col}`, taken)) };
+}
+/* Replace the dataset with one row per group. REPLACE, not branch: Data holds
+   exactly one table. The raw rows are destroyed, and the way back is undo (the
+   snapshot `applyOp` takes before this runs) or re-running the recipe.
+ *
+ * The WHOLE table is grouped, not `viewIdx()`. The bar chart groups the view;
+ * this deliberately does not, because filters are never recorded as a spec, so
+ * a result that depended on them could not be reproduced by the exported
+ * pipeline or by the generated pandas. "Keep matching rows only" IS recorded —
+ * apply it first.
+ *
+ * `aggs` are resolved: [{idx, kind, as}]. `sizeAs` is a column name or null.
+ * The group size needs no new field on groupRows: a spec with `col < 0`
+ * already returns the group's row count, and that is the bar chart's "count"
+ * mode (rule 120 — the consumer turned out not to need the field that was
+ * dropped for lacking one). */
+/* The recorder. A named function rather than an inline `onclick` body, because
+   the body is the only place the executed names and the RECORDED names can
+   drift apart, and an inline body is unreachable from Node (rule 23) — the
+   sweep proved exactly that, surviving a build that ran one set of column
+   names and wrote another onto the spec. */
+function opAggregate(){
+  const ki = +$("#aggKeyCol").value, size = $("#aggSize").checked;
+  const chosen = [0,1,2].map(k=>({ idx:+$(`#aggCol${k}`).value, kind:$(`#aggKind${k}`).value }))
+                        .filter(x=>x.idx>=0);
+  if (!size && !chosen.length){ toast("Pick at least one aggregate, or keep the row count"); return; }
+  const keyName = ds.columns[ki];
+  /* Resolved ONCE, here, and carried on the spec — runSpec and the three code
+     emitters read these names rather than each deriving their own. */
+  const nm = aggNames(keyName, chosen.map(x=>({ kind:x.kind, col:ds.columns[x.idx] })), size);
+  const resolved = chosen.map((x,j)=>({ idx:x.idx, kind:x.kind, as:nm.as[j] }));
+  applyOp(`Grouped by “${keyName}”`, ()=>{
+    const n = aggregateDataset(ki, resolved, size ? nm.sizeAs : null);
+    toast(`Grouped into ${n} row${n===1?"":"s"}`);
+    return ` (${n} group${n===1?"":"s"})`;
+    /* The key's TYPE travels with the spec for the same reason the output
+       names do (rule 121): `aggregateDataset` sorts a numeric key numerically,
+       and an emitter that cannot see that sorts by whatever dtype its own
+       reader inferred — "10" before "2" — so every number agrees and the two
+       tables diff as changed. */
+  }, { op:"aggregate", col:keyName, keyType: colType(ki), size: size, sizeAs:nm.sizeAs,
+       aggs: chosen.map((x,j)=>({ col:ds.columns[x.idx], kind:x.kind, as:nm.as[j] })) });
+}
+function aggregateDataset(keyIdx, aggs, sizeAs){
+  const keyName = ds.columns[keyIdx];
+  const keyIsNum = colType(keyIdx) === "num";
+  const specs = aggs.map(x => ({ col: x.idx, kind: x.kind }));
+  const groups = groupRows(ds.rows.map((_, i) => i), keyIdx,
+    sizeAs ? [{ col: -1, kind: "count" }, ...specs] : specs);
+  /* Sorted by key, not left in first-seen order: first-seen depends on the
+     order of the input file, so two runs over differently-sorted exports of
+     the same data would produce differently-ordered tables and diff as
+     changed. Numeric keys compare numerically — "10" before "2" is the wrong
+     answer and the app's own column sort already knows it. */
+  groups.sort((x, y) => {
+    if (keyIsNum){
+      const a = toNum(x.key), b = toNum(y.key);
+      if (a !== null && b !== null && a !== b) return a - b;
+      if (a === null && b !== null) return 1;
+      if (b === null && a !== null) return -1;
+    }
+    return String(x.key).localeCompare(String(y.key));
+  });
+  ds.columns = [keyName, ...(sizeAs ? [sizeAs] : []), ...aggs.map(x => x.as)];
+  ds.rows = groups.map(g => [g.key, ...g.values.map(v => v == null ? "" : String(v))]);
+  /* Everything below holds a column INDEX into a table that no longer exists.
+     A stale filter on index 3 is a silent wrong answer, not a crash (rule
+     108), and a stale plotCfg plots a column the user did not choose. This is
+     the same reset `loadDataset` does, minus the recipe and the undo stack —
+     those are what get you back. */
+  colTypes = []; retype();
+  filters = []; searchQ = ""; sortCol = -1; sortDir = 1; page = 0;
+  plotCfg = null;
+  invalidate();
+  return groups.length;
+}
+function buildChart(){
+  const c = plotCfg, idx = viewIdx();
+  const W=860, H=480, M={l:60,r:16,t:26,b:46};
+  const iw=W-M.l-M.r, ih=H-M.t-M.b;
+  const noData = msg => `<svg viewBox="0 0 ${W} ${H}" width="${W}"><text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="#8B93A5">${esc(msg)}</text></svg>`;
+  const X = i => idx.map(ri=>ds.rows[ri][i]);
+
+  if (c.type==="corr"){
+    const numCols = ds.columns.map((_,i)=>i).filter(i=>colType(i)==="num");
+    if (numCols.length<2) return noData("Need at least two numeric columns");
+    return corrSVG(numCols, idx);
+  }
+  if (c.type==="hist"){
+    if (c.x<0 || colType(c.x)!=="num") return noData("Pick a numeric column");
+    const ns = X(c.x).map(toNum).filter(v=>v!==null);
+    if (!ns.length) return noData("No numeric values");
+    const [lo,hi]=extent(ns), span=(hi-lo)||1, bins=c.bins;
+    const counts=new Array(bins).fill(0);
+    for (const v of ns) counts[Math.min(bins-1,Math.floor((v-lo)/span*bins))]++;
+    const my=Math.max(...counts);
+    const yt = niceTicks(0,my).map(t=>[t, M.t+ih-(t/Math.max(1,my))*ih]);
+    const xt = niceTicks(lo,hi,7).map(t=>[t, M.l+(t-lo)/span*iw]);
+    let m = axes(W,H,M,xt,yt,fmt,fmt,ds.columns[c.x],"count");
+    counts.forEach((cnt,i)=>{
+      const bw=iw/bins, h=(cnt/Math.max(1,my))*ih;
+      m += `<rect x="${(M.l+i*bw+1).toFixed(1)}" y="${(M.t+ih-h).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#3D6BFF" opacity=".85"><title>${fmt(lo+span*i/bins)} – ${fmt(lo+span*(i+1)/bins)}: ${cnt}</title></rect>`;
+    });
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">Distribution of ${esc(ds.columns[c.x])} (n=${ns.length.toLocaleString()})</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  if (c.type==="bar"){
+    if (c.x<0) return noData("Pick a category column");
+    let entries = groupRows(idx, c.x, [{ col: c.y, kind: c.agg }])
+      .map(g => [g.key, g.values[0]]).filter(e=>e[1]!=null);
+    entries.sort((a,b)=>b[1]-a[1]);
+    entries = entries.slice(0, c.topN);
+    if (!entries.length) return noData("Nothing to plot");
+    /* `mn` is seeded with 0, so the value axis always includes zero and bar
+       heights stay proportional to values. That seed is the ONLY clamp: the
+       three lines below used to wrap it in a second Math.min against zero,
+       which can never differ from mn — the seed has already made it non-
+       positive — so all four could go without changing a pixel:
+       a second guard on the same bound, unreachable by identity (rules 42,
+       93, 110). The sweep entry is now "drop the seed", which is reachable. */
+    const my = Math.max(...entries.map(e=>e[1]), 0), mn = Math.min(...entries.map(e=>e[1]), 0);
+    const yt = niceTicks(mn, my).map(t=>[t, M.t+ih-((t-mn)/((my-mn)||1))*ih]);
+    let m = axes(W,H,M,[],yt,fmt,fmt,ds.columns[c.x], c.y>=0?`${c.agg} of ${ds.columns[c.y]}`:"count");
+    const bw = iw/entries.length;
+    entries.forEach(([k,val],i)=>{
+      const zero = M.t+ih-((0-mn)/((my-mn)||1))*ih;
+      const py = M.t+ih-((val-mn)/((my-mn)||1))*ih;
+      const y0=Math.min(zero,py), hh=Math.abs(zero-py);
+      m += `<rect x="${(M.l+i*bw+bw*.12).toFixed(1)}" y="${y0.toFixed(1)}" width="${(bw*.76).toFixed(1)}" height="${Math.max(1,hh).toFixed(1)}" rx="3" fill="${PALETTE[0]}" opacity=".88"><title>${esc(k)}: ${fmt(val)}</title></rect>`;
+      const lab = k.length>Math.max(4,bw/6.5) ? k.slice(0,Math.max(3,bw/6.5-1))+"…" : k;
+      m += `<text x="${M.l+i*bw+bw/2}" y="${H-M.b+16}" font-size="10" text-anchor="middle" fill="#6B7280">${esc(lab)}<title>${esc(k)}</title></text>`;
+    });
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">${esc(c.y>=0?`${c.agg} of ${ds.columns[c.y]}`:"Count")} by ${esc(ds.columns[c.x])}</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  if (c.type==="line"){
+    if (c.x<0 || c.y<0) return noData("Pick X and Y columns");
+    const isDate = colType(c.x)==="date";
+    const toX = v => isDate ? Date.parse(v) : toNum(v);
+    const serCol = c.series;
+    const serKeys = serCol>=0 ? [...new Set(X(serCol).map(v=>String(v).trim()))].slice(0,6) : [null];
+    const seriesData = serKeys.map(()=>new Map());
+    for (const ri of idx){
+      const x = toX(ds.rows[ri][c.x]); if (x==null||isNaN(x)) continue;
+      const y = toNum(ds.rows[ri][c.y]); if (y===null) continue;
+      const si = serCol>=0 ? serKeys.indexOf(String(ds.rows[ri][serCol]).trim()) : 0;
+      if (si<0) continue;
+      if (!seriesData[si].has(x)) seriesData[si].set(x,[]);
+      seriesData[si].get(x).push(y);
+    }
+    let allX=[], allY=[];
+    const lines = seriesData.map(mp=>{
+      const pts = [...mp.entries()].map(([x,ys])=>[x, agg(ys,c.agg)]).sort((a,b)=>a[0]-b[0]);
+      for (const [x,y] of pts){ allX.push(x); allY.push(y); }
+      return pts;
+    });
+    if (!allX.length) return noData("No plottable points");
+    /* loy keeps its zero seed: the value axis includes zero even when every
+       point is above it, which is what makes two line heights comparable. */
+    const [lox,hix]=extent(allX), [loyData,hiy]=extent(allY), loy=Math.min(loyData,0);
+    const sx = x => M.l+(x-lox)/((hix-lox)||1)*iw, sy = y => M.t+ih-(y-loy)/((hiy-loy)||1)*ih;
+    const fx = isDate ? (t=>new Date(t).toISOString().slice(0,10)) : fmt;
+    const xt = niceTicks(lox,hix,6).map(t=>[t,sx(t)]);
+    const yt = niceTicks(loy,hiy).map(t=>[t,sy(t)]);
+    let m = axes(W,H,M,xt,yt,fx,fmt,ds.columns[c.x],`${c.agg} of ${ds.columns[c.y]}`);
+    lines.forEach((pts,si)=>{
+      const col = PALETTE[si%PALETTE.length];
+      m += `<polyline points="${pts.map(([x,y])=>`${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+      if (pts.length<=60) for (const [x,y] of pts) m += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="3" fill="${col}"><title>${fx(x)}: ${fmt(y)}</title></circle>`;
+    });
+    if (serCol>=0) m += legend(serKeys.map((k,i)=>[k||"(empty)",PALETTE[i%PALETTE.length]]), W);
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">${esc(ds.columns[c.y])} over ${esc(ds.columns[c.x])}</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  if (c.type==="scatter"){
+    if (c.x<0 || c.y<0) return noData("Pick X and Y columns");
+    let pts=[];
+    const serCol=c.series;
+    const serKeys = serCol>=0 ? [...new Set(X(serCol).map(v=>String(v).trim()))].slice(0,8) : [null];
+    for (const ri of idx){
+      const x=toNum(ds.rows[ri][c.x]), y=toNum(ds.rows[ri][c.y]);
+      if (x===null||y===null) continue;
+      const si = serCol>=0 ? serKeys.indexOf(String(ds.rows[ri][serCol]).trim()) : 0;
+      if (si<0) continue;
+      pts.push([x,y,si]);
+    }
+    if (!pts.length) return noData("No plottable points");
+    if (pts.length>3000){ // sample for speed & clarity
+      const step=pts.length/3000;
+      pts = Array.from({length:3000},(_,i)=>pts[Math.floor(i*step)]);
+    }
+    const lox=Math.min(...pts.map(p=>p[0])), hix=Math.max(...pts.map(p=>p[0]));
+    const loy=Math.min(...pts.map(p=>p[1])), hiy=Math.max(...pts.map(p=>p[1]));
+    const sx=x=>M.l+(x-lox)/((hix-lox)||1)*iw, sy=y=>M.t+ih-(y-loy)/((hiy-loy)||1)*ih;
+    const xt=niceTicks(lox,hix,7).map(t=>[t,sx(t)]), yt=niceTicks(loy,hiy).map(t=>[t,sy(t)]);
+    let m = axes(W,H,M,xt,yt,fmt,fmt,ds.columns[c.x],ds.columns[c.y]);
+    for (const [x,y,si] of pts)
+      m += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="3.4" fill="${PALETTE[si%PALETTE.length]}" opacity=".55"><title>${fmt(x)}, ${fmt(y)}</title></circle>`;
+    // Pearson annotation for un-grouped scatters
+    if (serCol<0){
+      const r = pearson(pts.map(p=>p[0]), pts.map(p=>p[1]));
+      if (r!=null) m += `<text x="${W-M.r}" y="16" font-size="11" text-anchor="end" fill="#4A5160">r = ${r.toFixed(3)}</text>`;
+    } else m += legend(serKeys.map((k,i)=>[k||"(empty)",PALETTE[i%PALETTE.length]]), W);
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">${esc(ds.columns[c.y])} vs ${esc(ds.columns[c.x])} (n=${pts.length.toLocaleString()})</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  if (c.type==="box"){
+    if (c.x<0 || colType(c.x)!=="num") return noData("Pick a numeric column");
+    const groups = new Map();
+    for (const ri of idx){
+      const k = c.series>=0 ? (String(ds.rows[ri][c.series]).trim()||"(empty)") : "all";
+      const v = toNum(ds.rows[ri][c.x]); if (v===null) continue;
+      if (!groups.has(k)) groups.set(k,[]);
+      groups.get(k).push(v);
+    }
+    let entries = [...groups.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,12);
+    if (!entries.length) return noData("Nothing to plot");
+    const stats = entries.map(([k,vals])=>{
+      const s=vals.sort((a,b)=>a-b);
+      const q1=quantile(s,.25), med=quantile(s,.5), q3=quantile(s,.75), iqr=q3-q1;
+      const lo=Math.max(s[0], q1-1.5*iqr), hi=Math.min(s[s.length-1], q3+1.5*iqr);
+      const outs=s.filter(v=>v<lo||v>hi).slice(0,150);
+      return {k,q1,med,q3,lo,hi,outs,n:s.length,min:s[0],max:s[s.length-1]};
+    });
+    const gmin=Math.min(...stats.map(s=>Math.min(s.min,s.lo))), gmax=Math.max(...stats.map(s=>Math.max(s.max,s.hi)));
+    const sy=v=>M.t+ih-(v-gmin)/((gmax-gmin)||1)*ih;
+    const yt=niceTicks(gmin,gmax).map(t=>[t,sy(t)]);
+    let m = axes(W,H,M,[],yt,fmt,fmt, c.series>=0?ds.columns[c.series]:"", ds.columns[c.x]);
+    const bw=iw/stats.length;
+    stats.forEach((s,i)=>{
+      const cx=M.l+i*bw+bw/2, half=Math.min(38,bw*.3);
+      m += `<line x1="${cx}" y1="${sy(s.hi)}" x2="${cx}" y2="${sy(s.q3)}" stroke="#4A5160"/><line x1="${cx}" y1="${sy(s.lo)}" x2="${cx}" y2="${sy(s.q1)}" stroke="#4A5160"/>`;
+      m += `<line x1="${cx-half*.6}" y1="${sy(s.hi)}" x2="${cx+half*.6}" y2="${sy(s.hi)}" stroke="#4A5160"/><line x1="${cx-half*.6}" y1="${sy(s.lo)}" x2="${cx+half*.6}" y2="${sy(s.lo)}" stroke="#4A5160"/>`;
+      m += `<rect x="${cx-half}" y="${sy(s.q3)}" width="${half*2}" height="${Math.max(1,sy(s.q1)-sy(s.q3))}" rx="3" fill="${PALETTE[0]}" opacity=".35" stroke="${PALETTE[0]}"><title>${esc(s.k)} — n=${s.n} · Q1 ${fmt(s.q1)} · median ${fmt(s.med)} · Q3 ${fmt(s.q3)}</title></rect>`;
+      m += `<line x1="${cx-half}" y1="${sy(s.med)}" x2="${cx+half}" y2="${sy(s.med)}" stroke="${PALETTE[0]}" stroke-width="2.4"/>`;
+      for (const o of s.outs) m += `<circle cx="${cx}" cy="${sy(o)}" r="2.4" fill="#E5484D" opacity=".6"><title>${fmt(o)}</title></circle>`;
+      const lab = s.k.length>Math.max(4,bw/6.5)?s.k.slice(0,Math.max(3,bw/6.5-1))+"…":s.k;
+      m += `<text x="${cx}" y="${H-M.b+16}" font-size="10" text-anchor="middle" fill="#6B7280">${esc(lab)}<title>${esc(s.k)}</title></text>`;
+    });
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">Distribution of ${esc(ds.columns[c.x])}${c.series>=0?` by ${esc(ds.columns[c.series])}`:""}</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  if (c.type==="pie"){
+    if (c.x<0) return noData("Pick a category column");
+    const freq = new Map();
+    for (const ri of idx){ const k=String(ds.rows[ri][c.x]).trim()||"(empty)"; freq.set(k,(freq.get(k)||0)+1); }
+    let entries=[...freq.entries()].sort((a,b)=>b[1]-a[1]);
+    const topN=Math.min(c.topN,14);
+    if (entries.length>topN){
+      const rest=entries.slice(topN).reduce((a,e)=>a+e[1],0);
+      entries=entries.slice(0,topN); entries.push(["Other",rest]);
+    }
+    const total=entries.reduce((a,e)=>a+e[1],0);
+    const cx=W/2-90, cy=H/2+8, R=Math.min(iw,ih)/2-8, r0=c.donut?R*.55:0;
+    let a0=-Math.PI/2, m="";
+    entries.forEach(([k,cnt],i)=>{
+      const a1=a0+cnt/total*2*Math.PI;
+      const large=(a1-a0)>Math.PI?1:0;
+      const x0=cx+R*Math.cos(a0), y0=cy+R*Math.sin(a0), x1=cx+R*Math.cos(a1), y1=cy+R*Math.sin(a1);
+      const xi0=cx+r0*Math.cos(a1), yi0=cy+r0*Math.sin(a1), xi1=cx+r0*Math.cos(a0), yi1=cy+r0*Math.sin(a0);
+      const d = r0>0
+        ? `M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${xi0},${yi0} A${r0},${r0} 0 ${large} 0 ${xi1},${yi1} Z`
+        : `M${cx},${cy} L${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} Z`;
+      m += `<path d="${d}" fill="${PALETTE[i%PALETTE.length]}" stroke="#fff" stroke-width="1.6"><title>${esc(k)}: ${cnt} (${(cnt/total*100).toFixed(1)}%)</title></path>`;
+      a0=a1;
+    });
+    entries.forEach(([k,cnt],i)=>{
+      const y=M.t+18+i*20;
+      m += `<rect x="${W-250}" y="${y-9}" width="10" height="10" rx="2" fill="${PALETTE[i%PALETTE.length]}"/>
+        <text x="${W-235}" y="${y}" font-size="11" fill="#171A21">${esc(k.length>22?k.slice(0,21)+"…":k)}</text>
+        <text x="${W-16}" y="${y}" font-size="11" text-anchor="end" fill="#6B7280">${cnt} · ${(cnt/total*100).toFixed(1)}%</text>`;
+    });
+    m += `<text x="${M.l}" y="16" font-size="12" font-weight="700" fill="#171A21">${esc(ds.columns[c.x])} (n=${total.toLocaleString()})</text>`;
+    return chartFrame(W,H,M,m);
+  }
+  return noData("Pick a chart type");
+}
+
+/* ================= bridge to FlowCraft Pro ================= */
+function sendToPro(payload){
+  try {
+    localStorage.setItem("flowcraft-handoff", JSON.stringify({ ...payload, ts:Date.now() }));
+    // Named target reuses an already-open Pro tab instead of stacking new ones.
+    const win = window.open("flowcraft-pro.html", "flowcraftPro");
+    try { win && win.focus(); } catch {}
+    toast("Opening FlowCraft Pro…");
+  } catch { toast("Couldn't hand off — storage is full or blocked"); }
+}
+async function sendSVGToPro(svgEl){
+  if (!svgEl){ toast("Nothing to send"); return; }
+  const xml = new XMLSerializer().serializeToString(svgEl);
+  const vb = svgEl.viewBox.baseVal;
+  const w = Math.round(vb?.width||860), h = Math.round(vb?.height||480);
+  sendToPro({ kind:"image", href:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml), w:Math.min(w,560), h:Math.round(Math.min(w,560)*h/w) });
+}
+
+/* ================= files, sample, init ================= */
+function loadDataset(name, parsed){
+  ds = { name, columns:parsed.columns, rows:parsed.rows };
+  colTypes=[]; retype();
+  /* The SOURCE shape, captured here because this is the only moment it is
+     still true. An exported preset used to record `ds.columns` as its
+     `sourceColumns`, and after a group-by those are the columns the recipe
+     PRODUCED — the file said it was built from `bucket, n, sum_amount`, which
+     it never saw. Reported from the walkthrough.
+     The profile is taken here for the same reason and closes a second gap:
+     `datasetProfile` was built and swept in D8 and had no caller at all, so
+     every preset carried `"profile": null` while the format claimed to support
+     one (rule 50). Guarded because ML is absent when the module fails to load
+     from file://. */
+  srcColumns = ds.columns.slice();
+  /* The offer, MADE rather than hunted for — the whole point of Wave 3 item 4,
+     and the answer to five sessions of features nobody could find. A toast
+     rather than a modal: it is a suggestion, and interrupting a file load with
+     a dialog to say "you might like to do something" is worse than saying
+     nothing. */
+  try {
+    const hits = window.ML ? ML.matchPipelines(readPipelineStore(), ds.columns) : [];
+    if (hits.length){
+      const h = hits[0], n = h.pipeline.name;
+      toast(h.level === "partial"
+        ? `You have steps for a file like this (“${n}”), but ${h.missing.join(", ")} is missing — Recipe → Apply saved steps.`
+        : `You have saved steps for a file shaped like this: “${n}”. Recipe → Apply saved steps.`);
+    }
+  } catch (e) { /* a broken store must not stop a file loading */ }
+  srcProfile = null;
+  try { if (window.ML) srcProfile = window.ML.datasetProfile(ds, ds.columns.map((_,i)=>colType(i)), { name }); }
+  catch (e) { srcProfile = null; }
+  filters=[]; searchQ=""; sortCol=-1; sortDir=1; page=0; viewMode="head";
+  recipe=[]; undoStack=[]; redoStack=[]; plotCfg=null;
+  invalidate(); updHist();
+  $("#drop").style.display="none";
+  $("#tabs").style.display="";
+  $("#resetBtn").style.display="";
+  setTab("overview"); dsInfo();
+  toast(`Loaded ${parsed.rows.length.toLocaleString()} rows × ${parsed.columns.length} columns`);
+  if (window.fcOnChange) window.fcOnChange();     // session autosave
+}
+function handleFile(f){
+  const r = new FileReader();
+  r.onload = () => {
+    const text = r.result;
+    try {
+      let parsed;
+      if (/\.json$/i.test(f.name) || text.trim().startsWith("[") || text.trim().startsWith("{")){
+        try { parsed = parseJSON(text); } catch { parsed = parseCSV(text); }
+      } else parsed = parseCSV(text, /\.tsv$/i.test(f.name) ? "\t" : undefined);
+      if (!parsed || !parsed.rows.length) throw 0;
+      loadDataset(f.name, parsed);
+      /* Rule 57 — a quietly incomplete result must say so. Cells beyond the
+         header are still discarded (the table has to have one shape), but the
+         user now learns their file has rows that do not match its header,
+         which is usually a quoting fault they can go and fix. */
+      if (parsed.dropped > 0)
+        toast(`Loaded, but ${parsed.dropped} cell${parsed.dropped===1?"":"s"} past the header were discarded — check the file's quoting`);
+    } catch { toast("Couldn't parse that file — expected CSV with a header row, or a JSON array of objects"); }
+  };
+  r.readAsText(f);
+}
+const drop = $("#drop");
+drop.onclick = ()=>$("#fileInput").click();
+$("#openBtn").onclick = ()=>$("#fileInput").click();
+$("#fileInput").addEventListener("change", e=>{ if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value=""; });
+["dragover","dragenter"].forEach(ev=>document.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","dragend"].forEach(ev=>document.addEventListener(ev, ()=>drop.classList.remove("over")));
+document.addEventListener("drop", e=>{
+  e.preventDefault(); drop.classList.remove("over");
+  const f=e.dataTransfer.files?.[0];
+  if (f) handleFile(f);
+});
+$("#resetBtn").onclick = ()=>{
+  ds=null; $("#view").innerHTML=""; $("#tabs").style.display="none";
+  $("#drop").style.display=""; $("#resetBtn").style.display="none"; $("#dsInfo").textContent="";
+  undoStack=[]; redoStack=[]; updHist();
+};
+$("#sampleBtn").onclick = ()=>{
+  const rows=[];
+  const groups=["control","treatment"], sites=["Tunis","Paris","Berlin","Boston"];
+  let seed=42; const rnd=()=> (seed=(seed*1103515245+12345)%2**31)/2**31;
+  for (let i=1;i<=400;i++){
+    const g=groups[rnd()<.5?0:1];
+    const age=Math.round(22+rnd()*40);
+    const base=60+(age-40)*.3+rnd()*12;
+    const score=+(base+(g==="treatment"?8+rnd()*6:rnd()*3)).toFixed(1);
+    const rt=+(420-score*1.8+rnd()*60).toFixed(0);
+    rows.push([String(i),g,sites[Math.floor(rnd()*4)],String(age),String(score),String(rt),rnd()<.06?"":(rnd()<.5?"yes":"no")]);
+  }
+  loadDataset("sample-study.csv", { columns:["id","group","site","age","score","reaction_ms","completed"], rows });
+};
+function csvEscape(v){ v=String(v??""); return /[",\n;]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+$("#csvBtn").onclick = ()=>{
+  if (!ds) return;
+  const lines=[ds.columns.map(csvEscape).join(","), ...ds.rows.map(r=>r.map(csvEscape).join(","))];
+  const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(ds.name.replace(/\.\w+$/,"")||"data")+"-clean.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#jsonBtn").onclick = ()=>{
+  if (!ds) return;
+  const types=ds.columns.map((_,i)=>colType(i));
+  const out=ds.rows.map(r=>Object.fromEntries(ds.columns.map((c,i)=>[c, types[i]==="num" ? (toNum(r[i])??null) : (isMissing(r[i])?null:r[i])])));
+  const blob=new Blob([JSON.stringify(out,null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=(ds.name.replace(/\.\w+$/,"")||"data")+"-clean.json"; a.click(); URL.revokeObjectURL(a.href);
+};
+$("#undoBtn").onclick=undo; $("#redoBtn").onclick=redo;
+window.addEventListener("keydown", e=>{
+  const tag=e.target.tagName;
+  if (tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA") return;
+  const meta=e.ctrlKey||e.metaKey;
+  if (meta && e.key.toLowerCase()==="z" && !e.shiftKey){ undo(); e.preventDefault(); }
+  else if (meta && (e.key.toLowerCase()==="y"||(e.shiftKey&&e.key.toLowerCase()==="z"))){ redo(); e.preventDefault(); }
+});
+/* apps switcher */
+(function(){
+  const b=$("#appsBtnX"), m=$("#appsMenuX");
+  b.addEventListener("click", e=>{
+    e.stopPropagation();
+    if (m.classList.contains("open")){ m.classList.remove("open"); return; }
+    const r=b.getBoundingClientRect();
+    m.style.top=(r.bottom+6)+"px"; m.style.left=Math.min(r.left, innerWidth-210)+"px";
+    m.classList.add("open");
+  });
+  document.addEventListener("pointerdown", e=>{ if(!m.contains(e.target)&&e.target!==b) m.classList.remove("open"); });
+})();
+updHist();
+
+</script>
+<script>
+
+
+/* ============================================================
+ * ML / diagnostics / LaTeX UI
+ * Pure logic lives in flowcraft-dataml.js; this is the wiring.
+ * ============================================================ */
+let ML = null;                 // filled by the module block at the end
+window.__setML = m => { ML = m; };
+
+const mlNum = i => colStats(i).type === "num";
+function mlColOptions(sel, onlyNum){
+  return ds.columns.map((c,i)=> (onlyNum && !mlNum(i)) ? "" :
+    `<option value="${i}" ${i===sel?"selected":""}>${esc(c)}</option>`).join("");
+}
+function mlApply(label, mutate, spec){
+  applyOp(label, ()=>{ const r = mutate(); if (r === false) return false;
+    if (r && r.columns) ds.columns = r.columns;
+    if (r && r.rows) ds.rows = r.rows;
+    return (r && r.note) || undefined; }, spec);
+}
+
+/* ---------- Feature engineering panel (Clean tab) ---------- */
+function mlFeaturePanel(){
+  const firstCat = ds.columns.findIndex((_,i)=>!mlNum(i));
+  const firstNum = ds.columns.findIndex((_,i)=>mlNum(i));
+  const hasNum = firstNum >= 0, hasCat = firstCat >= 0;
+  return `
+  <div class="card"><h3>Machine learning prep</h3>
+
+    <div class="opform"><h5>◫ One-hot encode <span style="font-weight:400;color:var(--ink-3)">— turn categories into 0/1 columns</span></h5>
+      <div class="oprow"><label>Column</label>
+        <select class="ssel" id="mlOheCol">${mlColOptions(firstCat,false)}</select></div>
+      <div class="oprow"><label>Cap at</label>
+        <input class="sinput" id="mlOheTop" type="number" value="20" min="2" max="200" style="width:78px">
+        <span class="sl">levels</span>
+        <label style="margin-left:10px"><input type="checkbox" id="mlOheDrop"> drop first</label>
+        <label style="margin-left:8px"><input type="checkbox" id="mlOheKeep"> keep original</label>
+        <button class="stbtn" id="mlOheGo" ${hasCat?"":"disabled"}>Encode</button></div></div>
+
+    <div class="opform"><h5>⇕ Scale a numeric column</h5>
+      <div class="oprow"><label>Column</label>
+        <select class="ssel" id="mlScaleCol">${mlColOptions(firstNum,true)}</select>
+        <select class="ssel" id="mlScaleHow" style="width:190px">
+          <option value="minmax">Min-max → [0, 1]</option>
+          <option value="zscore">Z-score (mean 0, sd 1)</option></select>
+        <button class="stbtn" id="mlScaleGo" ${hasNum?"":"disabled"}>Scale</button></div></div>
+
+    <div class="opform"><h5>▤ Bin a numeric column</h5>
+      <div class="oprow"><label>Column</label>
+        <select class="ssel" id="mlBinCol">${mlColOptions(firstNum,true)}</select>
+        <input class="sinput" id="mlBinN" type="number" value="5" min="2" max="50" style="width:64px">
+        <select class="ssel" id="mlBinHow" style="width:150px">
+          <option value="width">equal width</option>
+          <option value="quantile">equal count</option></select>
+        <button class="stbtn" id="mlBinGo" ${hasNum?"":"disabled"}>Bin</button></div></div>
+
+    <div class="opform"><h5>⁂ Regular expression</h5>
+      <div class="oprow"><label>Column</label>
+        <select class="ssel" id="mlReCol">${mlColOptions(0,false)}</select>
+        <select class="ssel" id="mlReMode" style="width:150px">
+          <option value="extract">extract groups</option>
+          <option value="match">flag matches</option>
+          <option value="replace">find &amp; replace</option></select></div>
+      <div class="oprow"><label>Pattern</label>
+        <input class="sinput" id="mlRePat" placeholder="(\\d{4})-(\\d{2})" style="flex:1;font-family:ui-monospace,monospace">
+        <input class="sinput" id="mlReRepl" placeholder="replacement" style="width:130px;display:none">
+        <button class="stbtn" id="mlReGo">Apply</button></div>
+      <div class="oprow" id="mlRePrev" style="color:var(--ink-3);font-size:12px"></div></div>
+
+    <div class="opform"><h5>⊙ Merge similar text <span style="font-weight:400;color:var(--ink-3)">— fix typos in bulk</span></h5>
+      <div class="oprow"><label>Column</label>
+        <select class="ssel" id="mlFuzCol">${mlColOptions(firstCat,false)}</select>
+        <label>Strictness</label>
+        <input class="sinput" id="mlFuzT" type="range" min="70" max="98" value="85" style="width:110px">
+        <span class="sl" id="mlFuzTv">85%</span>
+        <button class="stbtn" id="mlFuzGo" ${hasCat?"":"disabled"}>Find groups</button></div>
+      <div id="mlFuzOut"></div></div>
+  </div>`;
+}
+
+function mlBindFeatures(){
+  const g = id => document.getElementById(id);
+  if (g("mlOheGo")) g("mlOheGo").onclick = ()=>{
+    const i = +g("mlOheCol").value, top = +g("mlOheTop").value || 20;
+    const dropFirst = g("mlOheDrop").checked, keepOriginal = g("mlOheKeep").checked;
+    const name = ds.columns[i];
+    mlApply(`One-hot encoded “${name}”`, ()=>{
+      const r = ML.oneHotEncode(ds, i, { topN:top, dropFirst, keepOriginal });
+      if (!r.added.length){ toast("Nothing to encode in that column"); return false; }
+      return { ...r, note: ` → ${r.added.length} columns${r.truncated?` (top ${top} only)`:""}` };
+    }, { op:"onehot", col:name, dropFirst, topN:top });
+  };
+
+  if (g("mlScaleGo")) g("mlScaleGo").onclick = ()=>{
+    const i = +g("mlScaleCol").value, how = g("mlScaleHow").value;
+    const name = ds.columns[i];
+    mlApply(`Scaled “${name}” (${how==="zscore"?"z-score":"min-max"})`,
+      ()=>{ const r = ML.scaleColumn(ds, i, how); if(!r.stats){ toast("No numeric values"); return false; } return r; },
+      { op:"scale", col:name, method:how });
+  };
+
+  if (g("mlBinGo")) g("mlBinGo").onclick = ()=>{
+    const i = +g("mlBinCol").value, bins = +g("mlBinN").value || 5, method = g("mlBinHow").value;
+    const name = ds.columns[i];
+    mlApply(`Binned “${name}” into ${bins} ${method==="quantile"?"equal-count":"equal-width"} groups`,
+      ()=>{ const r = ML.binColumn(ds, i, { bins, method });
+            if(!r){ toast("That column can't be binned — too few distinct values"); return false; } return r; },
+      { op:"bin", col:name, bins, method });
+  };
+
+  const reMode = g("mlReMode");
+  if (reMode) reMode.onchange = ()=>{
+    g("mlReRepl").style.display = reMode.value === "replace" ? "" : "none";
+  };
+  if (g("mlReGo")) g("mlReGo").onclick = ()=>{
+    const i = +g("mlReCol").value, pat = g("mlRePat").value, mode = g("mlReMode").value;
+    if (!pat){ toast("Enter a pattern first"); return; }
+    const name = ds.columns[i], repl = g("mlReRepl").value;
+    const probe = ML.regexColumn(ds, i, pat, { mode, replacement: repl });
+    if (probe.error){ g("mlRePrev").textContent = probe.error; g("mlRePrev").style.color="var(--bad,#E5484D)"; return; }
+    g("mlRePrev").textContent = "";
+    mlApply(`Regex ${mode} on “${name}” — /${pat}/`, ()=>probe,
+      { op:"regex", col:name, pattern:pat, mode, replacement:repl,
+        into: probe.added && probe.added[0] });
+  };
+
+  const fz = g("mlFuzT");
+  if (fz) fz.oninput = ()=>{ g("mlFuzTv").textContent = fz.value + "%"; };
+  if (g("mlFuzGo")) g("mlFuzGo").onclick = ()=>{
+    const i = +g("mlFuzCol").value, th = (+g("mlFuzT").value)/100;
+    const vals = ds.rows.map(r=>r[i]);
+    const clusters = ML.clusterValues(vals, { threshold: th });
+    const out = g("mlFuzOut");
+    if (!clusters.length){ out.innerHTML = `<div class="side-note">No similar groups found at ${Math.round(th*100)}% — try lowering the strictness.</div>`; return; }
+    out.innerHTML = `
+      <div class="side-note">${clusters.length} group${clusters.length===1?"":"s"} found. Merging rewrites every spelling to the one you pick.</div>
+      ${clusters.slice(0,40).map((c,ci)=>`
+        <div class="oprow" style="align-items:flex-start;border-top:1px solid var(--line);padding-top:8px">
+          <select class="ssel mlFuzPick" data-c="${ci}" style="width:190px">
+            ${c.members.map(m=>`<option value="${esc(m)}" ${m===c.canonical?"selected":""}>${esc(m)} (${c.counts[m]})</option>`).join("")}
+          </select>
+          <span class="sl" style="flex:1">← ${c.members.filter(m=>m!==c.canonical).map(esc).join(", ")}</span>
+          <button class="stbtn mlFuzMerge" data-c="${ci}">Merge ${c.rows}</button>
+        </div>`).join("")}
+      <div class="oprow"><button class="stbtn" id="mlFuzAll">Merge all ${clusters.length} groups</button></div>`;
+
+    const doMerge = (list)=>{
+      const mapping = {};
+      for (const ci of list){
+        const c = clusters[ci];
+        const pick = out.querySelector(`.mlFuzPick[data-c="${ci}"]`);
+        const canon = pick ? pick.value : c.canonical;
+        for (const m of c.members) if (m !== canon) mapping[m] = canon;
+      }
+      const n = Object.keys(mapping).length;
+      if (!n){ toast("Nothing to merge"); return; }
+      const name = ds.columns[i];
+      mlApply(`Merged ${n} spelling${n===1?"":"s"} in “${name}”`,
+        ()=>ML.mergeValues(ds, i, mapping), { op:"merge", col:name, mapping });
+    };
+    out.querySelectorAll(".mlFuzMerge").forEach(b=> b.onclick = ()=>doMerge([+b.dataset.c]));
+    const all = g("mlFuzAll");
+    if (all) all.onclick = ()=>doMerge(clusters.map((_,ci)=>ci));
+  };
+}
+
+/* ---------- Diagnostics (Overview tab) ---------- */
+/* Diagnostics scan the whole dataset — around 600ms at 50k rows — and the
+   Overview re-renders after every cleaning step. Cache against a cheap
+   signature so only actual changes pay that cost. */
+let _diagCache = null;
+function mlDiagCached(){
+  const sig = ds.rows.length + "x" + ds.columns.length + "|" + ds.columns.join("\u0001") + "|" + recipe.length;
+  if (_diagCache && _diagCache.sig === sig) return _diagCache;
+  _diagCache = { sig, q: ML.qualityScore(ds), flags: ML.redFlags(ds), narr: ML.edaNarrative(ds) };
+  return _diagCache;
+}
+function mlDiagnostics(){
+  const cache = mlDiagCached();
+  const q = cache.q;
+  const flags = cache.flags;
+  const colour = q.score >= 85 ? "var(--good,#12A150)" : q.score >= 65 ? "var(--warn,#E8A33D)" : "var(--bad,#E5484D)";
+  const ring = `conic-gradient(${colour} ${q.score*3.6}deg, var(--line) 0)`;
+  return `
+  <div class="card"><h3>Data quality</h3>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <div style="width:96px;height:96px;border-radius:50%;background:${ring};display:grid;place-items:center;flex-shrink:0">
+        <div style="width:74px;height:74px;border-radius:50%;background:var(--card,#fff);display:grid;place-items:center">
+          <div style="text-align:center;line-height:1.1">
+            <div style="font-size:22px;font-weight:800;color:${colour}">${q.score}</div>
+            <div style="font-size:9.5px;color:var(--ink-3);letter-spacing:.06em">/ 100</div></div></div></div>
+      <div style="flex:1;min-width:200px">
+        ${[["Completeness",q.parts.completeness],["Uniqueness",q.parts.uniqueness],["Consistency",q.parts.consistency]]
+          .map(([k,v])=>`
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px">
+            <span style="font-size:12px;color:var(--ink-2);width:96px">${k}</span>
+            <span style="flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden">
+              <span style="display:block;height:100%;width:${v}%;background:${colour}"></span></span>
+            <b style="font-size:12px;width:34px;text-align:right">${v}%</b>
+          </div>`).join("")}
+      </div>
+    </div>
+    ${q.dupes?`<div class="side-note" style="margin-top:10px">${q.dupes.toLocaleString()} duplicate rows · ${q.missing.toLocaleString()} empty cells of ${q.cells.toLocaleString()}</div>`:""}
+  </div>
+
+  <div class="card"><h3>Diagnostics ${flags.length?`<span style="font-weight:400;color:var(--ink-3)">— ${flags.length} finding${flags.length===1?"":"s"}</span>`:""}</h3>
+    ${!flags.length ? `<div class="side-note">Nothing alarming — no leakage-level correlations, heavy missingness, constant columns or pseudo-IDs.</div>` :
+      flags.map((f,i)=>`
+      <div class="oprow" style="align-items:flex-start;gap:10px;border-top:${i?"1px solid var(--line)":"none"};padding-top:${i?"9px":"0"}">
+        <span style="font-size:14px;line-height:1.2">${f.level==="warn"?"⚠️":"ℹ️"}</span>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600">${esc(f.title)}</div>
+          <div style="font-size:12px;color:var(--ink-3);line-height:1.45">${esc(f.detail)}</div>
+        </div>
+        ${f.fix?`<button class="stbtn mlFix" data-col="${esc(f.fix.col)}" data-op="${f.fix.op}">${esc(f.fix.label)}</button>`:""}
+      </div>`).join("")}
+  </div>
+
+  <div class="card"><h3>Executive summary</h3>
+    <div id="mlNarr" style="font-size:13px;line-height:1.6;color:var(--ink-2)">
+      ${cache.narr.map(l=>`<div style="margin-bottom:5px">• ${esc(l)}</div>`).join("")}
+    </div>
+    <div class="oprow" style="margin-top:10px">
+      <button class="stbtn" id="mlNarrCopy">Copy summary</button>
+      <button class="stbtn" id="mlReportDl">Download quality report (.md)</button>
+    </div>
+  </div>`;
+}
+
+function mlBindDiagnostics(){
+  document.querySelectorAll(".mlFix").forEach(b=> b.onclick = ()=>{
+    const col = b.dataset.col, i = ds.columns.indexOf(col);
+    if (i < 0) return;
+    if (b.dataset.op === "drop")
+      applyOp(`Dropped column “${col}”`, ()=>dropCols([i]), { op:"drop", col });
+  });
+  const c = document.getElementById("mlNarrCopy");
+  if (c) c.onclick = async ()=>{
+    await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(ML.edaNarrative(ds).map(l=>"• "+l).join("\n"));
+    c.textContent = "Copied ✓"; setTimeout(()=>c.textContent="Copy summary", 1400);
+  };
+  const r = document.getElementById("mlReportDl");
+  if (r) r.onclick = ()=>{
+    const md = ML.qualityReport(ds, recipe);
+    dlBlob(new Blob([md],{type:"text/markdown"}), dsBaseName()+"-quality-report.md");
+  };
+}
+
+/* ---------- Outlier actions (Inspector) ---------- */
+function mlOutlierPanel(i){
+  const b = ML.outlierBounds(ds, i);
+  if (!b) return "";
+  let n = 0;
+  for (const r of ds.rows){
+    const v = Number(String(r[i]).replace(/[, ]/g,""));
+    if (Number.isFinite(v) && (v < b.lo || v > b.hi)) n++;
+  }
+  if (!n) return `<div class="side-note">No outliers beyond the 1.5 × IQR fences.</div>`;
+  const f = v => Number.isInteger(v) ? v : Math.round(v*100)/100;
+  return `
+    <div class="side-note">${n} value${n===1?"":"s"} fall outside ${f(b.lo)} … ${f(b.hi)} (1.5 × IQR).</div>
+    <div class="oprow">
+      <button class="stbtn mlOut" data-a="clip" data-i="${i}">Clip to fences</button>
+      <button class="stbtn mlOut" data-a="null" data-i="${i}">Set to missing</button>
+      <button class="stbtn dangr mlOut" data-a="filter" data-i="${i}">Drop those rows</button>
+    </div>`;
+}
+function mlBindOutliers(){
+  document.querySelectorAll(".mlOut").forEach(btn=> btn.onclick = ()=>{
+    const i = +btn.dataset.i, a = btn.dataset.a, name = ds.columns[i];
+    const verb = a==="clip" ? "Clipped" : a==="null" ? "Nulled" : "Dropped rows with";
+    mlApply(`${verb} outliers in “${name}”`, ()=>{
+      const r = ML.handleOutliers(ds, i, a);
+      if (!r || !r.affected){ toast("No outliers to act on"); return false; }
+      return { rows:r.rows, note:` (${r.affected})` };
+    }, { op: a==="clip"?"clip":a==="null"?"nullout":"outfilter", col:name,
+         lo: ML.outlierBounds(ds,i)?.lo, hi: ML.outlierBounds(ds,i)?.hi });
+  });
+}
+
+/* ---------- Export / LaTeX / code ---------- */
+function mlOpenExport(){
+  const modal = document.getElementById("fcModal");
+  document.getElementById("fcModalTitle").textContent = "Export & share";
+  const v = viewIdx();
+  const filtered = v.length !== ds.rows.length;
+  const rowsNow = () => v.map(ix=>ds.rows[ix]);
+  document.getElementById("fcModalBody").innerHTML = `
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      ${[["data","Data"],["latex","LaTeX"],["code","Code"],["clip","Copy as…"]]
+        .map((t,i)=>`<button class="stbtn mlXT ${i?"":"on"}" data-t="${t[0]}"
+          style="${i?"":"background:var(--accent,#3D6BFF);color:#fff"}">${t[1]}</button>`).join("")}
+    </div>
+    <div id="mlXBody"></div>
+    <div id="mlXMsg" style="display:none;font-size:12.5px;padding:9px 11px;border-radius:8px;margin-top:10px"></div>`;
+  modal.style.display = "grid";
+
+  const msg = (k,t)=>{ const m=document.getElementById("mlXMsg"); m.style.display="block";
+    m.style.background = k==="err"?"#FEECEC":"#E7F6EE"; m.style.color = k==="err"?"#B42318":"#1B7A48"; m.textContent=t; };
+  const row = (id,name,note)=>`
+    <button class="stbtn mlXA" data-a="${id}" style="display:block;width:100%;text-align:left;padding:10px 11px;margin-bottom:6px">
+      <div style="font-size:13.5px;font-weight:600">${name}</div>
+      <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px">${note}</div></button>`;
+
+  const panels = {
+    data: ()=>`
+      ${filtered?`<div class="side-note" style="margin-bottom:9px">Filters are active — exports use the ${v.length.toLocaleString()} matching rows.</div>`:""}
+      ${row("csv","CSV","Comma-separated, opens in Excel or Sheets")}
+      ${row("tsv","TSV","Tab-separated")}
+      ${row("json","JSON","Array of objects")}
+      ${row("ndjson","NDJSON","One object per line")}
+      ${row("stats","Summary statistics (CSV)","Per-column mean, quartiles, missing, outliers")}
+      ${row("report","Quality report (Markdown)","Score, issues, narrative and column table")}`,
+    latex: ()=>`
+      <div class="oprow"><label>Caption</label><input class="sinput" id="mlLxCap" placeholder="Results summary" style="flex:1"></div>
+      <div class="oprow"><label>Label</label><input class="sinput" id="mlLxLab" placeholder="results" style="width:130px">
+        <label>Decimals</label><input class="sinput" id="mlLxPrec" type="number" value="2" min="0" max="8" style="width:64px">
+        <select class="ssel" id="mlLxBold" style="width:130px">
+          <option value="none">no bolding</option><option value="max">bold max</option><option value="min">bold min</option>
+        </select></div>
+      <div class="oprow"><label>Rows</label><input class="sinput" id="mlLxRows" type="number" value="${Math.min(50,v.length)}" min="1" max="500" style="width:80px">
+        <button class="stbtn" id="mlLxGo" style="background:var(--accent,#3D6BFF);color:#fff">Generate table</button></div>
+      <textarea id="mlLxOut" readonly spellcheck="false" style="width:100%;height:180px;margin-top:9px;padding:10px;
+        border:1px solid var(--line);border-radius:9px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+        background:var(--field,#F7F9FC);color:inherit;display:none"></textarea>
+      <div class="oprow" id="mlLxActs" style="display:none">
+        <button class="stbtn" id="mlLxCopy">Copy LaTeX</button>
+        <button class="stbtn" id="mlLxTikz">Copy chart as TikZ/PGFPlots</button></div>
+      <div style="border-top:1px solid var(--line);margin:14px 0 10px"></div>
+      <h5 style="font-size:12px;margin:0 0 6px">Import LaTeX</h5>
+      <textarea id="mlLxIn" spellcheck="false" placeholder="\\begin{tabular}{lr} ... \\end{tabular}"
+        style="width:100%;height:110px;padding:10px;border:1px solid var(--line);border-radius:9px;
+        font-family:ui-monospace,Menlo,monospace;font-size:11.5px"></textarea>
+      <div class="oprow"><button class="stbtn" id="mlLxParse">Load as dataset</button></div>`,
+    code: ()=>`
+      <div class="side-note" style="margin-bottom:9px">
+        Generated from the ${recipe.length} step${recipe.length===1?"":"s"} in your cleaning recipe.
+        Steps without a structured equivalent appear as comments rather than being silently dropped.
+      </div>
+      ${row("py","Python — pandas","Reproduce this cleaning in a notebook")}
+      ${row("pl","Python — polars","Same pipeline, polars API")}
+      ${row("sql","SQL","ANSI SELECT with the same filters and transforms")}
+      ${row("pipe","Save pipeline preset (.flowcraft.json)","Re-run these steps on another file")}
+      ${row("pipeload","Load pipeline preset…","Apply a saved recipe to this dataset")}`,
+    clip: ()=>`
+      ${filtered?`<div class="side-note" style="margin-bottom:9px">Copying the ${v.length.toLocaleString()} filtered rows.</div>`:""}
+      ${row("cmd","Copy as Markdown table","Paste into a README, issue or doc")}
+      ${row("csql","Copy as SQL INSERT statements","Seed a table with this data")}
+      ${row("cjson","Copy as JSON","Array of objects")}`
+  };
+
+  const show = t => {
+    document.getElementById("mlXBody").innerHTML = panels[t]();
+    document.querySelectorAll(".mlXT").forEach(b=>{
+      const on = b.dataset.t===t;
+      b.style.background = on ? "var(--accent,#3D6BFF)" : "";
+      b.style.color = on ? "#fff" : "";
+    });
+    bindPanel(t);
+  };
+
+  function bindPanel(t){
+    document.querySelectorAll(".mlXA").forEach(b=> b.onclick = ()=>doAction(b.dataset.a));
+    if (t === "latex"){
+      const go = document.getElementById("mlLxGo");
+      go.onclick = ()=>{
+        const out = document.getElementById("mlLxOut");
+        out.value = ML.toLatexTable(ds, {
+          rows: rowsNow().slice(0, +document.getElementById("mlLxRows").value || 50),
+          caption: document.getElementById("mlLxCap").value,
+          label: document.getElementById("mlLxLab").value,
+          precision: +document.getElementById("mlLxPrec").value,
+          boldExtreme: document.getElementById("mlLxBold").value });
+        out.style.display = "block";
+        document.getElementById("mlLxActs").style.display = "flex";
+        document.getElementById("mlLxCopy").onclick = async ()=>{
+          await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(out.value); msg("ok","LaTeX table copied."); };
+        document.getElementById("mlLxTikz").onclick = async ()=>{
+          const spec = window.fcChartSpec && window.fcChartSpec();
+          if (!spec){ msg("err","Open the Plots tab and draw a chart first."); return; }
+          await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(ML.toPgfPlots(spec));
+          msg("ok","PGFPlots code copied — paste into your LaTeX document."); };
+      };
+      document.getElementById("mlLxParse").onclick = ()=>{
+        const r = ML.parseLatexTable(document.getElementById("mlLxIn").value);
+        if (r.error){ msg("err", r.error); return; }
+        loadDataset(r.caption || "latex-table", { columns:r.columns, rows:r.rows });
+        modal.style.display = "none";
+        toast(`Loaded ${r.rows.length} rows from LaTeX`);
+      };
+    }
+  }
+
+  async function doAction(a){
+    const cols = ds.columns, rows = rowsNow();
+    const base = dsBaseName();
+    try{
+      if (a==="csv")    dlBlob(new Blob([toCSV(cols,rows)],{type:"text/csv;charset=utf-8"}), base+".csv");
+      if (a==="tsv")    dlBlob(new Blob([toCSV(cols,rows,"\t")],{type:"text/tab-separated-values"}), base+".tsv");
+      if (a==="json")   dlBlob(new Blob([ML.toJSONRows(cols,rows)],{type:"application/json"}), base+".json");
+      if (a==="ndjson") dlBlob(new Blob([rows.map(r=>JSON.stringify(Object.fromEntries(cols.map((c,i)=>[c,r[i]])))).join("\n")],{type:"application/x-ndjson"}), base+".ndjson");
+      if (a==="stats"){
+        const head=["column","type","count","missing","uniques","mean","std","min","q1","median","q3","max","p95","skew","outliers"];
+        const body=cols.map((_,i)=>{ const s=colStats(i); const f=v=>v===undefined||v===null?"":v;
+          return [s.name,s.type,s.count,s.missing,s.uniques,f(s.mean),f(s.std),f(s.min),f(s.q1),f(s.median),f(s.q3),f(s.max),f(s.p95),f(s.skew),f(s.outliers)]; });
+        dlBlob(new Blob([toCSV(head,body)],{type:"text/csv;charset=utf-8"}), base+"-summary.csv");
+      }
+      if (a==="report") dlBlob(new Blob([ML.qualityReport(ds,recipe)],{type:"text/markdown"}), base+"-quality-report.md");
+      if (a==="py")     dlBlob(new Blob([ML.toPython(recipe,{source:ds.name||"data.csv"})],{type:"text/x-python"}), base+"-pipeline.py");
+      if (a==="pl")     dlBlob(new Blob([ML.toPython(recipe,{flavour:"polars",source:ds.name||"data.csv"})],{type:"text/x-python"}), base+"-pipeline-polars.py");
+      if (a==="sql")    dlBlob(new Blob([ML.toSQL(recipe,{table:base.replace(/[^\w]/g,"_")})],{type:"text/plain"}), base+"-pipeline.sql");
+      if (a==="pipe")   return savePipelineFile();
+      if (a==="pipeload") return loadPipelineFile();
+      if (a==="cmd"){ await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(ML.toMarkdownTable(cols,rows)); msg("ok",`Copied ${Math.min(rows.length,500)} rows as a Markdown table.`); return; }
+      if (a==="csql"){ await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(ML.toSqlInserts(base.replace(/[^\w]/g,"_"),cols,rows)); msg("ok","Copied as INSERT statements."); return; }
+      if (a==="cjson"){ await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(ML.toJSONRows(cols,rows)); msg("ok","Copied as JSON."); return; }
+      msg("ok","Downloaded.");
+    }catch(e){ msg("err", e.message || "That didn't work."); }
+  }
+
+  document.querySelectorAll(".mlXT").forEach(b=> b.onclick = ()=>show(b.dataset.t));
+  show("data");
+}
+
+/* What this person has actually used, so the next file can be offered a
+   pipeline instead of the person having to remember one exists. Wave 3 item 4.
+ *
+ * Keyed on `sourceColumns` — the columns the recipe was AUTHORED against,
+ * which D15 had to fix because the export was recording what the recipe
+ * PRODUCED. Matching on the output would offer last month's recipe only to
+ * files that already look like its result, which is exactly backwards.
+ *
+ * Capped and guarded. `localStorage` throws when it is full or blocked, and
+ * this runs on every save and every apply — an unguarded write here would take
+ * the session autosave down with it. */
+const PIPE_STORE_KEY = "flowcraft-data-pipelines";
+const PIPE_STORE_MAX = 25;
+function readPipelineStore(){
+  try { const v = JSON.parse(localStorage.getItem(PIPE_STORE_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch { return []; }
+}
+function rememberPipeline(name, sourceColumns, steps){
+  if (!Array.isArray(sourceColumns) || !sourceColumns.length) return;
+  try {
+    const sig = ML.columnSignature(sourceColumns);
+    const keep = readPipelineStore().filter(x => ML.columnSignature(x.sourceColumns || []) !== sig);
+    keep.unshift({ name, sourceColumns, steps, saved: Date.now() });
+    localStorage.setItem(PIPE_STORE_KEY, JSON.stringify(keep.slice(0, PIPE_STORE_MAX)));
+  } catch (e) { /* full or blocked — the offer is a convenience, not the feature */ }
+}
+
+/* ONE writer for the preset. The export menu and the Recipe card both call
+   this — two builders of the same file is rule 53 with a format in the middle,
+   and the one that drifts is whichever gets edited second. */
+function savePipelineFile(){
+  if (!recipe.length){ toast("No steps to save yet — clean something first."); return; }
+  const base = (ds.name || "dataset").replace(/\.[^.]+$/, "");
+  dlBlob(new Blob([ML.exportPipeline(recipe, { name: ds.name, columns: srcColumns, profile: srcProfile })],
+    { type: "application/json" }), base + ".flowcraft.json");
+  rememberPipeline(ds.name || "Pipeline", srcColumns, recipe.length);
+}
+function loadPipelineFile(){
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,.flowcraft,application/json";
+  inp.onchange = async ()=>{
+    const f = inp.files[0]; if (!f) return;
+    const p = ML.parsePipeline(await f.text());
+    if (p.error){ toast(p.error); return; }
+    const plan = ML.planPipeline(p, ds.columns);
+    const ready = plan.filter(x=>x.status==="ready").length;
+    rememberPipeline(p.name || "Pipeline", p.sourceColumns, p.steps.length);
+    /* The drift report, finally reachable. It was built and swept in D9 and
+       had no entry point at all — rule 50's fourth appearance here, after
+       `aggregateDataset`, `datasetProfile` and `parseSQLSchema`, the last of
+       which a user found because they went looking for a button that was not
+       there (rule 143). The door goes in with the feature.
+
+       This panel is exactly the right place: the person is about to run
+       last month's recipe on this month's file, which is the question the
+       report answers. It runs BEFORE the steps do, because a warning after the
+       table has been replaced is a warning about something you can no longer
+       see.
+
+       Guarded on `p.profile`: version 1 presets carry none, `driftReport`
+       REFUSES a missing profile rather than comparing against nothing, and
+       every older file would otherwise fail to import. The types come from
+       `colType` so both sides are compared through the app's own rule and not
+       the module's looser one (rule 121). */
+    let drift = null, driftNote = "";
+    if (p.profile){
+      try { drift = ML.driftReport(p.profile, ds, ds.columns.map((_,i)=>colType(i))); }
+      catch (e){ driftNote = "The preset's profile could not be compared: " + e.message; }
+    } else {
+      driftNote = "This preset was saved before profiles were recorded, so this file cannot be compared against the one it was built on.";
+    }
+    const LEVEL = { error:["⛔","#B42318"], warn:["⚠️","#B54708"], info:["•","var(--ink-3)"] };
+    const driftHTML = driftNote
+      ? `<p style="font-size:12px;color:var(--ink-3);margin:10px 0 0">${esc(driftNote)}</p>`
+      : !drift || drift.ok
+        ? `<p style="font-size:12px;color:#1B7A48;margin:10px 0 0">Nothing has drifted since this pipeline was built.</p>`
+        : `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+             <div style="font-size:12px;color:var(--ink-2);margin-bottom:6px"><b>Since this pipeline was built</b> — ${drift.rowsBefore} rows then, ${drift.rowsAfter} now</div>
+             ${drift.findings.map(d=>`
+               <div style="display:flex;gap:8px;font-size:12.5px;padding:4px 0">
+                 <span>${LEVEL[d.level][0]}</span>
+                 <span style="flex:1;color:${LEVEL[d.level][1]}">${esc(d.title)}</span>
+                 <span style="color:var(--ink-3);font-size:11.5px">${esc(d.col || "")}</span>
+               </div>`).join("")}
+           </div>`;
+    const modal = document.getElementById("fcModal");
+    document.getElementById("fcModalTitle").textContent = "Apply pipeline";
+    document.getElementById("fcModalBody").innerHTML = `
+      <p style="font-size:13px;color:var(--ink-2);line-height:1.5;margin-bottom:10px">
+        <b>${esc(p.name)}</b> — ${ready} of ${plan.length} steps can run on this dataset.</p>
+      ${driftHTML}
+      <div style="border-top:1px solid var(--line);margin:12px 0 4px"></div>
+      ${plan.map((x,i)=>`
+        <div style="display:flex;gap:8px;font-size:12.5px;padding:5px 0;border-top:${i?"1px solid var(--line)":"none"}">
+          <span>${x.status==="ready"?"✓":x.status==="missing"?"⚠️":"–"}</span>
+          <span style="flex:1">${esc(x.step.text)}</span>
+          <span style="color:var(--ink-3);font-size:11.5px">${esc(x.why)}</span>
+        </div>`).join("")}
+      <div class="oprow" style="margin-top:14px;justify-content:flex-end">
+        <button class="stbtn" id="mlPipeNo">Cancel</button>
+        <button class="stbtn" id="mlPipeGo" style="background:var(--accent,#3D6BFF);color:#fff" ${ready?"":"disabled"}>Run ${ready} step${ready===1?"":"s"}</button>
+      </div>`;
+    modal.style.display = "grid";
+    document.getElementById("mlPipeNo").onclick = ()=>{ modal.style.display="none"; };
+    document.getElementById("mlPipeGo").onclick = ()=>{
+      modal.style.display = "none";
+      let ran = 0;
+      for (const x of plan){
+        if (x.status !== "ready") continue;
+        if (runSpec(x.step.spec, x.step.text)) ran++;
+      }
+      toast(`Applied ${ran} step${ran===1?"":"s"}`);
+    };
+  };
+  inp.click();
+}
+
+/** Replay one structured step against the current dataset. */
+function runSpec(spec, label){
+  const i = ds.columns.indexOf(spec.col);
+  if (spec.col && i < 0) return false;
+  /* An op that acts on a column must HAVE one. Without this, a spec recorded
+     with `col: undefined` gets index -1, planPipeline calls it "ready"
+     (there is no column name to fail to find), and the step then reads r[-1]
+     — undefined, which isMissing calls missing, so a dropna would delete every
+     row in the dataset. */
+  if (!spec.col && spec.op !== "dedupe") return false;
+  try{
+    switch (spec.op){
+      case "drop":    applyOp(label, ()=>dropCols([i]), spec); return true;
+      case "rename":  applyOp(label, ()=>{ ds.columns[i]=spec.to; }, spec); return true;
+      case "trim":    applyOp(label, ()=>{ for(const r of ds.rows) r[i]=String(r[i]).trim(); }, spec); return true;
+      case "scale":   mlApply(label, ()=>ML.scaleColumn(ds,i,spec.method), spec); return true;
+      case "onehot":  mlApply(label, ()=>ML.oneHotEncode(ds,i,{topN:spec.topN||20,dropFirst:!!spec.dropFirst}), spec); return true;
+      case "bin":     mlApply(label, ()=>ML.binColumn(ds,i,{bins:spec.bins||5,method:spec.method||"width"}), spec); return true;
+      case "regex":   mlApply(label, ()=>ML.regexColumn(ds,i,spec.pattern,{mode:spec.mode,replacement:spec.replacement}), spec); return true;
+      case "merge":   mlApply(label, ()=>ML.mergeValues(ds,i,spec.mapping||{}), spec); return true;
+      case "clip":    mlApply(label, ()=>ML.handleOutliers(ds,i,"clip"), spec); return true;
+      case "nullout": mlApply(label, ()=>ML.handleOutliers(ds,i,"null"), spec); return true;
+      case "outfilter": mlApply(label, ()=>ML.handleOutliers(ds,i,"filter"), spec); return true;
+      /* Added with the specs that record them. A spec the emitters can write
+         but runSpec cannot execute is worse than no spec at all: planPipeline
+         would report the step "ready" and then nothing would happen. */
+      case "dedupe":  applyOp(label, ()=>{
+        const seen=new Set(), keep=[];
+        for (const r of ds.rows){ const k=r.join("\u0001"); if (!seen.has(k)){ seen.add(k); keep.push(r); } }
+        ds.rows=keep;
+      }, spec); return true;
+      case "dropna":  applyOp(label, ()=>{ ds.rows = ds.rows.filter(r=>!isMissing(r[i])); }, spec); return true;
+      case "fillna":  applyOp(label, ()=>{
+        const v = String(spec.value ?? "");
+        for (const r of ds.rows) if (isMissing(r[i])) r[i]=v;
+      }, spec); return true;
+      case "astype":  applyOp(label, ()=>{ colTypes[i].forced = spec.to==="auto" ? undefined : spec.to; }, spec); return true;
+      case "sample":  applyOp(label, ()=>{
+        const n = Math.max(1, Math.min(ds.rows.length, +spec.n||0));
+        const arr = ds.rows.slice();
+        for (let k=arr.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [arr[k],arr[j]]=[arr[j],arr[k]]; }
+        ds.rows = arr.slice(0,n);
+      }, spec); return true;
+      case "sort":    applyOp(label, ()=>{
+        const d = spec.dir==="desc" ? -1 : 1, isNum = colType(i)==="num";
+        ds.rows.sort((a,b)=>{
+          if (isNum){ const x=toNum(a[i]), y=toNum(b[i]); return ((x??-Infinity)-(y??-Infinity))*d; }
+          return String(a[i]).localeCompare(String(b[i]))*d;
+        });
+      }, spec); return true;
+      /* The output column names are NOT recomputed here. They were resolved
+         once by aggNames() at record time and stored on the spec, so a replay
+         onto a differently-shaped dataset produces the same names as the run
+         that recorded it, and the generated pandas/polars/SQL cannot drift
+         from either. A spec that does not carry them is refused rather than
+         guessed at — guessing is how the app and its exported script come to
+         disagree about what a column is called. */
+      case "aggregate": {
+        const aggs = (spec.aggs || []).map(x => ({ idx: ds.columns.indexOf(x.col), kind: x.kind, as: x.as }));
+        if (aggs.some(x => x.idx < 0 || !x.as || !x.kind)) return false;
+        if (spec.size && !spec.sizeAs) return false;
+        if (!spec.size && !aggs.length) return false;
+        applyOp(label, ()=>{ aggregateDataset(i, aggs, spec.size ? spec.sizeAs : null); }, spec);
+        return true;
+      }
+      default: return false;
+    }
+  }catch(e){ return false; }
+}
+
+/* ============================================================
+ * Data export — the analysis has to be able to leave the tool.
+ * Transforms mutate ds.rows in place, so this exports the CLEANED
+ * dataset as it currently stands, not the original upload.
+ * ============================================================ */
+function dlBlob(blob, name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function dsBaseName(){
+  return String((ds && ds.name) || "data").replace(/\.[^.]+$/,"").replace(/[^\w\d\-. ]+/g,"").replace(/\s+/g,"-") || "data";
+}
+function toCSV(cols, rows, delim=","){
+  const q = v => {
+    const t = v===null||v===undefined ? "" : String(v);
+    return /["\n\r]|^\s|\s$/.test(t) || t.includes(delim) ? '"'+t.replace(/"/g,'""')+'"' : t;
+  };
+  return [cols.map(q).join(delim), ...rows.map(r=>r.map(q).join(delim))].join("\r\n");
+}
+window.fcOpenDataExport = function(){
+  if (!ds){ toast("Load a dataset first"); return; }
+  const modal=document.getElementById("fcModal");
+  document.getElementById("fcModalTitle").textContent="Export data";
+  const n = ds.rows.length, c = ds.columns.length;
+  document.getElementById("fcModalBody").innerHTML = `
+    <p style="color:#4A5160;font-size:13px;line-height:1.5;margin-bottom:14px">
+      Exports the dataset <b>as it is now</b> — every filter, sort, replace and
+      cleanup you've applied is included. ${n.toLocaleString()} rows × ${c} columns.
+    </p>
+    ${[["csv","CSV","Comma-separated, opens in Excel or Sheets"],
+       ["tsv","TSV","Tab-separated, safer when values contain commas"],
+       ["json","JSON","Array of objects, keyed by column name"],
+       ["ndjson","NDJSON","One JSON object per line, for streaming tools"],
+       ["stats","Summary statistics (CSV)","Per-column mean, std, quartiles, missing, outliers"],
+       ["md","Markdown table","Paste into docs, issues or a README"]]
+      .map(([id,name,note])=>`
+      <button class="tbtn fcDX" data-x="${id}"
+        style="display:block;width:100%;text-align:left;padding:11px;margin-bottom:7px;
+               border:1px solid #E3E6EE;border-radius:10px;background:#fff;cursor:pointer">
+        <div style="font-size:13.5px;font-weight:600;color:#171A21">${name}</div>
+        <div style="font-size:11.5px;color:#8B93A5;margin-top:2px">${note}</div>
+      </button>`).join("")}`;
+  modal.style.display="grid";
+  document.querySelectorAll(".fcDX").forEach(b=> b.onclick = ()=>{
+    const kind=b.dataset.x, base=dsBaseName();
+    try{
+      if (kind==="csv")  dlBlob(new Blob([toCSV(ds.columns, ds.rows)],{type:"text/csv;charset=utf-8"}), base+".csv");
+      if (kind==="tsv")  dlBlob(new Blob([toCSV(ds.columns, ds.rows,"\t")],{type:"text/tab-separated-values"}), base+".tsv");
+      if (kind==="json"){
+        const objs = ds.rows.map(r=>Object.fromEntries(ds.columns.map((c,i)=>[c, r[i]])));
+        dlBlob(new Blob([JSON.stringify(objs,null,2)],{type:"application/json"}), base+".json");
+      }
+      if (kind==="ndjson"){
+        const lines = ds.rows.map(r=>JSON.stringify(Object.fromEntries(ds.columns.map((c,i)=>[c, r[i]]))));
+        dlBlob(new Blob([lines.join("\n")],{type:"application/x-ndjson"}), base+".ndjson");
+      }
+      if (kind==="stats"){
+        const head=["column","type","count","missing","uniques","mean","std","min","q1","median","q3","max","p95","skew","outliers"];
+        const rows=ds.columns.map((_,i)=>{ const s=colStats(i); const f=v=>v===undefined||v===null?"":v;
+          return [s.name,s.type,s.count,s.missing,s.uniques,f(s.mean),f(s.std),f(s.min),
+                  f(s.q1),f(s.median),f(s.q3),f(s.max),f(s.p95),f(s.skew),f(s.outliers)]; });
+        dlBlob(new Blob([toCSV(head,rows)],{type:"text/csv;charset=utf-8"}), base+"-summary.csv");
+      }
+      if (kind==="md"){
+        const esc2=v=>String(v??"").replace(/\|/g,"\\|");
+        const cap=ds.rows.slice(0,500);
+        const md=["| "+ds.columns.map(esc2).join(" | ")+" |",
+                  "| "+ds.columns.map(()=>"---").join(" | ")+" |",
+                  ...cap.map(r=>"| "+r.map(esc2).join(" | ")+" |")].join("\n")
+                  + (ds.rows.length>500 ? `\n\n_Showing first 500 of ${ds.rows.length} rows._` : "");
+        dlBlob(new Blob([md],{type:"text/markdown"}), base+".md");
+      }
+      toast("Exported");
+      modal.style.display="none";
+    }catch(e){ toast("Export failed: "+(e.message||e)); }
+  });
+};
+
+</script>
+<script type="module">
+import { FlowCloud } from "./flowcraft-cloud.js";
+import { initExtras, FCPalette, FCStatus } from "./flowcraft-extras.js";
+import { FCExport } from "./flowcraft-export.js";
+import * as DataML from "./flowcraft-dataml.js";
+import { FCSession } from "./flowcraft-session.js";
+
+/* Hand the pure-logic module to the classic script above, which holds
+   ds/recipe/applyOp. Keeping the logic in a module makes it testable. */
+window.ML = DataML;
+if (window.__setML) window.__setML(DataML);
+FlowCloud.init("data");
+const u = await FlowCloud.gate("login.html");
+FCStatus.set("saved", "Ready");
+const so = document.querySelector("#fcSignOut"); if (so) so.onclick = () => FlowCloud.reveal();
+
+/* The explorer renders charts as standalone SVG already — expose whichever
+   one is on screen so it can go through the shared export presets. */
+window.FC_EXPORT_SOURCE = {
+  title: () => (window.dsName ? window.dsName() : "data") || "data",
+  hasSelection: () => false,
+  svgString: () => {
+    const el = document.querySelector("#plots svg, #overview svg, .chart svg, svg");
+    if (!el) return null;
+    const clone = el.cloneNode(true);
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const vb = (clone.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+    const w = vb.length === 4 ? vb[2] : (el.clientWidth || 800);
+    const h = vb.length === 4 ? vb[3] : (el.clientHeight || 500);
+    clone.setAttribute("width", w);
+    clone.setAttribute("height", h);
+    if (vb.length !== 4) clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    return { str: new XMLSerializer().serializeToString(clone), w, h };
+  }
+};
+
+/* The explorer is stateless (datasets stay on-device), so it gets the
+   palette, fonts and a11y layer but none of the save machinery. */
+await initExtras({
+  tool: "data",
+  commands: [
+    { label:"Export, LaTeX & code…", group:"File", run:()=> window.mlOpenExport && window.mlOpenExport() },
+    { label:"Copy as Markdown table", group:"Share", run:async ()=>{
+        if(!window.ds) return;
+        const v = window.viewIdx ? window.viewIdx() : null;
+        await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(DataML.toMarkdownTable(ds.columns, v ? v.map(i=>ds.rows[i]) : ds.rows));
+        window.toast && window.toast("Copied as Markdown"); } },
+    { label:"Copy as SQL INSERT statements", group:"Share", run:async ()=>{
+        if(!window.ds) return;
+        const v = window.viewIdx ? window.viewIdx() : null;
+        await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(DataML.toSqlInserts((ds.name||"t").replace(/[^\w]/g,"_"), ds.columns, v ? v.map(i=>ds.rows[i]) : ds.rows));
+        window.toast && window.toast("Copied as SQL"); } },
+    { label:"Generate Python (pandas) from cleaning recipe", group:"Code", run:async ()=>{
+        await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(DataML.toPython(window.recipe||[], { source:(window.ds&&ds.name)||"data.csv" }));
+        window.toast && window.toast("pandas code copied"); } },
+    { label:"Generate SQL from cleaning recipe", group:"Code", run:async ()=>{
+        await (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(DataML.toSQL(window.recipe||[]));
+        window.toast && window.toast("SQL copied"); } },
+    { label:"Download data quality report", group:"File", run:()=>{
+        if(!window.ds) return;
+        window.dlBlob(new Blob([DataML.qualityReport(ds, window.recipe||[])],{type:"text/markdown"}),
+          window.dsBaseName()+"-quality-report.md"); } },
+    { label:"Export chart image (PNG, SVG, PDF)", group:"File", run:()=> FCExport.open() },
+    { label:"Open the folder of my projects", group:"File", run:()=> FlowCloud.reveal() },
+    { label:"Back to FlowCraft hub", group:"Navigate", run:()=> location.href="flowcraft-hub.html" },
+  ]
+});
+FCExport.init(window.FC_EXPORT_SOURCE);
+const xb=document.querySelector("#fcExportBtn");
+if(xb){ xb.dataset.fcNoPal="1"; xb.title="Export, LaTeX, code";
+  xb.onclick=()=>{ if(window.mlOpenExport) window.mlOpenExport(); else FCExport.open(); }; }
+const mc=document.querySelector("#fcModalClose");
+if(mc) mc.onclick=()=>document.querySelector("#fcModal").style.display="none";
+const mo=document.querySelector("#fcModal");
+if(mo) mo.addEventListener("click",e=>{ if(e.target.id==="fcModal") mo.style.display="none"; });
+FCPalette.fromButtons("#toolbar button, .tbtn");
+
+/* ---- session persistence: a stray refresh shouldn't cost an hour ---- */
+window.fcSessionState = () => (window.ds ? {
+  ds: window.ds, recipe: window.recipe || []
+} : null);
+
+FCSession.offerRestore({
+  isEmpty: () => !window.ds,
+  onRestore: (st) => {
+    try {
+      window.loadDataset(st.ds.name || "restored", { columns: st.ds.columns, rows: st.ds.rows });
+      if (st.recipe && st.recipe.length) window.recipe = st.recipe;
+      if (window.refresh) window.refresh();
+      window.toast && window.toast("Session restored");
+    } catch (e) { console.warn("restore failed", e); }
+  }
+});
+
+/* Persist after every change, debounced.
+   applyOp() calls this directly — wrapping window.applyOp wouldn't work,
+   since the call sites inside the classic script bind to the function
+   declaration and never look at the global object. */
+window.fcOnChange = () => FCSession.schedule(window.fcSessionState, 2000);
+
+
+/* The hub links here with ?starter=sample to show a worked example. */
+(function(){
+  const want = new URLSearchParams(location.search).get("starter");
+  if (!want) return;
+  setTimeout(()=>{
+    const b = document.querySelector("#sampleBtn");
+    if (b) b.click();
+  }, 250);
+})();
+</script>
+<div id="fcModal" style="display:none;position:fixed;inset:0;background:rgba(23,26,33,.42);z-index:99999;place-items:center">
+  <div style="width:440px;max-width:92vw;max-height:80vh;overflow:auto;background:#fff;border:1px solid #E3E6EE;border-radius:16px;box-shadow:0 12px 40px rgba(23,26,33,.22);padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <strong id="fcModalTitle" style="font-size:16px">Export</strong>
+      <button class="tbtn" id="fcModalClose" style="height:30px;padding:0 10px;border:1px solid #D3D8E3;border-radius:8px;background:#fff;cursor:pointer">&#10005;</button>
+    </div>
+    <div id="fcModalBody" style="font-size:14px"></div>
+  </div>
+</div>
+</body>
+</html>

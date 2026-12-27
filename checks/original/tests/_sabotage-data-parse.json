@@ -1,0 +1,206 @@
+{
+ "canary": [
+  "CANARY — every CSV becomes one fabricated row",
+  [
+   [
+    "function parseCSV(text, delim){",
+    "function parseCSV(text, delim){ if (1) return { columns:[\"a\"], rows:[[\"1\"]], dropped:0 };"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "the delimiter is always a comma, whatever the file uses",
+   [
+    [
+     "    delim = counts.sort((a,b)=>b[1]-a[1])[0][0];",
+     "    delim = \",\";"
+    ]
+   ]
+  ],
+  [
+   "the delimiter is detected from the whole file, not the header line",
+   [
+    [
+     "    const counts = [\",\",\";\",\"\\t\",\"|\"].map(d=>[d,(head.split(\"\\n\")[0]||\"\").split(d).length]);",
+     "    const counts = [\",\",\";\",\"\\t\",\"|\"].map(d=>[d,head.split(d).length]);"
+    ]
+   ]
+  ],
+  [
+   "an explicit delimiter is ignored",
+   [
+    [
+     "  if (!delim){",
+     "  if (true){"
+    ]
+   ]
+  ],
+  [
+   "quotes stop protecting the delimiter",
+   [
+    [
+     "    else if (ch==='\"') inQ=true;",
+     "    else if (false) inQ=true;"
+    ]
+   ]
+  ],
+  [
+   "a doubled quote inside a field becomes two quotes",
+   [
+    [
+     "if (text[i+1]==='\"'){ cell+='\"'; i++; }",
+     "if (false){ cell+='\"'; i++; }"
+    ]
+   ]
+  ],
+  [
+   "blank lines become empty rows",
+   [
+    [
+     "      if (row.length>1 || row[0]!==\"\") rows.push(row);\n      row=[];",
+     "      rows.push(row);\n      row=[];"
+    ]
+   ]
+  ],
+  [
+   "the last row is dropped when the file has no trailing newline",
+   [
+    [
+     "  if (cell!==\"\" || row.length){ row.push(cell); if (row.length>1||row[0]!==\"\") rows.push(row); }",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "a blank header cell loses its positional name",
+   [
+    [
+     "  const header = rows[0].map((h,i)=>String(h).trim()||\"col_\"+(i+1));",
+     "  const header = rows[0].map(h=>String(h));"
+    ]
+   ]
+  ],
+  [
+   "header names stop being trimmed, so a BOM survives into the first column",
+   [
+    [
+     "  const header = rows[0].map((h,i)=>String(h).trim()||\"col_\"+(i+1));",
+     "  const header = rows[0].map((h,i)=>String(h)||\"col_\"+(i+1));"
+    ]
+   ]
+  ],
+  [
+   "an empty file returns a table instead of null",
+   [
+    [
+     "  if (!rows.length) return null;",
+     "  if (!rows.length) return { columns:[], rows:[] };"
+    ]
+   ]
+  ],
+  [
+   "short rows are dropped instead of padded",
+   [
+    [
+     "    return header.map((_,i)=>r[i]??\"\");",
+     "    return r;"
+    ]
+   ]
+  ],
+  [
+   "discarded cells stop being counted",
+   [
+    [
+     "    if (r.length > header.length) dropped += r.length - header.length;",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "every file reports discarded cells, so the warning means nothing",
+   [
+    [
+     "    if (r.length > header.length) dropped += r.length - header.length;",
+     "    dropped += 1;"
+    ]
+   ]
+  ],
+  [
+   "the load path stops reporting discarded cells",
+   [
+    [
+     "      if (parsed.dropped > 0)",
+     "      if (false)"
+    ]
+   ]
+  ],
+  [
+   "JSON keys are read from the first row only",
+   [
+    [
+     "  for (const r of data) if (r && typeof r===\"object\")",
+     "  for (const r of data.slice(0,1)) if (r && typeof r===\"object\")"
+    ]
+   ]
+  ],
+  [
+   "JSON keys are read from the first 300 rows again",
+   [
+    [
+     "  for (const r of data) if (r && typeof r===\"object\")",
+     "  for (const r of data.slice(0,300)) if (r && typeof r===\"object\")"
+    ]
+   ]
+  ],
+  [
+   "an array of scalars is accepted as a table with no columns",
+   [
+    [
+     "  if (!cols.length) throw new Error(\"no columns\");",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "a nested array inside an object is no longer found",
+   [
+    [
+     "    const arr = Object.values(data).find(v=>Array.isArray(v)&&v.length&&typeof v[0]===\"object\");",
+     "    const arr = null;"
+    ]
+   ]
+  ],
+  [
+   "null cells become the string null instead of blank",
+   [
+    [
+     "return v==null?\"\":typeof v===\"object\"?JSON.stringify(v):String(v);",
+     "return String(v);"
+    ]
+   ]
+  ],
+  [
+   "a nested object cell is stringified as [object Object]",
+   [
+    [
+     "return v==null?\"\":typeof v===\"object\"?JSON.stringify(v):String(v);",
+     "return v==null?\"\":String(v);"
+    ]
+   ]
+  ],
+  [
+   "the CRLF skip goes AND blank rows stop being filtered, so every CRLF line doubles",
+   [
+    [
+     "      if (ch===\"\\r\" && text[i+1]===\"\\n\") i++;",
+     "      ;"
+    ],
+    [
+     "      if (row.length>1 || row[0]!==\"\") rows.push(row);\n      row=[];",
+     "      rows.push(row);\n      row=[];"
+    ]
+   ]
+  ]
+ ]
+}

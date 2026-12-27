@@ -1,0 +1,260 @@
+{
+ "canary": [
+  "CANARY \u2014 every correlation is a constant",
+  [
+   [
+    "function pearson(xs,ys){",
+    "function pearson(xs,ys){ if (1) return 0.5;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "percentiles all collapse to zero",
+   [
+    [
+     "function quantile(sorted,q){",
+     "function quantile(sorted,q){ if (1) return 0;"
+    ]
+   ]
+  ],
+  [
+   "quantile stops interpolating and snaps to the lower neighbour",
+   [
+    [
+     "  return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);",
+     "  return sorted[lo];"
+    ]
+   ]
+  ],
+  [
+   "quantile indexes by q directly, so every percentile is the wrong row",
+   [
+    [
+     "  const pos=(sorted.length-1)*q, lo=Math.floor(pos), hi=Math.ceil(pos);",
+     "  const pos=sorted.length*q, lo=Math.floor(pos), hi=Math.ceil(pos);"
+    ]
+   ]
+  ],
+  [
+   "an empty column returns a number instead of refusing",
+   [
+    [
+     "  if (!sorted.length) return null;",
+     "  if (!sorted.length) return 0;"
+    ]
+   ]
+  ],
+  [
+   "Infinity is admitted as a number again",
+   [
+    [
+     "||isNaN(s)||!isFinite(s)) return null;",
+     "||isNaN(s)) return null;"
+    ]
+   ]
+  ],
+  [
+   "the thousands separator stops being stripped, so 1,234 is not a number",
+   [
+    [
+     "const s=String(v).replace(/[,\\s]/g,\"\");",
+     "const s=String(v);"
+    ]
+   ]
+  ],
+  [
+   "an empty cell becomes zero",
+   [
+    [
+     "if (s===\"\"||isNaN(s)||!isFinite(s)) return null;",
+     "if (isNaN(s)||!isFinite(s)) return null;"
+    ]
+   ]
+  ],
+  [
+   "the numeric threshold drops, so one number makes a column numeric",
+   [
+    [
+     "  if (num/n>.92) return \"num\";",
+     "  if (num/n>.05) return \"num\";"
+    ]
+   ]
+  ],
+  [
+   "the numeric threshold rises past one, so no column is ever numeric",
+   [
+    [
+     "  if (num/n>.92) return \"num\";",
+     "  if (num/n>1.5) return \"num\";"
+    ]
+   ]
+  ],
+  [
+   "missing cells are counted against the column instead of skipped",
+   [
+    [
+     "    if (isMissing(v)) continue;",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "an empty column is typed numeric rather than categorical",
+   [
+    [
+     "  if (!n) return \"cat\";",
+     "  if (!n) return \"num\";"
+    ]
+   ]
+  ],
+  [
+   "correlation drops the centring, so every pair looks positively related",
+   [
+    [
+     "  const ma=a.reduce((p,q)=>p+q,0)/a.length, mb=b.reduce((p,q)=>p+q,0)/b.length;",
+     "  const ma=0, mb=0;"
+    ]
+   ]
+  ],
+  [
+   "correlation is not normalised, so it is no longer bounded by -1 and 1",
+   [
+    [
+     "  return (sxx===0||syy===0) ? null : sxy/Math.sqrt(sxx*syy);",
+     "  return (sxx===0||syy===0) ? null : sxy;"
+    ]
+   ]
+  ],
+  [
+   "a constant column yields a correlation instead of refusing",
+   [
+    [
+     "  return (sxx===0||syy===0) ? null : sxy/Math.sqrt(sxx*syy);",
+     "  return sxy/Math.sqrt(sxx*syy)||0;"
+    ]
+   ]
+  ],
+  [
+   "correlation accepts two points, where the statistic is meaningless",
+   [
+    [
+     "  const n=xs.length; if (n<3) return null;",
+     "  const n=xs.length; if (n<1) return null;"
+    ],
+    [
+     "  if (a.length<3) return null;",
+     "  if (a.length<1) return null;"
+    ]
+   ]
+  ],
+  [
+   "the sign of the correlation is flipped",
+   [
+    [
+     "  return (sxx===0||syy===0) ? null : sxy/Math.sqrt(sxx*syy);",
+     "  return (sxx===0||syy===0) ? null : -sxy/Math.sqrt(sxx*syy);"
+    ]
+   ]
+  ],
+  [
+   "min and max go back to spreading the column, so a large file throws",
+   [
+    [
+     "  if (kind===\"min\") return ns.reduce((a,b)=>a<b?a:b);\n  if (kind===\"max\") return ns.reduce((a,b)=>a>b?a:b);",
+     "  if (kind===\"min\") return Math.min(...ns);\n  if (kind===\"max\") return Math.max(...ns);"
+    ]
+   ]
+  ],
+  [
+   "min returns the maximum",
+   [
+    [
+     "  if (kind===\"min\") return ns.reduce((a,b)=>a<b?a:b);",
+     "  if (kind===\"min\") return ns.reduce((a,b)=>a>b?a:b);"
+    ]
+   ]
+  ],
+  [
+   "missing values are counted into every aggregate",
+   [
+    [
+     "  const ns = values.filter(v=>v!==null);",
+     "  const ns = values;"
+    ]
+   ]
+  ],
+  [
+   "zero is treated as missing, so a column of counts loses its zeroes",
+   [
+    [
+     "  const ns = values.filter(v=>v!==null);",
+     "  const ns = values.filter(v=>v);"
+    ]
+   ]
+  ],
+  [
+   "an empty column aggregates to zero instead of refusing",
+   [
+    [
+     "  if (!ns.length) return null;",
+     "  if (!ns.length) return 0;"
+    ]
+   ]
+  ],
+  [
+   "the mean divides by the unfiltered length",
+   [
+    [
+     "  if (kind===\"mean\") return ns.reduce((a,b)=>a+b,0)/ns.length;",
+     "  if (kind===\"mean\") return ns.reduce((a,b)=>a+b,0)/values.length;"
+    ]
+   ]
+  ],
+  [
+   "the default aggregate stops being the median",
+   [
+    [
+     "  const s=[...ns].sort((a,b)=>a-b); return quantile(s,.5);",
+     "  return ns[0];"
+    ]
+   ]
+  ],
+  [
+   "the median sorts lexically rather than numerically",
+   [
+    [
+     "  const s=[...ns].sort((a,b)=>a-b); return quantile(s,.5);",
+     "  const s=[...ns].sort(); return quantile(s,.5);"
+    ]
+   ]
+  ],
+  [
+   "pearson: the refusal sentinel goes back to NaN in the app",
+   [
+    [
+     "  const n=xs.length; if (n<3) return null;\n  const a=[], b=[];",
+     "  const n=xs.length; if (n<3) return NaN;\n  const a=[], b=[];"
+    ]
+   ]
+  ],
+  [
+   "pearson: the app stops cleaning its input pairwise",
+   [
+    [
+     "    const x=toNum(xs[i]), y=toNum(ys[i]);\n    if (x!==null && y!==null){ a.push(x); b.push(y); }",
+     "    a.push(xs[i]); b.push(ys[i]);"
+    ]
+   ]
+  ],
+  [
+   "pearson: the count guard after cleaning is dropped",
+   [
+    [
+     "  if (a.length<3) return null;",
+     "  if (a.length<0) return null;"
+    ]
+   ]
+  ]
+ ]
+}

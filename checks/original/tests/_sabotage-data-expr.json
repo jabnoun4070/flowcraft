@@ -1,0 +1,215 @@
+{
+ "canary": [
+  "CANARY — every expression evaluates to zero",
+  [
+   [
+    "function evalExpr(src, vars){",
+    "function evalExpr(src, vars){ if (1) return 0;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "multiplication no longer binds tighter than addition",
+   [
+    [
+     "  function parseAdd(){\n    let v = parseMul();",
+     "  function parseAdd(){\n    let v = parseUnary();"
+    ]
+   ]
+  ],
+  [
+   "subtraction becomes right-associative, so 10-3-2 is 9",
+   [
+    [
+     "      else if (eat(\"-\")) v -= parseMul();",
+     "      else if (eat(\"-\")) v -= parseAdd();"
+    ]
+   ]
+  ],
+  [
+   "division becomes right-associative",
+   [
+    [
+     "      else if (eat(\"/\")) { const d = parseUnary(); v = d === 0 ? NaN : v / d; }",
+     "      else if (eat(\"/\")) { const d = parseMul(); v = d === 0 ? NaN : v / d; }"
+    ]
+   ]
+  ],
+  [
+   "division by zero produces Infinity, which poisons the whole column",
+   [
+    [
+     "      else if (eat(\"/\")) { const d = parseUnary(); v = d === 0 ? NaN : v / d; }",
+     "      else if (eat(\"/\")) { const d = parseUnary(); v = v / d; }"
+    ]
+   ]
+  ],
+  [
+   "unary minus is dropped, so -5 is a parse error",
+   [
+    [
+     "    if (eat(\"-\")) return -parseUnary();",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "comparisons return true and false instead of 1 and 0",
+   [
+    [
+     "        case \"<\":  left = left <  right ? 1 : 0; break;",
+     "        case \"<\":  left = left < right; break;"
+    ]
+   ]
+  ],
+  [
+   "the two-character comparisons are tried after the one-character ones",
+   [
+    [
+     "      for (const o of [\"<=\", \">=\", \"==\", \"!=\", \"<\", \">\"]) if (peek(o)) { op = o; break; }",
+     "      for (const o of [\"<\", \">\", \"<=\", \">=\", \"==\", \"!=\"]) if (peek(o)) { op = o; break; }"
+    ]
+   ]
+  ],
+  [
+   "comparison binds tighter than arithmetic",
+   [
+    [
+     "    let left = parseAdd();",
+     "    let left = parseMul();"
+    ]
+   ]
+  ],
+  [
+   "unbalanced parentheses are accepted",
+   [
+    [
+     "      if (!eat(\")\")) throw new Error(\"unbalanced\");",
+     "      ;"
+    ]
+   ]
+  ],
+  [
+   "trailing junk is ignored, so 1 2 evaluates to 1",
+   [
+    [
+     "    if (i !== s.length) return NaN;      // trailing junk",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "an unknown identifier becomes zero instead of refusing",
+   [
+    [
+     "      throw new Error(\"unknown identifier \" + name);",
+     "      return 0;"
+    ]
+   ]
+  ],
+  [
+   "an unknown function becomes zero instead of refusing",
+   [
+    [
+     "        if (!F) throw new Error(\"unknown function \" + name);",
+     "        if (!F) return 0;"
+    ]
+   ]
+  ],
+  [
+   "a non-numeric cell becomes zero, so a column of N/A becomes a column of zeroes",
+   [
+    [
+     "        return isNaN(n) ? NaN : n;",
+     "        return isNaN(n) ? 0 : n;"
+    ]
+   ]
+  ],
+  [
+   "a column is ignored in favour of the constant of the same name",
+   [
+    [
+     "      if (vars && Object.prototype.hasOwnProperty.call(vars, name)){",
+     "      if (false){"
+    ]
+   ]
+  ],
+  [
+   "variables arriving as strings are no longer parsed",
+   [
+    [
+     "        const n = typeof v === \"number\" ? v : parseFloat(v);",
+     "        const n = typeof v === \"number\" ? v : NaN;"
+    ]
+   ]
+  ],
+  [
+   "function names stop being case-insensitive",
+   [
+    [
+     "        const F = EXPR_FNS[name] || EXPR_FNS[name.toUpperCase()];",
+     "        const F = EXPR_FNS[name];"
+    ]
+   ]
+  ],
+  [
+   "a thrown parse error escapes instead of becoming NaN",
+   [
+    [
+     "  } catch { return NaN; }",
+     "  } catch (e) { throw e; }"
+    ]
+   ]
+  ],
+  [
+   "scientific notation stops parsing",
+   [
+    [
+     "    const m = /^\\d*\\.?\\d+(?:[eE][-+]?\\d+)?/.exec(s.slice(i));",
+     "    const m = /^\\d*\\.?\\d+/.exec(s.slice(i));"
+    ]
+   ]
+  ],
+  [
+   "IF evaluates both branches and returns the wrong one",
+   [
+    [
+     "  IF: (c,a,b)=> c ? a : b,",
+     "  IF: (c,a,b)=> c ? b : a,"
+    ]
+   ]
+  ],
+  [
+   "ROUND ignores its digits argument",
+   [
+    [
+     "  ROUND: (v,n=0)=>{ const k=Math.pow(10,n); return Math.round(v*k)/k; },",
+     "  ROUND: (v)=>Math.round(v),"
+    ]
+   ]
+  ],
+  [
+   "a string-returning function is added and the numeric guard is dropped, so a column fills with text",
+   [
+    [
+     "  SIGN: Math.sign, TRUNC: Math.trunc,",
+     "  SIGN: Math.sign, TRUNC: Math.trunc, TXT: ()=>\"x\","
+    ],
+    [
+     "    return typeof v === \"number\" ? v : NaN;",
+     "    return v;"
+    ]
+   ]
+  ],
+  [
+   "modulo stops being applied at all",
+   [
+    [
+     "      else if (eat(\"%\")) v %= parseUnary();",
+     "      else if (eat(\"%\")) parseUnary();"
+    ]
+   ]
+  ]
+ ]
+}

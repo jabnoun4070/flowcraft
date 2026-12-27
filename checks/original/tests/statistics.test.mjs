@@ -1,0 +1,22 @@
+const quantile=(a,q)=>{const p=(a.length-1)*q,b=Math.floor(p),r=p-b;
+  return a[b+1]!==undefined? a[b]+r*(a[b+1]-a[b]) : a[b];};
+function stats(ns){ns=[...ns].sort((a,b)=>a-b);const n=ns.length;
+  const mean=ns.reduce((a,b)=>a+b,0)/n;
+  const std=Math.sqrt(ns.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,n-1));
+  const s={mean,std,p90:quantile(ns,.90),p95:quantile(ns,.95),p99:quantile(ns,.99)};
+  if(std>0&&n>2) s.skew=(n/((n-1)*(n-2)))*ns.reduce((a,v)=>a+((v-mean)/std)**3,0);
+  return s;}
+let p=0,f=0;const t=(n,fn)=>{try{fn();console.log("PASS",n);p++}catch(e){console.log("FAIL",n,e.message);f++}};
+const a=(c,m)=>{if(!c)throw new Error(m)};
+t("symmetric -> skew ~0",()=>{const s=stats([1,2,3,4,5,6,7,8,9]);
+  a(Math.abs(s.skew)<0.01,"skew="+s.skew);});
+t("right tail -> positive skew",()=>{const s=stats([1,1,1,2,2,3,4,10,50]);
+  a(s.skew>0.5,"skew="+s.skew);});
+t("left tail -> negative skew",()=>{const s=stats([1,40,46,47,48,48,49,49,50]);
+  a(s.skew<0,"skew="+s.skew);});
+t("percentiles ordered",()=>{const s=stats(Array.from({length:100},(_,i)=>i+1));
+  a(s.p90<=s.p95&&s.p95<=s.p99,`${s.p90} ${s.p95} ${s.p99}`);
+  a(Math.abs(s.p95-95.05)<1,"p95 near 95, got "+s.p95);});
+t("n<=2 skips skew",()=>{a(stats([1,2]).skew===undefined,"undefined for n=2");});
+t("zero variance skips skew",()=>{a(stats([5,5,5,5]).skew===undefined,"undefined when std=0");});
+console.log(`\n${p} passed, ${f} failed`);

@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Letterpress — artistic 3D text studio</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Archivo+Black&family=Bagel+Fat+One&family=Baloo+2:wght@800&family=Big+Shot+One&family=Bungee&family=Bungee+Shade&family=Creepster&family=DM+Mono:wght@400;500&family=Faster+One&family=Fredoka:wght@700&family=Berkshire+Swash&family=Courgette&family=Grand+Hotel&family=Kaushan+Script&family=Lobster&family=Lobster+Two:wght@700&family=Monoton&family=Mr+Dafoe&family=Norican&family=Pacifico&family=Permanent+Marker&family=Plaster&family=Rampart+One&family=Rubik+Spray+Paint&family=Saira+Stencil+One&family=Space+Grotesk:wght@400;500;700&family=Stardos+Stencil:wght@700&family=Titan+One&family=Yellowtail&family=Yesteryear&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --ink:#14120f;
+  --panel:#1e1b17;
+  --panel-2:#272219;
+  --line:#3a332a;
+  --muted:#8f8578;
+  --text:#efe9dd;
+  --tape:#ffd400;
+  --spray:#ff2e88;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--ink);
+  color:var(--text);
+  font-family:'Space Grotesk',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select{font-family:inherit;color:inherit}
+
+/* ---------- shell ---------- */
+.app{
+  display:grid;
+  grid-template-columns:352px minmax(0,1fr);
+  min-height:100vh;
+}
+.rail{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:22px 20px 40px;
+  display:flex;flex-direction:column;gap:22px;
+  max-height:100vh;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+.rail::-webkit-scrollbar{width:8px}
+.rail::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+
+/* masking-tape wordmark */
+.brand{position:relative;padding:14px 16px 12px;background:var(--tape);color:#171410;
+  transform:rotate(-1.1deg);box-shadow:0 6px 18px rgba(0,0,0,.45);
+  clip-path:polygon(0 6%,3% 0,97% 3%,100% 0,100% 94%,96% 100%,4% 97%,0 100%);}
+.brand h1{font-family:'Bungee',sans-serif;font-size:1.32rem;line-height:1;letter-spacing:.01em}
+.brand p{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;margin-top:6px;opacity:.72}
+
+.field{display:flex;flex-direction:column;gap:9px}
+.label{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
+.label b{color:var(--text);font-weight:500;font-size:.68rem}
+
+.text-input{
+  width:100%;padding:13px 14px;background:#100e0b;border:1px solid var(--line);
+  border-radius:var(--radius);font-size:1.05rem;font-weight:500;letter-spacing:.01em;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+.text-input:focus{border-color:var(--tape);box-shadow:0 0 0 3px rgba(255,212,0,.13)}
+
+/* preset tiles */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{
+  position:relative;text-align:left;padding:10px 10px 9px;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;
+  transition:border-color .15s,transform .12s,background .15s;
+}
+.tile:hover{border-color:#5b5142;transform:translateY(-1px)}
+.tile[aria-pressed="true"]{border-color:var(--tape);background:#332b1c}
+.tile span{display:block;font-size:.78rem;font-weight:500;line-height:1.25}
+.swatch{display:flex;gap:3px;margin-top:8px}
+.swatch i{flex:1;height:5px;border-radius:2px}
+
+select,.seg{background:#100e0b;border:1px solid var(--line);border-radius:var(--radius)}
+select{width:100%;padding:11px 12px;font-size:.86rem;outline:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+select:focus{border-color:var(--tape)}
+optgroup{background:#100e0b;color:var(--muted);font-style:normal}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line);border-radius:99px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;border-radius:50%;background:var(--tape);border:2px solid #171410}
+input[type=range]::-moz-range-track{height:3px;background:var(--line);border-radius:99px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--tape);border:2px solid #171410}
+
+.colors{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.color{display:flex;flex-direction:column;gap:6px;align-items:center}
+.color small{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+input[type=color]{-webkit-appearance:none;appearance:none;width:100%;height:34px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;padding:0}
+input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+input[type=color]::-webkit-color-swatch{border:none;border-radius:5px}
+
+.seg{display:flex;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 4px;background:none;border:none;border-radius:7px;cursor:pointer;
+  font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);transition:.15s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--tape)}
+
+.ghost{padding:11px;background:none;border:1px solid var(--line);border-radius:var(--radius);
+  font-size:.8rem;font-weight:500;cursor:pointer;transition:.15s}
+.ghost:hover{border-color:var(--tape);color:var(--tape)}
+
+/* ---------- stage ---------- */
+.stage-wrap{display:flex;flex-direction:column;padding:22px 26px 26px;gap:16px;min-width:0}
+.stage{
+  position:relative;flex:1;min-height:360px;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);
+  background-color:#0c0b09;
+  background-image:linear-gradient(45deg,#1b1815 25%,transparent 25%,transparent 75%,#1b1815 75%),
+                   linear-gradient(45deg,#1b1815 25%,transparent 25%,transparent 75%,#1b1815 75%);
+  background-size:22px 22px;background-position:0 0,11px 11px;
+}
+#canvas{display:block;width:100%;height:100%}
+.stage-note{position:absolute;left:14px;bottom:11px;font-family:'DM Mono',monospace;font-size:.62rem;
+  letter-spacing:.1em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;opacity:.55;pointer-events:none}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar .spacer{flex:1}
+.export{display:flex;align-items:center;gap:2px;background:var(--tape);border-radius:var(--radius);padding:3px;color:#171410}
+.export button{background:none;border:none;padding:9px 13px;border-radius:8px;cursor:pointer;font-weight:700;font-size:.82rem;color:#171410}
+.export button:hover{background:rgba(0,0,0,.1)}
+.export .div{width:1px;height:18px;background:rgba(0,0,0,.22)}
+.check{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:.66rem;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;user-select:none}
+.check input{accent-color:var(--tape);width:14px;height:14px}
+
+.busy{position:absolute;inset:0;display:none;place-items:center;background:rgba(12,11,9,.6);
+  font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--tape)}
+.busy.on{display:grid}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{max-height:none;order:2;border-right:none;border-top:1px solid var(--line)}
+  .stage-wrap{order:1;padding:16px}
+  .stage{min-height:56vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:focus-visible{outline:2px solid var(--tape);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ============ CONTROL RAIL ============ -->
+  <aside class="rail">
+    <div class="brand">
+      <h1>LETTERPRESS</h1>
+      <p>3D lettering studio</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="txt">Your words</label>
+      <input id="txt" class="text-input" value="GRAFFITI" maxlength="24" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="field">
+      <span class="label">Style</span>
+      <div class="presets" id="presets"></div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="font">Typeface</label>
+      <select id="font"></select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="fontfile">Load a font file</label>
+      <input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" class="text-input" style="font-size:.74rem;padding:9px 10px">
+      <p id="fontfileMsg" style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.06em;color:var(--muted);line-height:1.5">.ttf, .otf, .woff or .woff2 — stays on your machine</p>
+    </div>
+
+    <div class="field">
+      <span class="label">Size <b id="sizeV">100%</b></span>
+      <input type="range" id="size" min="0.55" max="1.35" step="0.01" value="1">
+    </div>
+
+    <div class="field">
+      <span class="label">Depth <b id="depthV">100%</b></span>
+      <input type="range" id="depth" min="0" max="2" step="0.02" value="1">
+    </div>
+
+    <div class="field">
+      <span class="label">Warp <b id="warpV">0%</b></span>
+      <input type="range" id="warp" min="0" max="1" step="0.01" value="0">
+    </div>
+
+    <div class="field">
+      <span class="label">Swash</span>
+      <div class="seg" id="swash">
+        <button data-swash="off" aria-pressed="true">None</button>
+        <button data-swash="tail" aria-pressed="false">Tail</button>
+        <button data-swash="wrap" aria-pressed="false">Wrap</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Colors <button class="ghost" id="resetCols" style="padding:2px 8px;font-size:.62rem">Reset</button></span>
+      <div class="colors">
+        <label class="color"><input type="color" id="c0"><small>A</small></label>
+        <label class="color"><input type="color" id="c1"><small>B</small></label>
+        <label class="color"><input type="color" id="c2"><small>C</small></label>
+        <label class="color"><input type="color" id="c3"><small>Depth</small></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Backdrop</span>
+      <div class="seg" id="bg">
+        <button data-bg="preset" aria-pressed="true">Scene</button>
+        <button data-bg="dark" aria-pressed="false">Dark</button>
+        <button data-bg="light" aria-pressed="false">Light</button>
+        <button data-bg="none" aria-pressed="false">None</button>
+      </div>
+    </div>
+
+    <button class="ghost" id="shuffle">Shuffle this style</button>
+  </aside>
+
+  <!-- ============ STAGE ============ -->
+  <main class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+      <div class="stage-note" id="note"></div>
+      <div class="busy" id="busy">Rendering</div>
+    </div>
+
+    <div class="bar">
+      <label class="check"><input type="checkbox" id="trans" checked> Transparent PNG</label>
+      <label class="check"><input type="checkbox" id="trim" checked> Trim to letters</label>
+      <div class="spacer"></div>
+      <div class="export">
+        <button data-scale="1">Export 1×</button><div class="div"></div>
+        <button data-scale="2">2×</button><div class="div"></div>
+        <button data-scale="3">3×</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   LETTERPRESS — canvas compositing engine
+   Every effect is built from silhouette layers (dilate / edge / blur /
+   accumulate) composited with source-in + destination-in masking, which
+   is what gives real outlines, extrusions and bevels instead of the
+   piled-up text-shadows you get from pure CSS.
+   ===================================================================== */
+
+/* ---------- tiny canvas algebra ---------- */
+const C = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const X = c => c.getContext('2d');
+
+function tint(src, color) {                       // silhouette → flat color
+  const o = C(src.width, src.height), x = X(o);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = color; x.fillRect(0, 0, o.width, o.height);
+  return o;
+}
+function tintG(src, factory) {                    // silhouette → gradient
+  const o = C(src.width, src.height), x = X(o);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = factory(x); x.fillRect(0, 0, o.width, o.height);
+  return o;
+}
+function blur(src, r) {
+  if (!(r > 0.4)) return src;
+  const o = C(src.width, src.height), x = X(o);
+  x.filter = 'blur(' + r + 'px)';
+  x.drawImage(src, 0, 0);
+  x.filter = 'none';
+  return o;
+}
+function dilate(src, r) {                         // grow silhouette → outlines
+  if (!(r > 0.3)) return src;
+  const o = C(src.width, src.height), x = X(o), N = 20;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
+    x.drawImage(src, cs * r, sn * r);
+    x.drawImage(src, cs * r * 0.55, sn * r * 0.55);
+  }
+  x.drawImage(src, 0, 0);
+  return o;
+}
+function edge(src, dx, dy) {                      // src minus shifted src → bevel slivers
+  const o = C(src.width, src.height), x = X(o);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'destination-out';
+  x.drawImage(src, dx, dy);
+  return o;
+}
+function accum(src, dx, dy, steps) {              // swept copies → solid extrusion
+  const o = C(src.width, src.height), x = X(o);
+  for (let i = steps; i >= 1; i--) { const t = i / steps; x.drawImage(src, dx * t, dy * t); }
+  return o;
+}
+function maskTo(layer, m) {
+  const x = X(layer);
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(m, 0, 0);
+  x.globalCompositeOperation = 'source-over';
+  return layer;
+}
+function erode(src, holes) {                      // punch noise holes → grit
+  const o = C(src.width, src.height), x = X(o);
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'destination-out';
+  x.drawImage(holes, 0, 0);
+  return o;
+}
+
+/* ---------- color algebra ---------- */
+function rgbOf(h) {
+  h = String(h).replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+}
+const clamp255 = v => Math.max(0, Math.min(255, Math.round(v)));
+const hexOf = (r, g, b) => '#' + [r, g, b].map(v => clamp255(v).toString(16).padStart(2, '0')).join('');
+function mix(a, b, t) { const A = rgbOf(a), B = rgbOf(b); return hexOf(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t); }
+const dk = (c, t) => mix(c, '#000000', t);
+const lt = (c, t) => mix(c, '#ffffff', t);
+const rgba = (c, a) => { const A = rgbOf(c); return 'rgba(' + A[0] + ',' + A[1] + ',' + A[2] + ',' + a + ')'; };
+
+/* ---------- noise / rng ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function holeNoise(W, H, cell, removeProb, rnd) { // black-alpha noise for destination-out
+  cell = Math.max(1, cell);
+  const nw = Math.ceil(W / cell), nh = Math.ceil(H / cell);
+  const t = C(nw, nh), x = X(t), id = x.createImageData(nw, nh);
+  for (let i = 0; i < nw * nh; i++) {
+    const v = rnd();
+    id.data[i * 4 + 3] = v < removeProb ? 150 + Math.floor(rnd() * 105) : 0;
+  }
+  x.putImageData(id, 0, 0);
+  const o = C(W, H), ox = X(o);
+  ox.imageSmoothingEnabled = cell > 3;
+  ox.drawImage(t, 0, 0, nw, nh, 0, 0, nw * cell, nh * cell);
+  return o;
+}
+function grain(W, H, cell, rnd) {                 // gray noise for overlay blending
+  cell = Math.max(1, cell);
+  const nw = Math.ceil(W / cell), nh = Math.ceil(H / cell);
+  const t = C(nw, nh), x = X(t), id = x.createImageData(nw, nh);
+  for (let i = 0; i < nw * nh; i++) {
+    const v = 108 + Math.floor(rnd() * 78);
+    id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v;
+    id.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(id, 0, 0);
+  const o = C(W, H), ox = X(o);
+  ox.imageSmoothingEnabled = false;
+  ox.drawImage(t, 0, 0, nw, nh, 0, 0, nw * cell, nh * cell);
+  return o;
+}
+
+/* ---------- geometry helpers ---------- */
+function vGrad(x, b, stops, pad) {
+  pad = pad || 0;
+  const g = x.createLinearGradient(0, b.y - pad * 0.2, 0, b.y + b.h + pad);
+  stops.forEach(s => g.addColorStop(Math.max(0, Math.min(1, s[0])), s[1]));
+  return g;
+}
+function roundRect(x, rx, ry, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  x.beginPath();
+  x.moveTo(rx + r, ry);
+  x.arcTo(rx + w, ry, rx + w, ry + h, r);
+  x.arcTo(rx + w, ry + h, rx, ry + h, r);
+  x.arcTo(rx, ry + h, rx, ry, r);
+  x.arcTo(rx, ry, rx + w, ry, r);
+  x.closePath();
+}
+function warpWave(src, amp, freq, arc) {
+  const W = src.width, H = src.height, o = C(W, H), x = X(o), step = 2;
+  for (let i = 0; i < W; i += step) {
+    const t = i / W;
+    const dy = Math.sin(t * Math.PI * 2 * freq) * amp - Math.sin(t * Math.PI) * (arc || 0);
+    x.drawImage(src, i, 0, step, H, i, dy, step, H);
+  }
+  return o;
+}
+function alphaScan(cv) {                          // per-column top/bottom of the silhouette
+  const w = cv.width, h = cv.height, d = X(cv).getImageData(0, 0, w, h).data;
+  const top = new Int32Array(w).fill(-1), bot = new Int32Array(w).fill(-1);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      if (d[(row + x) * 4 + 3] > 120) { if (top[x] < 0) top[x] = y; bot[x] = y; }
+    }
+  }
+  return { top: top, bot: bot };
+}
+function glyphBoxes(cv, gap) {
+  const s = alphaScan(cv), w = cv.width, boxes = [];
+  let cur = null, blank = 0;
+  for (let x = 0; x < w; x++) {
+    if (s.bot[x] >= 0) {
+      if (!cur) cur = { x0: x, x1: x, y0: s.top[x], y1: s.bot[x] };
+      else { cur.x1 = x; cur.y0 = Math.min(cur.y0, s.top[x]); cur.y1 = Math.max(cur.y1, s.bot[x]); }
+      blank = 0;
+    } else if (cur && ++blank > gap) { boxes.push(cur); cur = null; }
+  }
+  if (cur) boxes.push(cur);
+  return boxes;
+}
+
+function bez(p0, p1, p2, p3, n) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, mt = 1 - t;
+    const a = mt * mt * mt, b = 3 * mt * mt * t, c = 3 * mt * t * t, d = t * t * t;
+    pts.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
+              a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]);
+  }
+  return pts;
+}
+function taperStroke(x, pts, wfn) {
+  const n = pts.length, L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[Math.min(i + 1, n - 1)], o = pts[Math.max(i - 1, 0)];
+    let tx = q[0] - o[0], ty = q[1] - o[1];
+    const len = Math.hypot(tx, ty) || 1;
+    tx /= len; ty /= len;
+    const w = wfn(i / (n - 1)) / 2;
+    L.push([p[0] - ty * w, p[1] + tx * w]);
+    R.push([p[0] + ty * w, p[1] - tx * w]);
+  }
+  x.beginPath();
+  x.moveTo(L[0][0], L[0][1]);
+  for (let i = 1; i < n; i++) x.lineTo(L[i][0], L[i][1]);
+  for (let i = n - 1; i >= 0; i--) x.lineTo(R[i][0], R[i][1]);
+  x.closePath();
+  x.fill();
+  // round the thick end so it melts into the letterform
+  x.beginPath();
+  x.arc(pts[0][0], pts[0][1], wfn(0) / 2, 0, Math.PI * 2);
+  x.fill();
+}
+
+/* Calligraphic swash: an entry upstroke that arcs over the first letter and a
+   tail that sweeps under the whole word and hooks up at the end. Added to the
+   silhouette *before* any outlining, so it inherits the outline, extrusion and
+   keyline exactly like the letterforms do. */
+function addFlourish(mask, fs, b, mode) {
+  const o = C(mask.width, mask.height), x = X(o);
+  x.drawImage(mask, 0, 0);
+  x.fillStyle = '#fff';
+  const U = (u, v) => [b.x + b.w * u, b.y + b.h * v];
+
+  const tail = bez(U(0.04, 0.74), U(0.10, 1.26), U(0.44, 1.35), U(0.70, 1.15), 44)
+    .concat(bez(U(0.70, 1.15), U(0.89, 1.01), U(1.03, 0.90), U(1.02, 0.48), 34));
+  taperStroke(x, tail, t => fs * (0.028 + 0.155 * Math.pow(1 - t, 1.15)));
+
+  if (mode === 'wrap') {
+    const lead = bez(U(0.06, 0.72), U(-0.13, 0.48), U(-0.07, -0.03), U(0.18, -0.12), 46);
+    taperStroke(x, lead, t => fs * (0.02 + 0.13 * Math.pow(1 - t, 1.35)));
+  }
+  return o;
+}
+
+/* =====================================================================
+   FONTS + PRESETS
+   ===================================================================== */
+const FONTS = {
+  'Bungee': { w: 400, g: 'Display / poster' },
+  'Bungee Shade': { w: 400, g: 'Display / poster' },
+  'Titan One': { w: 400, g: 'Display / poster' },
+  'Archivo Black': { w: 400, g: 'Display / poster' },
+  'Anton': { w: 400, g: 'Display / poster' },
+  'Alfa Slab One': { w: 400, g: 'Display / poster' },
+  'Fredoka': { w: 700, g: 'Round / balloon' },
+  'Baloo 2': { w: 800, g: 'Round / balloon' },
+  'Bagel Fat One': { w: 400, g: 'Round / balloon' },
+  'Big Shot One': { w: 400, g: 'Retro / groovy' },
+  'Rampart One': { w: 400, g: 'Retro / groovy' },
+  'Monoton': { w: 400, g: 'Retro / groovy' },
+  'Faster One': { w: 400, g: 'Retro / groovy' },
+  'Rubik Spray Paint': { w: 400, g: 'Street / stencil' },
+  'Permanent Marker': { w: 400, g: 'Street / stencil' },
+  'Saira Stencil One': { w: 400, g: 'Street / stencil' },
+  'Stardos Stencil': { w: 700, g: 'Street / stencil' },
+  'Plaster': { w: 400, g: 'Street / stencil' },
+  'Creepster': { w: 400, g: 'Street / stencil' },
+  'Pacifico': { w: 400, g: 'Script / brush' },
+  'Kaushan Script': { w: 400, g: 'Script / brush' },
+  'Yellowtail': { w: 400, g: 'Script / brush' },
+  'Lobster': { w: 400, g: 'Script / brush' },
+  'Lobster Two': { w: 700, g: 'Script / brush' },
+  'Courgette': { w: 400, g: 'Script / brush' },
+  'Mr Dafoe': { w: 400, g: 'Script / brush' },
+  'Norican': { w: 400, g: 'Script / brush' },
+  'Yesteryear': { w: 400, g: 'Script / brush' },
+  'Berkshire Swash': { w: 400, g: 'Script / brush' },
+  'Grand Hotel': { w: 400, g: 'Script / brush' }
+};
+
+const PRESETS = {
+  graffiti: {
+    name: 'Joyful graffiti', font: 'Bungee',
+    cols: ['#ffe11a', '#ff1f8f', '#00d9ff', '#170a20'],
+    bg: ['#3d1c49', '#100615'], rot: -1.6, ls: 0.015, warp: 0,
+    accents: { drips: 4, dots: 6 }, render: renderGraffiti
+  },
+  stencil: {
+    name: 'Spray stencil', font: 'Saira Stencil One',
+    cols: ['#141414', '#2b2b2b', '#000000', '#101010'],
+    bg: ['#f4f1e9', '#cfcabc'], rot: 0, ls: 0.07, warp: 0, render: renderStencil
+  },
+  breeze: {
+    name: 'Flowing breeze', font: 'Pacifico',
+    cols: ['#ffffff', '#ff86a8', '#a90f3c', '#1a1015'],
+    bg: ['#fbfbfc', '#dfdde4'], rot: -2.4, ls: 0, warp: 0,
+    accents: { swoosh: true }, render: renderBreeze
+  },
+  groovy: {
+    name: 'Psychedelic 70s', font: 'Big Shot One',
+    cols: ['#3a2318', '#6b3a1d', '#e2653c', '#f7f1e0'],
+    bg: ['#f0e4cb', '#d3bd97'], rot: 0, ls: 0.03, warp: 0.4, render: renderGroovy
+  },
+  clay: {
+    name: 'Clay balloon', font: 'Baloo 2',
+    cols: ['#ff85bd', '#f0359a', '#a80f63', '#28001a'],
+    bg: ['#151517', '#000000'], rot: 0, ls: 0.02, warp: 0, render: renderClay
+  },
+  chrome: {
+    name: 'Liquid chrome', font: 'Archivo Black',
+    cols: ['#ffffff', '#b9dcff', '#274c78', '#0c1826'],
+    bg: ['#243244', '#05080d'], rot: 0, skew: -5, ls: 0.01, warp: 0, render: renderChrome
+  },
+  inkscript: {
+    name: 'Ink script', font: 'Mr Dafoe',
+    cols: ['#ffffff', '#18181b', '#dcdcde', '#18181b'],
+    bg: ['#ffffff', '#eeeef0'], rot: -2.2, ls: 0, warp: 0, swash: 'wrap', render: renderInkScript
+  },
+  gold: {
+    name: 'Glossy gold', font: 'Archivo Black',
+    cols: ['#ffe483', '#e5a020', '#6d3c00', '#0e5216'],
+    bg: ['#4fae18', '#1c5c07'], rot: 0, skew: -3, ls: 0.01, warp: 0, render: renderChrome
+  },
+  inked: {
+    name: 'Inked script', font: 'Pacifico',
+    cols: ['#ffffff', '#ececed', '#d2d2d6', '#17171a'],
+    bg: ['#ffffff', '#e8e8ec'], rot: -2, ls: 0, warp: 0, render: renderInked
+  }
+};
+
+/* =====================================================================
+   STAGE BUILD  (text → silhouette mask + accents)
+   ===================================================================== */
+function buildMask(W, H, o, p) {
+  const fam = o.font, weight = (FONTS[fam] || { w: 400 }).w;
+  const text = (o.text || ' ').trim() || ' ';
+  const c = C(W, H), x = X(c);
+  const setFont = fs => {
+    x.font = weight + ' ' + fs + 'px "' + fam + '", sans-serif';
+    if ('letterSpacing' in x) x.letterSpacing = (p.ls * fs).toFixed(2) + 'px';
+  };
+
+  const probe = 200;
+  setFont(probe);
+  let m = x.measureText(text);
+  const wR = Math.max(0.05, m.width / probe);
+  const aR = (m.actualBoundingBoxAscent || probe * 0.75) / probe;
+  const dR = (m.actualBoundingBoxDescent || probe * 0.22) / probe;
+
+  const swash = o.swash && o.swash !== 'off';
+  const availW = W * (swash ? 0.7 : 0.74), availH = H * (swash ? 0.4 : 0.56);
+  let fs = Math.min(availW / wR, availH / (aR + dR)) * (o.size || 1);
+  fs = Math.max(12, fs);
+
+  setFont(fs);
+  m = x.measureText(text);
+  const asc = m.actualBoundingBoxAscent || fs * 0.75;
+  const desc = m.actualBoundingBoxDescent || fs * 0.22;
+  const tw = m.width;
+
+  x.textAlign = 'center';
+  x.textBaseline = 'alphabetic';
+  x.fillStyle = '#fff';
+  const lift = swash ? -(asc + desc) * 0.16 : 0;
+  x.save();
+  x.translate(W / 2, H / 2 + lift);
+  if (p.rot) x.rotate(p.rot * Math.PI / 180);
+  if (p.skew) x.transform(1, 0, Math.tan(-p.skew * Math.PI / 180), 1, 0, 0);
+  x.fillText(text, 0, (asc - desc) / 2);
+  x.restore();
+
+  const bbox = { x: W / 2 - tw / 2, y: H / 2 + lift - (asc + desc) / 2, w: tw, h: asc + desc };
+  return { mask: c, fs: fs, bbox: bbox };
+}
+
+function addAccents(mask, fs, rnd, acc, bbox) {
+  const o = C(mask.width, mask.height), x = X(o);
+  x.drawImage(mask, 0, 0);
+  x.fillStyle = '#fff';
+
+  if (acc.drips) {
+    const s = alphaScan(mask), cols = [];
+    for (let i = 0; i < s.bot.length; i++) if (s.bot[i] >= 0) cols.push(i);
+    if (cols.length) {
+      const picked = [];
+      let guard = 0;
+      while (picked.length < acc.drips && guard++ < 500) {
+        const cx = cols[Math.floor(rnd() * cols.length)];
+        if (picked.some(v => Math.abs(v - cx) < fs * 0.55)) continue;
+        picked.push(cx);
+      }
+      picked.forEach(cx => {
+        const wd = fs * (0.055 + rnd() * 0.05), r = wd / 2;
+        const len = fs * (0.16 + rnd() * 0.46);
+        const y0 = s.bot[cx] - fs * 0.06;
+        x.beginPath(); x.rect(cx - r, y0, wd, Math.max(1, len - r)); x.fill();
+        x.beginPath(); x.arc(cx, y0 + len - r, r * 1.18, 0, Math.PI * 2); x.fill();
+      });
+    }
+  }
+  if (acc.dots) {
+    for (let i = 0; i < acc.dots; i++) {
+      const side = rnd() < 0.5 ? -1 : 1;
+      const px = bbox.x + bbox.w * (rnd() * 1.16 - 0.08);
+      const py = bbox.y + (side < 0 ? -fs * (0.1 + rnd() * 0.3) : bbox.h + fs * (0.08 + rnd() * 0.26));
+      x.beginPath(); x.arc(px, py, fs * (0.012 + rnd() * 0.035), 0, Math.PI * 2); x.fill();
+    }
+  }
+  return o;
+}
+
+function makeStage(W, H, o, p) {
+  const base = buildMask(W, H, o, p);
+  let mask = base.mask;
+  const fs = base.fs;
+  const rnd = mulberry32(hash((o.text || '') + o.preset + Math.round(o.seed || 0)));
+  if (o.swash && o.swash !== 'off') mask = addFlourish(mask, fs, base.bbox, o.swash);
+  if (o.warp > 0.01) mask = warpWave(mask, fs * 0.14 * o.warp, 1.7, fs * 0.05 * o.warp);
+  const st = { W: W, H: H, fs: fs, mask: mask, bbox: base.bbox, rnd: rnd, cols: o.cols, depth: o.depth };
+  st.shape = p.accents && (p.accents.drips || p.accents.dots) ? addAccents(mask, fs, rnd, p.accents, st.bbox) : mask;
+  return st;
+}
+
+/* =====================================================================
+   PRESET RENDERERS
+   ===================================================================== */
+function renderGraffiti(out, st) {
+  const mask = st.mask, shape = st.shape, fs = st.fs, b = st.bbox, c = st.cols;
+  const sil = dilate(shape, fs * 0.055);
+  const dep = fs * 0.13 * st.depth, dx = dep * 0.72, dy = dep;
+
+  // neon halo
+  out.globalAlpha = 0.85;
+  out.drawImage(tint(blur(dilate(sil, fs * 0.02), fs * 0.09), c[1]), 0, 0);
+  out.globalAlpha = 0.55;
+  out.drawImage(tint(blur(sil, fs * 0.2), c[2]), 0, 0);
+  out.globalAlpha = 1;
+
+  // extrusion
+  if (dep > 0.6) {
+    const ext = accum(sil, dx, dy, Math.max(10, Math.ceil(dep)));
+    out.drawImage(tintG(ext, x => vGrad(x, b, [[0, dk(c[1], 0.55)], [0.6, dk(c[3], 0.1)], [1, dk(c[3], 0.45)]], dep)), 0, 0);
+    out.drawImage(tint(blur(edge(accum(sil, dx, dy, 12), 0, -fs * 0.02), fs * 0.01), 'rgba(255,255,255,.10)'), 0, 0);
+  }
+
+  // hard outline + face
+  out.drawImage(tint(sil, dk(c[3], 0.25)), 0, 0);
+  out.drawImage(tintG(shape, x => vGrad(x, b, [[0, lt(c[0], 0.25)], [0.3, c[0]], [0.56, c[1]], [0.82, c[2]], [1, lt(c[2], 0.35)]])), 0, 0);
+
+  // top gloss + bottom rim
+  const gl = C(st.W, st.H), gx = X(gl);
+  const g = gx.createLinearGradient(0, b.y - fs * 0.05, 0, b.y + b.h * 0.5);
+  g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  gx.fillStyle = g; gx.fillRect(0, 0, st.W, st.H);
+  out.drawImage(maskTo(gl, shape), 0, 0);
+  out.drawImage(maskTo(tint(blur(edge(shape, 0, -fs * 0.05), fs * 0.02), 'rgba(20,0,25,.4)'), shape), 0, 0);
+}
+
+function renderStencil(out, st) {
+  const mask = st.mask, fs = st.fs, c = st.cols, ink = c[0];
+  const boxes = glyphBoxes(mask, Math.round(Math.max(2, fs * 0.05)));
+  const cards = C(st.W, st.H), cx = X(cards);
+  const lets = C(st.W, st.H), lx = X(lets);
+
+  boxes.forEach(bx => {
+    const pad = fs * 0.15;
+    const sx = bx.x0 - pad, sy = bx.y0 - pad;
+    const sw = (bx.x1 - bx.x0) + pad * 2, sh = (bx.y1 - bx.y0) + pad * 2;
+    const mx = sx + sw / 2, my = sy + sh / 2;
+    const ang = (st.rnd() - 0.5) * 0.13, jx = (st.rnd() - 0.5) * fs * 0.04, jy = (st.rnd() - 0.5) * fs * 0.05;
+
+    cx.save();
+    cx.translate(mx + jx, my + jy); cx.rotate(ang);
+    cx.shadowColor = 'rgba(30,24,14,.4)'; cx.shadowBlur = fs * 0.06; cx.shadowOffsetY = fs * 0.022;
+    roundRect(cx, -sw / 2, -sh / 2, sw, sh, fs * 0.014);
+    cx.fillStyle = '#fbf9f3'; cx.fill();
+    cx.shadowColor = 'transparent';
+    cx.globalAlpha = 0.5; cx.strokeStyle = 'rgba(120,112,96,.5)'; cx.lineWidth = Math.max(1, fs * 0.004); cx.stroke(); cx.globalAlpha = 1;
+    cx.restore();
+
+    lx.save();
+    lx.translate(mx + jx, my + jy); lx.rotate(ang);
+    lx.drawImage(mask, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    lx.restore();
+  });
+
+  out.drawImage(cards, 0, 0);
+
+  // overspray dust
+  out.globalAlpha = 0.5;
+  out.drawImage(erode(tint(blur(lets, fs * 0.1), ink), holeNoise(st.W, st.H, Math.max(1, fs * 0.013), 0.87, st.rnd)), 0, 0);
+  out.globalAlpha = 0.42;
+  out.drawImage(tint(blur(lets, fs * 0.03), ink), 0, 0);
+  out.globalAlpha = 1;
+
+  // gritty core
+  out.drawImage(erode(tint(lets, ink), holeNoise(st.W, st.H, Math.max(1, fs * 0.006), 0.24, st.rnd)), 0, 0);
+  // thin worn patches where the spray skipped the paper
+  out.globalAlpha = 0.4;
+  out.drawImage(maskTo(erode(tint(lets, lt(ink, 0.62)), holeNoise(st.W, st.H, Math.max(1, fs * 0.012), 0.62, st.rnd)), lets), 0, 0);
+  out.globalAlpha = 1;
+}
+
+function renderBreeze(out, st) {
+  const mask = st.mask, fs = st.fs, b = st.bbox, c = st.cols;
+  const ow = fs * 0.024;
+  const ink = dilate(mask, ow);
+  const ring = dilate(mask, ow * 2.7);
+  const d = fs * 0.04 * (0.45 + st.depth * 0.55);
+
+  out.globalAlpha = 0.3;
+  out.drawImage(tint(blur(ring, fs * 0.05), '#000'), d * 1.5, d * 2.4);
+  out.globalAlpha = 1;
+
+  // brush swoosh
+  const y = b.y + b.h * 1.02;
+  out.save();
+  out.beginPath();
+  out.moveTo(b.x - fs * 0.12, y);
+  out.quadraticCurveTo(b.x + b.w * 0.5, y + fs * 0.2, b.x + b.w + fs * 0.14, y - fs * 0.03);
+  out.lineTo(b.x + b.w + fs * 0.18, y + fs * 0.04);
+  out.quadraticCurveTo(b.x + b.w * 0.5, y + fs * 0.29, b.x - fs * 0.14, y + fs * 0.06);
+  out.closePath();
+  out.fillStyle = c[3]; out.fill();
+  out.restore();
+
+  out.drawImage(tint(ring, c[2]), d * 0.9, d * 1.35);
+  out.drawImage(tint(ink, c[3]), 0, 0);
+  out.drawImage(tint(dilate(mask, fs * 0.008), '#fffdfd'), 0, 0);
+  out.drawImage(tintG(mask, x => vGrad(x, b, [[0, '#ffffff'], [0.28, lt(c[1], 0.5)], [0.55, c[1]], [0.86, c[2]], [1, dk(c[2], 0.3)]])), 0, 0);
+
+  // glossy streak
+  const gl = C(st.W, st.H), gx = X(gl);
+  gx.save();
+  gx.translate(b.x + b.w / 2, b.y + b.h * 0.33); gx.rotate(-0.05);
+  const g = gx.createLinearGradient(0, -b.h * 0.16, 0, b.h * 0.16);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.45, 'rgba(255,255,255,.85)');
+  g.addColorStop(0.6, 'rgba(255,255,255,.35)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  gx.fillStyle = g; gx.fillRect(-b.w, -b.h * 0.16, b.w * 2, b.h * 0.32);
+  gx.restore();
+  out.drawImage(maskTo(gl, mask), 0, 0);
+
+  // specular edge
+  out.drawImage(maskTo(tint(blur(edge(mask, fs * 0.012, fs * 0.012), fs * 0.005), 'rgba(255,255,255,.95)'), mask), 0, 0);
+  out.drawImage(maskTo(tint(blur(edge(mask, -fs * 0.014, -fs * 0.014), fs * 0.008), rgba(dk(c[2], 0.4), 0.5)), mask), 0, 0);
+}
+
+/* Sticker-cut lettering: white face, heavy ink outline, hard solid extrusion
+   ringed by a white keyline, and a grey offset copy sitting behind it. */
+function renderInked(out, st) {
+  const mask = st.mask, fs = st.fs, b = st.bbox, c = st.cols;
+  const ow = fs * 0.05;            // ink outline weight
+  const gap = ow * 0.75;           // white keyline riding the extrusion
+  const ink = dilate(mask, ow);
+  const shell = dilate(mask, ow + gap);
+  const dep = Math.max(0.001, fs * 0.15 * st.depth);
+  const dx = dep * 0.62, dy = dep;
+  const steps = Math.max(12, Math.ceil(dep));
+
+  // grey offset copy, swept so it stays attached to the letters
+  out.globalAlpha = 0.5;
+  out.drawImage(tint(blur(shell, fs * 0.035), c[2]), dx * 2.4, dy * 2.5);
+  out.globalAlpha = 1;
+  out.drawImage(tint(accum(shell, dx * 1.75, dy * 1.75, steps), c[2]), 0, 0);
+
+  // white keyline sweep, then the solid ink extrusion on top of it
+  out.drawImage(tint(accum(shell, dx, dy, steps), lt(c[0], 0.65)), 0, 0);
+  out.drawImage(tint(accum(ink, dx, dy, steps), c[3]), 0, 0);
+
+  // front outline + face
+  out.drawImage(tint(ink, c[3]), 0, 0);
+  out.drawImage(tintG(mask, x => vGrad(x, b, [[0, c[0]], [0.62, c[0]], [1, c[1]]])), 0, 0);
+
+  // faint modelling so the monoline strokes read as ribbon, not flat fill
+  const d = fs * 0.02;
+  out.drawImage(maskTo(tint(blur(edge(mask, -d, -d), d * 0.9), rgba(c[2], 0.55)), mask), 0, 0);
+  out.drawImage(maskTo(tint(blur(edge(mask, d * 0.8, d * 0.8), d * 0.7), 'rgba(255,255,255,.75)'), mask), 0, 0);
+}
+
+function renderGroovy(out, st) {
+  const mask = st.mask, fs = st.fs, b = st.bbox, c = st.cols;
+  const r1 = dilate(mask, fs * 0.048);
+  const r2 = dilate(mask, fs * 0.1);
+  const r3 = dilate(mask, fs * 0.155);
+  const d = fs * 0.05 * (0.35 + st.depth * 0.65);
+
+  out.globalAlpha = 0.26;
+  out.drawImage(tint(blur(r3, fs * 0.05), '#000'), d * 0.9, d * 1.8);
+  out.globalAlpha = 1;
+
+  out.drawImage(tint(r3, c[2]), d * 0.55, d * 1.0);
+  out.drawImage(tint(r2, dk(c[2], 0.55)), 0, 0);
+  out.drawImage(tint(r1, c[3]), 0, 0);
+  out.drawImage(tintG(mask, x => vGrad(x, b, [[0, lt(c[0], 0.28)], [0.45, c[0]], [1, c[1]]])), 0, 0);
+
+  // sticker sheen
+  const gl = C(st.W, st.H), gx = X(gl);
+  const g = gx.createLinearGradient(0, b.y, 0, b.y + b.h * 0.42);
+  g.addColorStop(0, 'rgba(255,255,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  gx.fillStyle = g; gx.fillRect(0, 0, st.W, st.H);
+  out.drawImage(maskTo(gl, mask), 0, 0);
+  out.drawImage(maskTo(tint(blur(edge(mask, 0, -fs * 0.03), fs * 0.015), 'rgba(0,0,0,.3)'), mask), 0, 0);
+}
+
+function renderClay(out, st) {
+  const fs = st.fs, b = st.bbox, c = st.cols;
+  const puff = dilate(st.mask, fs * 0.032);
+  const d = fs * 0.055 * (0.55 + st.depth * 0.45);
+
+  // contact shadow
+  out.globalAlpha = 0.55;
+  out.drawImage(tint(blur(puff, fs * 0.09), '#000'), d * 0.4, d * 1.9);
+  out.globalAlpha = 1;
+
+  out.drawImage(tintG(puff, x => vGrad(x, b, [[0, lt(c[0], 0.18)], [0.5, c[1]], [1, dk(c[2], 0.1)]])), 0, 0);
+
+  // occlusion inside bottom-right
+  out.drawImage(maskTo(tint(blur(edge(puff, -d, -d), d * 0.95), rgba(dk(c[2], 0.6), 0.9)), puff), 0, 0);
+  // light wrap top-left
+  out.globalCompositeOperation = 'screen';
+  out.drawImage(maskTo(tint(blur(edge(puff, d * 0.85, d * 0.85), d * 0.9), rgba(lt(c[0], 0.65), 0.5)), puff), 0, 0);
+  out.globalCompositeOperation = 'source-over';
+
+  // soft key highlight
+  const hl = C(st.W, st.H), hx = X(hl);
+  const cxp = b.x + b.w * 0.3, cyp = b.y + b.h * 0.16;
+  const rg = hx.createRadialGradient(cxp, cyp, 0, cxp, cyp, Math.max(b.w, b.h) * 0.62);
+  rg.addColorStop(0, 'rgba(255,255,255,.42)');
+  rg.addColorStop(0.55, 'rgba(255,255,255,.1)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  hx.fillStyle = rg; hx.fillRect(0, 0, st.W, st.H);
+  out.drawImage(maskTo(hl, puff), 0, 0);
+
+  // bounce light along the bottom
+  out.drawImage(maskTo(tint(blur(edge(puff, 0, d * 1.3), d * 0.8), rgba(lt(c[0], 0.8), 0.35)), puff), 0, 0);
+
+  // foam grain
+  out.globalCompositeOperation = 'overlay';
+  out.globalAlpha = 0.2;
+  out.drawImage(maskTo(grain(st.W, st.H, Math.max(1, fs * 0.007), st.rnd), puff), 0, 0);
+  out.globalAlpha = 1;
+  out.globalCompositeOperation = 'source-over';
+}
+
+function renderChrome(out, st) {
+  const mask = st.mask, fs = st.fs, b = st.bbox, c = st.cols;
+  const key = dilate(mask, fs * 0.042);
+  const dep = fs * 0.14 * st.depth, dx = dep * 0.78, dy = dep;
+
+  out.globalAlpha = 0.5;
+  out.drawImage(tint(blur(key, fs * 0.07), '#000'), dx * 1.1, dy * 1.4);
+  out.globalAlpha = 1;
+
+  if (dep > 0.6) {
+    const ext = accum(key, dx, dy, Math.max(10, Math.ceil(dep)));
+    out.drawImage(tintG(ext, x => vGrad(x, b, [[0, lt(c[3], 0.3)], [0.5, c[3]], [1, dk(c[3], 0.5)]], dep)), 0, 0);
+    out.drawImage(maskTo(tint(blur(edge(ext, -dx * 0.15, -dy * 0.15), fs * 0.01), 'rgba(255,255,255,.16)'), ext), 0, 0);
+  }
+
+  // white keyline, dark seam, metal face
+  out.drawImage(tintG(key, x => vGrad(x, b, [[0, '#ffffff'], [0.55, '#f4f4f2'], [1, lt(c[3], 0.5)]])), 0, 0);
+  out.drawImage(tint(dilate(mask, fs * 0.016), dk(c[2], 0.45)), 0, 0);
+  out.drawImage(tintG(mask, x => vGrad(x, b, [
+    [0, lt(c[0], 0.35)], [0.16, c[0]], [0.4, c[1]], [0.49, dk(c[2], 0.25)],
+    [0.55, c[1]], [0.78, lt(c[0], 0.1)], [1, dk(c[1], 0.3)]
+  ])), 0, 0);
+
+  // bevel
+  const d = fs * 0.015;
+  out.drawImage(maskTo(tint(blur(edge(mask, d, d), d * 0.55), 'rgba(255,255,255,.92)'), mask), 0, 0);
+  out.drawImage(maskTo(tint(blur(edge(mask, -d, -d), d * 0.6), 'rgba(0,0,0,.5)'), mask), 0, 0);
+
+  // horizon glare
+  const gl = C(st.W, st.H), gx = X(gl);
+  gx.save();
+  gx.translate(b.x + b.w / 2, b.y + b.h * 0.3); gx.rotate(-0.1);
+  const g = gx.createLinearGradient(0, -b.h * 0.13, 0, b.h * 0.13);
+  g.addColorStop(0, 'rgba(255,255,255,0)');
+  g.addColorStop(0.5, 'rgba(255,255,255,.6)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  gx.fillStyle = g; gx.fillRect(-b.w, -b.h * 0.13, b.w * 2, b.h * 0.26);
+  gx.restore();
+  out.drawImage(maskTo(gl, mask), 0, 0);
+}
+
+function renderInkScript(out, st) {
+  const mask = st.mask, fs = st.fs, b = st.bbox, c = st.cols;
+  const ow = fs * 0.05;                                  // outline weight
+  const sil = dilate(mask, ow);
+  const dep = fs * 0.11 * st.depth, dx = dep * 0.85, dy = dep * 0.8;
+
+  // the whole extruded mass, so the keyline and paper shadow follow the sweep
+  const body = dep > 0.5 ? accum(sil, dx, dy, Math.max(10, Math.ceil(dep))) : sil;
+  const keyline = dilate(body, ow * 0.6);
+
+  // flat paper shadow, cast further out
+  out.drawImage(tint(keyline, c[2]), dx * 0.55 + fs * 0.02, dy * 0.6 + fs * 0.03);
+  // white separating keyline
+  out.drawImage(tint(keyline, lt(c[0], 0.85)), 0, 0);
+  // solid ink extrusion + front outline
+  out.drawImage(tintG(body, x => vGrad(x, b, [[0, lt(c[3], 0.08)], [1, dk(c[3], 0.25)]], dep)), 0, 0);
+  out.drawImage(tint(sil, c[1]), 0, 0);
+  // face
+  out.drawImage(tintG(mask, x => vGrad(x, b, [[0, lt(c[0], 0.6)], [0.6, c[0]], [1, dk(c[0], 0.05)]])), 0, 0);
+  // faint contact shading inside the strokes, bottom-right
+  out.drawImage(maskTo(tint(blur(edge(mask, -fs * 0.022, -fs * 0.022), fs * 0.014), rgba(c[1], 0.16)), mask), 0, 0);
+  // crisp highlight along the top-left of each stroke
+  out.drawImage(maskTo(tint(blur(edge(mask, fs * 0.012, fs * 0.012), fs * 0.004), 'rgba(255,255,255,.75)'), mask), 0, 0);
+}
+
+/* =====================================================================
+   BACKDROP + COMPOSE
+   ===================================================================== */
+function paintBG(out, W, H, o, p) {
+  let a, bq;
+  if (o.bg === 'dark') { a = '#17161a'; bq = '#000000'; }
+  else if (o.bg === 'light') { a = '#ffffff'; bq = '#d7d5cf'; }
+  else { a = p.bg[0]; bq = p.bg[1]; }
+  const g = out.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+  g.addColorStop(0, a); g.addColorStop(1, bq);
+  out.fillStyle = g; out.fillRect(0, 0, W, H);
+  out.globalAlpha = 0.05;
+  out.globalCompositeOperation = 'overlay';
+  out.drawImage(grain(W, H, 2, mulberry32(9)), 0, 0);
+  out.globalCompositeOperation = 'source-over';
+  out.globalAlpha = 1;
+}
+
+function renderTo(cv, W, H, o) {
+  cv.width = W; cv.height = H;
+  const out = X(cv);
+  out.clearRect(0, 0, W, H);
+  const p = PRESETS[o.preset];
+  if (o.bg !== 'none') paintBG(out, W, H, o, p);
+  const st = makeStage(W, H, o, p);
+  p.render(out, st, o, p);
+  out.globalCompositeOperation = 'source-over';
+  out.globalAlpha = 1;
+  return st;
+}
+
+function trimCanvas(cv, pad) {
+  const w = cv.width, h = cv.height;
+  const d = X(cv).getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      if (d[(row + x) * 4 + 3] > 4) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return cv;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const o = C(x1 - x0 + 1, y1 - y0 + 1);
+  X(o).drawImage(cv, -x0, -y0);
+  return o;
+}
+
+/* =====================================================================
+   APP STATE + UI
+   ===================================================================== */
+const S = {
+  text: 'GRAFFITI', preset: 'graffiti', font: PRESETS.graffiti.font,
+  size: 1, depth: 1, warp: 0, swash: 'off', cols: PRESETS.graffiti.cols.slice(),
+  bg: 'preset', seed: 1
+};
+
+const el = {
+  canvas: document.getElementById('canvas'),
+  stage: document.getElementById('stage'),
+  txt: document.getElementById('txt'),
+  presets: document.getElementById('presets'),
+  font: document.getElementById('font'),
+  note: document.getElementById('note'),
+  busy: document.getElementById('busy')
+};
+
+/* preset tiles */
+Object.keys(PRESETS).forEach(k => {
+  const p = PRESETS[k];
+  const b = document.createElement('button');
+  b.className = 'tile';
+  b.type = 'button';
+  b.dataset.preset = k;
+  b.setAttribute('aria-pressed', k === S.preset ? 'true' : 'false');
+  b.innerHTML = '<span>' + p.name + '</span><div class="swatch">' +
+    p.cols.slice(0, 3).map(c => '<i style="background:' + c + '"></i>').join('') + '</div>';
+  b.addEventListener('click', () => selectPreset(k));
+  el.presets.appendChild(b);
+});
+
+/* font list, grouped */
+(function () {
+  const groups = {};
+  Object.keys(FONTS).forEach(f => { (groups[FONTS[f].g] = groups[FONTS[f].g] || []).push(f); });
+  Object.keys(groups).forEach(g => {
+    const og = document.createElement('optgroup');
+    og.label = g;
+    groups[g].forEach(f => {
+      const op = document.createElement('option');
+      op.value = f; op.textContent = f;
+      og.appendChild(op);
+    });
+    el.font.appendChild(og);
+  });
+})();
+
+function syncUI() {
+  el.font.value = S.font;
+  document.getElementById('size').value = S.size;
+  document.getElementById('depth').value = S.depth;
+  document.getElementById('warp').value = S.warp;
+  document.getElementById('sizeV').textContent = Math.round(S.size * 100) + '%';
+  document.getElementById('depthV').textContent = Math.round(S.depth * 100) + '%';
+  document.getElementById('warpV').textContent = Math.round(S.warp * 100) + '%';
+  for (let i = 0; i < 4; i++) document.getElementById('c' + i).value = S.cols[i];
+  el.presets.querySelectorAll('.tile').forEach(t =>
+    t.setAttribute('aria-pressed', t.dataset.preset === S.preset ? 'true' : 'false'));
+  document.querySelectorAll('#bg button').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.bg === S.bg ? 'true' : 'false'));
+  document.querySelectorAll('#swash button').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.swash === S.swash ? 'true' : 'false'));
+  el.note.textContent = PRESETS[S.preset].name + ' · ' + S.font;
+}
+
+function selectPreset(k) {
+  const p = PRESETS[k];
+  S.preset = k;
+  S.font = p.font;
+  S.cols = p.cols.slice();
+  S.warp = p.warp || 0;
+  S.swash = p.swash || 'off';
+  syncUI();
+  paint();
+}
+
+/* ---------- render loop ---------- */
+let pending = null, rendering = false;
+const loaded = {};
+
+async function ensureFont(fam, text) {
+  const key = fam + '|' + (text || '').length;
+  if (loaded[key]) return;
+  try { await document.fonts.load((FONTS[fam] || { w: 400 }).w + ' 200px "' + fam + '"', text || 'Ag'); } catch (e) { }
+  loaded[key] = true;
+}
+
+function paint() {
+  clearTimeout(pending);
+  pending = setTimeout(run, 90);
+}
+
+async function run() {
+  if (rendering) { paint(); return; }
+  rendering = true;
+  const slow = setTimeout(() => el.busy.classList.add('on'), 220);
+  await ensureFont(S.font, S.text);
+  await new Promise(r => requestAnimationFrame(r));
+  try {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(320, el.stage.clientWidth), h = Math.max(260, el.stage.clientHeight);
+    renderTo(el.canvas, Math.round(w * dpr), Math.round(h * dpr), S);
+  } catch (e) {
+    console.error(e);
+  }
+  clearTimeout(slow);
+  el.busy.classList.remove('on');
+  rendering = false;
+}
+
+/* ---------- export ---------- */
+function exportPNG(scale) {
+  const transparent = document.getElementById('trans').checked;
+  const doTrim = document.getElementById('trim').checked;
+  const w = Math.max(320, el.stage.clientWidth), h = Math.max(260, el.stage.clientHeight);
+  const cap = 4200;
+  const s = Math.max(1, Math.min(scale * 1.5, cap / Math.max(w, h)));
+  let cv = C(w * s, h * s);
+  renderTo(cv, cv.width, cv.height, Object.assign({}, S, { bg: transparent ? 'none' : S.bg }));
+  if (doTrim) cv = trimCanvas(cv, Math.round(12 * s));
+  const a = document.createElement('a');
+  a.download = (S.text || 'letterpress').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + S.preset + '@' + scale + 'x.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+
+/* ---------- wiring ---------- */
+el.txt.addEventListener('input', e => { S.text = e.target.value; paint(); });
+el.font.addEventListener('change', e => { S.font = e.target.value; syncUI(); paint(); });
+
+['size', 'depth', 'warp'].forEach(id => {
+  document.getElementById(id).addEventListener('input', e => {
+    S[id] = parseFloat(e.target.value);
+    document.getElementById(id + 'V').textContent = Math.round(S[id] * 100) + '%';
+    paint();
+  });
+});
+
+for (let i = 0; i < 4; i++) {
+  document.getElementById('c' + i).addEventListener('input', e => { S.cols[i] = e.target.value; paint(); });
+}
+document.getElementById('resetCols').addEventListener('click', () => {
+  S.cols = PRESETS[S.preset].cols.slice(); syncUI(); paint();
+});
+
+document.querySelectorAll('#bg button').forEach(b => {
+  b.addEventListener('click', () => { S.bg = b.dataset.bg; syncUI(); paint(); });
+});
+
+document.querySelectorAll('#swash button').forEach(b => {
+  b.addEventListener('click', () => { S.swash = b.dataset.swash; syncUI(); paint(); });
+});
+
+document.getElementById('shuffle').addEventListener('click', () => {
+  const p = PRESETS[S.preset];
+  const r = mulberry32(Date.now() & 0xffffff);
+  S.seed = Math.floor(r() * 1e6);
+  S.cols = p.cols.map((c, i) => {
+    const hue = (r() - 0.5) * 0.4;
+    return i === 3 ? dk(mix(c, p.cols[(i + 1) % 3], Math.abs(hue)), 0.05) : mix(c, hue > 0 ? lt(c, 0.35) : dk(c, 0.3), Math.abs(hue) * 2);
+  });
+  const fams = Object.keys(FONTS).filter(f => FONTS[f].g === FONTS[p.font].g);
+  S.font = fams[Math.floor(r() * fams.length)] || p.font;
+  syncUI(); paint();
+});
+
+document.getElementById('fontfile').addEventListener('change', async e => {
+  const msg = document.getElementById('fontfileMsg');
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Custom';
+  try {
+    const ff = new FontFace(name, await f.arrayBuffer());
+    await ff.load();
+    document.fonts.add(ff);
+    FONTS[name] = { w: 400, g: 'Your fonts' };
+    let og = el.font.querySelector('optgroup[label="Your fonts"]');
+    if (!og) { og = document.createElement('optgroup'); og.label = 'Your fonts'; el.font.insertBefore(og, el.font.firstChild); }
+    if (!og.querySelector('option[value="' + name + '"]')) {
+      const op = document.createElement('option');
+      op.value = name; op.textContent = name;
+      og.appendChild(op);
+    }
+    S.font = name;
+    msg.textContent = name + ' is ready — pick it under Your fonts.';
+    syncUI(); paint();
+  } catch (err) {
+    msg.textContent = 'That file could not be read as a font. Try .ttf, .otf or .woff2.';
+  }
+});
+
+document.querySelectorAll('.export button').forEach(b => {
+  b.addEventListener('click', () => exportPNG(parseInt(b.dataset.scale, 10)));
+});
+
+let ro;
+if ('ResizeObserver' in window) {
+  ro = new ResizeObserver(() => paint());
+  ro.observe(el.stage);
+} else {
+  window.addEventListener('resize', paint);
+}
+
+/* boot */
+syncUI();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+{
+ "canary": [
+  "CANARY — no marks are emitted at all",
+  [
+   [
+    "  let s = `q\\n/All CS ${n(MARK_WEIGHT_PT)} w 1 SCN\\n`;",
+    "  let s = \"\"; if (1) return s;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "crop marks are longer than the band and run off the sheet",
+   [
+    [
+     "const MARK_LEN_MM = 4;",
+     "const MARK_LEN_MM = 9;"
+    ]
+   ]
+  ],
+  [
+   "the crosshair is wider than half the band and crosses the bleed line",
+   [
+    [
+     "const REG_CROSS_MM = 2.25;",
+     "const REG_CROSS_MM = 4;"
+    ]
+   ]
+  ],
+  [
+   "the crosshair no longer reaches past the circle",
+   [
+    [
+     "const REG_RADIUS_MM = 1.5;",
+     "const REG_RADIUS_MM = 3;"
+    ]
+   ]
+  ],
+  [
+   "the hairline thickens to a visible rule that would print",
+   [
+    [
+     "const MARK_WEIGHT_PT = 0.25;",
+     "const MARK_WEIGHT_PT = 2;"
+    ]
+   ]
+  ],
+  [
+   "the crop marks run INWARD from the bleed edge, printing over artwork",
+   [
+    [
+     "    s += seg(bl - len, y, bl, y);\n    s += seg(br, y, br + len, y);",
+     "    s += seg(bl, y, bl + len, y);\n    s += seg(br - len, y, br, y);"
+    ]
+   ]
+  ],
+  [
+   "the horizontal crop marks are dropped, leaving the guillotine two edges",
+   [
+    [
+     "  for (const y of [y0, y1]){\n    s += seg(bl - len, y, bl, y);\n    s += seg(br, y, br + len, y);\n  }",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "the vertical crop marks are dropped",
+   [
+    [
+     "  for (const x of [x0, x1]){\n    s += seg(x, bb - len, x, bb);\n    s += seg(x, bt, x, bt + len);\n  }",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "only one corner pair is drawn, so the far edges have no marks",
+   [
+    [
+     "  for (const y of [y0, y1]){",
+     "  for (const y of [y0]){"
+    ]
+   ]
+  ],
+  [
+   "the crop marks sit on the BLEED line instead of the trim line",
+   [
+    [
+     "  for (const y of [y0, y1]){",
+     "  for (const y of [bb, bt]){"
+    ]
+   ]
+  ],
+  [
+   "the crop marks sit on the sheet edge instead of the trim line",
+   [
+    [
+     "  for (const x of [x0, x1]){",
+     "  for (const x of [0, W]){"
+    ]
+   ]
+  ],
+  [
+   "the marks stop short of the bleed edge, leaving a gap the cutter must guess",
+   [
+    [
+     "    s += seg(bl - len, y, bl, y);",
+     "    s += seg(bl - len - 3, y, bl - 3, y);"
+    ]
+   ]
+  ],
+  [
+   "the horizontal marks are drawn vertically, so nothing is collinear",
+   [
+    [
+     "    s += seg(bl - len, y, bl, y);",
+     "    s += seg(bl - len, y, bl, y + len);"
+    ]
+   ]
+  ],
+  [
+   "the trim inset is confused with the reserve, so the marks ignore the bleed",
+   [
+    [
+     "  const x0 = tIn, x1 = W - tIn, y0 = tIn, y1 = H - tIn;   // trim edges",
+     "  const x0 = rIn, x1 = W - rIn, y0 = rIn, y1 = H - rIn;   // trim edges"
+    ]
+   ]
+  ],
+  [
+   "the registration marks are dropped entirely",
+   [
+    [
+     "  for (const [cx, cy] of [[rIn / 2, H / 2], [W - rIn / 2, H / 2],\n                          [W / 2, rIn / 2], [W / 2, H - rIn / 2]]){",
+     "  for (const [cx, cy] of []){"
+    ]
+   ]
+  ],
+  [
+   "only two registration marks are drawn, so one axis cannot be aligned",
+   [
+    [
+     "  for (const [cx, cy] of [[rIn / 2, H / 2], [W - rIn / 2, H / 2],\n                          [W / 2, rIn / 2], [W / 2, H - rIn / 2]]){",
+     "  for (const [cx, cy] of [[rIn / 2, H / 2], [W - rIn / 2, H / 2]]){"
+    ]
+   ]
+  ],
+  [
+   "the registration marks are centred on the page, over the artwork",
+   [
+    [
+     "  for (const [cx, cy] of [[rIn / 2, H / 2], [W - rIn / 2, H / 2],\n                          [W / 2, rIn / 2], [W / 2, H - rIn / 2]]){",
+     "  for (const [cx, cy] of [[W / 2, H / 2]]){"
+    ]
+   ]
+  ],
+  [
+   "the bullseye loses its circle and becomes a bare cross",
+   [
+    [
+     "    s += circle(cx, cy, rad);",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "the bullseye loses its crosshair",
+   [
+    [
+     "    s += seg(cx - arm, cy, cx + arm, cy);\n    s += seg(cx, cy - arm, cx, cy + arm);",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "the circle is drawn at the crosshair radius, swallowing the cross",
+   [
+    [
+     "    s += circle(cx, cy, rad);",
+     "    s += circle(cx, cy, arm);"
+    ]
+   ]
+  ],
+  [
+   "the Bézier control ratio is wrong, so the circle is visibly not round",
+   [
+    [
+     "    const k = r * 0.5523;",
+     "    const k = r * 0.2;"
+    ]
+   ]
+  ],
+  [
+   "the marks are stroked in black, so they separate onto the K plate alone",
+   [
+    [
+     "  let s = `q\\n/All CS ${n(MARK_WEIGHT_PT)} w 1 SCN\\n`;",
+     "  let s = `q\\n0 0 0 RG ${n(MARK_WEIGHT_PT)} w\\n`;"
+    ]
+   ]
+  ],
+  [
+   "the tint is set with SC instead of SCN, which is not valid for a Separation",
+   [
+    [
+     "/All CS ${n(MARK_WEIGHT_PT)} w 1 SCN",
+     "/All CS ${n(MARK_WEIGHT_PT)} w 1 SC"
+    ]
+   ]
+  ],
+  [
+   "the All separation is dropped from the page resources, so /All CS names nothing",
+   [
+    [
+     "/Resources << /XObject << /Im0 4 0 R >> /ColorSpace << /All 7 0 R >> >> /Contents 5 0 R >>",
+     "/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"
+    ]
+   ]
+  ],
+  [
+   "the tint transform puts ink on the black plate only",
+   [
+    [
+     "  obj(6, \"<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 1 1 1] /N 1 >>\");",
+     "  obj(6, \"<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 0 0 1] /N 1 >>\");"
+    ]
+   ]
+  ],
+  [
+   "the separation becomes an ordinary spot colour rather than All",
+   [
+    [
+     "  obj(7, \"[/Separation /All /DeviceCMYK 6 0 R]\");",
+     "  obj(7, \"[/Separation /Spot1 /DeviceCMYK 6 0 R]\");"
+    ]
+   ]
+  ],
+  [
+   "the tint transform function is dropped and the colourspace dangles",
+   [
+    [
+     "  obj(6, \"<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [1 1 1 1] /N 1 >>\");",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "the marks are drawn before the artwork and covered by it",
+   [
+    [
+     "                + `q ${num(bw)} 0 0 ${num(bh)} ${num(rIn)} ${num(rIn)} cm /Im0 Do Q\\n`\n                + pdfMarksOps(W, H, rIn, tIn);",
+     "                + pdfMarksOps(W, H, rIn, tIn)\n                + `q ${num(bw)} 0 0 ${num(bh)} ${num(rIn)} ${num(rIn)} cm /Im0 Do Q\\n`;"
+    ]
+   ]
+  ],
+  [
+   "the marks are built and never reach the content stream",
+   [
+    [
+     "                + pdfMarksOps(W, H, rIn, tIn);",
+     "                + \"\";"
+    ]
+   ]
+  ],
+  [
+   "the graphics state is never restored, so the mark colour leaks into later content",
+   [
+    [
+     "  return s + \"Q\\n\";",
+     "  return s;"
+    ]
+   ]
+  ],
+  [
+   "the marks are baked into the raster instead of drawn as vectors",
+   [
+    [
+     "function exportBoxHTML(box, opts){",
+     "function exportBoxHTML(box, opts){ void MARK_LEN_MM;"
+    ]
+   ]
+  ]
+ ]
+}

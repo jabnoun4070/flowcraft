@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FlowCraft — design suite</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --ink:#151823; --ink-2:#4A5160; --ink-3:#8B93A5;
+  --line:#E6E9F0; --line-2:#F0F2F7;
+  --bg:#FBFCFE; --card:#FFFFFF;
+  --blue:#3D6BFF; --violet:#7A5CFF; --green:#12A150; --amber:#E8A33D; --pink:#E5484D;
+  --r:14px; --shadow:0 1px 2px rgba(21,24,35,.04), 0 8px 24px rgba(21,24,35,.06);
+  --shadow-lg:0 2px 4px rgba(21,24,35,.04), 0 18px 48px rgba(21,24,35,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --ink:#F2F4F8; --ink-2:#B8BFCE; --ink-3:#7E869A;
+    --line:#262B38; --line-2:#1E222D; --bg:#101219; --card:#171A23;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.36);
+    --shadow-lg:0 2px 4px rgba(0,0,0,.3), 0 18px 48px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* ---------- top bar ---------- */
+.top{
+  /* OPAQUE, not translucent. The bar was 82% transparent with a blur behind
+     it, so anything scrolling underneath showed through — which is what the
+     "overlap" was: not a stacking-order fault but a card visible THROUGH the
+     header. The page never scrolled before the quick-actions panel added
+     height, so nothing had ever passed under it. z-index stays raised because
+     it is correct regardless; the transparency is what made it visible. */
+  position:sticky;top:0;z-index:200;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.top .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{
+  width:30px;height:30px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;
+}
+.brand{font-weight:700;letter-spacing:-.01em;font-size:15.5px}
+.brand span{color:var(--ink-3);font-weight:500}
+.spacer{flex:1}
+.who{font-size:13px;color:var(--ink-3);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghost{
+  height:34px;padding:0 13px;border:1px solid var(--line);border-radius:9px;
+  background:var(--card);color:var(--ink-2);font-size:13.5px;cursor:pointer;font-family:inherit;
+  transition:border-color .15s,color .15s;
+}
+.ghost:hover{border-color:var(--ink-3);color:var(--ink)}
+
+/* ---------- hero ---------- */
+.hero{padding:52px 0 8px}
+.hero h1{
+  font-size:clamp(30px,4.6vw,46px);line-height:1.08;letter-spacing:-.03em;
+  font-weight:800;margin:0 0 14px;
+}
+.hero h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,var(--blue),var(--violet) 60%,var(--pink));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero p{font-size:16.5px;color:var(--ink-2);max-width:56ch;margin:0}
+
+/* ---------- the animated explainer ---------- */
+.explain{
+  margin:34px 0 8px;background:var(--card);border:1px solid var(--line);
+  border-radius:20px;padding:24px;box-shadow:var(--shadow);overflow:hidden;
+}
+.explain-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.explain-head h2{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em}
+.steps{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.step-btn{
+  font-size:12.5px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);
+  background:transparent;color:var(--ink-3);cursor:pointer;font-family:inherit;transition:all .18s;
+}
+.step-btn[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.stage{
+  position:relative;height:290px;border-radius:14px;
+  background:
+    radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0) 0 0/22px 22px,
+    var(--line-2);
+  overflow:hidden;
+}
+@media (prefers-reduced-motion: reduce){
+  .stage *{transition:none !important;animation:none !important}
+}
+.caption{
+  display:flex;gap:10px;align-items:flex-start;margin-top:16px;min-height:44px;
+}
+.caption .num{
+  width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;
+  font-size:11.5px;font-weight:700;display:grid;place-items:center;flex-shrink:0;margin-top:1px;
+}
+.caption p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.5}
+.caption b{color:var(--ink);font-weight:650}
+
+/* ---------- section headings ---------- */
+.sec{
+  display:flex;align-items:baseline;gap:12px;margin:44px 0 16px;
+}
+.sec h2{font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:0}
+.sec .rule{flex:1;height:1px;background:var(--line)}
+
+/* ---------- tool cards ---------- */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.tool{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px;box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s, border-color .18s;
+}
+.tool:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:transparent}
+.tool .accent{position:absolute;inset:0 0 auto 0;height:3px}
+.tool .ic{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  font-size:19px;margin-bottom:12px;
+}
+.tool h3{font-size:15.5px;margin:0 0 5px;font-weight:650;letter-spacing:-.01em}
+.tool p{font-size:13.5px;color:var(--ink-2);margin:0 0 12px;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{
+  font-size:11px;padding:3px 8px;border-radius:99px;
+  background:var(--line-2);color:var(--ink-2);border:1px solid var(--line);
+}
+
+/* ---------- examples ---------- */
+.examples{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ex{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s;
+}
+.ex:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.ex .thumb{height:132px;background:var(--line-2);border-bottom:1px solid var(--line);
+  display:grid;place-items:center;overflow:hidden}
+.ex .body{padding:14px 15px}
+.ex h4{font-size:14px;margin:0 0 4px;font-weight:650}
+.ex p{font-size:12.5px;color:var(--ink-3);margin:0;line-height:1.5}
+
+/* ---------- workspace ---------- */
+.wsbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.wsbar input,.wsbar select,.wsbar button{
+  height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  color:var(--ink);font-size:13.5px;font-family:inherit;padding:0 12px;
+}
+.wsbar input{flex:1;min-width:190px}
+.wsbar input:focus,.wsbar select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.wsbar button{cursor:pointer;color:var(--ink-2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:12px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;
+  box-shadow:var(--shadow);transition:transform .16s, box-shadow .16s, border-color .16s;
+}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-color:var(--blue)}
+.card .top-row{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.card .ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:13px;flex-shrink:0}
+.card h3{font-size:14px;margin:0;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card p{font-size:12px;color:var(--ink-3);margin:0}
+.skel{height:88px;border-radius:12px;background:linear-gradient(90deg,var(--line-2) 25%,var(--line) 37%,var(--line-2) 63%);
+  background-size:400% 100%;animation:sk 1.3s ease infinite}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+
+footer{margin:56px 0 40px;padding-top:22px;border-top:1px solid var(--line);
+  color:var(--ink-3);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+kbd{background:var(--line-2);border:1px solid var(--line);border-radius:5px;
+  padding:1px 6px;font-size:11.5px;font-family:ui-monospace,Menlo,monospace}
+
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .hero{padding:34px 0 4px}
+  .stage{height:230px}
+  .explain{padding:16px;border-radius:16px}
+  .who{display:none}
+}
+.skip{position:absolute;left:-9999px;top:0;background:var(--blue);color:#fff;
+  padding:9px 14px;border-radius:0 0 8px 0;z-index:999}
+.skip:focus{left:0}
+</style>
+<style>.qabtn{font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}.qabtn:hover{border-color:var(--ink-3)}</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true">F</div>
+    <div class="brand">FlowCraft</div>
+    <div class="spacer"></div>
+    <span class="who" id="fcUserEmail" hidden></span>
+    <button class="ghost" id="fcSignOut">Open my folder</button>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+
+  <section class="hero">
+    <h1>Diagrams, prototypes and posters<br><em>in one place.</em></h1>
+    <p>Five tools that share one folder on your computer. Every project is a file:
+       copy it, send it, keep it.</p>
+  </section>
+
+  <!-- ============ workspace ============ -->
+  <div class="sec"><h2>Your projects</h2><div class="rule"></div></div>
+  <section id="recentWrap">
+    <div class="wsbar" id="wsBar"></div>
+    <div class="grid" id="recentList">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </section>
+
+  <!-- ============ tools ============ -->
+  <div class="sec"><h2>The tools</h2><div class="rule"></div></div>
+  <section class="tools" id="toolGrid"></section>
+
+  <!-- ============ examples ============ -->
+  <div class="sec"><h2>Start from an example</h2><div class="rule"></div></div>
+  <section class="examples" id="exGrid"></section>
+
+  <!-- ============ animated explainer ============ -->
+  <section class="explain" aria-labelledby="howTitle">
+    <div class="explain-head">
+      <h2 id="howTitle">How it fits together</h2>
+      <div class="steps" role="tablist" aria-label="Walkthrough steps">
+        <button class="step-btn" role="tab" aria-selected="true"  data-s="0">Design</button>
+        <button class="step-btn" role="tab" aria-selected="false" data-s="1">Send across</button>
+        <button class="step-btn" role="tab" aria-selected="false" data-s="2">Clean data</button>
+        <button class="step-btn" role="tab" aria-selected="false" data-s="3">Ship</button>
+      </div>
+    </div>
+    <div class="stage" id="stage" role="img" aria-labelledby="capText"></div>
+    <div class="caption">
+      <span class="num" id="capNum">1</span>
+      <p id="capText"><b>Design a schema.</b> Draw tables and relationships, or paste
+        existing <code>CREATE TABLE</code> SQL and get the diagram instantly.</p>
+    </div>
+  </section>
+
+  <!-- ============ Papershelf ============ -->
+  <section id="shelfBox" hidden style="margin-top:28px;border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <div style="flex:1;min-width:240px">
+      <h2 style="font-size:15px;margin:0 0 4px">Papershelf</h2>
+      <p id="shelfSay" style="margin:0;font-size:13.5px;color:var(--ink-2)"></p>
+    </div>
+    <button class="ghost" id="shelfGo"></button>
+  </section>
+
+  <footer>
+    <span>Your work saves automatically as you edit.</span>
+    <span>Press <kbd>Ctrl</kbd> <kbd>K</kbd> inside any tool to search every command.</span>
+  </footer>
+</div>
+<!-- ===================== Quick actions =====================
+     Hub was a launcher. These are the operations that have a RIGHT ANSWER, so
+     they can be done in one drop without opening a tool; anything needing
+     judgement hands off to the tool that owns it, pre-loaded.
+     No new capability: every action delegates to a module that already exists
+     and is already swept. What is new is REACH — those functions have never
+     been callable from the front door (rules 50, 143). -->
+<section id="qa" style="max-width:960px;margin:32px auto 64px;padding:0 20px">
+  <h2 style="font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px">Quick actions</h2>
+  <div id="qaDrop" style="border:2px dashed var(--line);border-radius:12px;padding:34px 20px;text-align:center;color:var(--ink-3);cursor:pointer;transition:border-color .15s">
+    <div style="font-size:14px">Drop files here, or click to choose</div>
+    <div style="font-size:12px;margin-top:6px">CSV · TSV · JSON · NDJSON · SQL · PNG · JPEG · WebP — several at once</div>
+    <input type="file" id="qaFiles" multiple style="display:none">
+  </div>
+  <div id="qaPicked" style="margin-top:14px;font-size:13px;color:var(--ink-2)"></div>
+  <div id="qaActions" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"></div>
+  <!-- The suggestion is a STARTING POINT, not an answer: it was measured
+       removing 100% of a real image. Without controls there is no recovery,
+       which is what "nothing works" meant. Same dials as Pro, same scales. -->
+  <div id="qaOpts" style="margin-top:14px;display:none;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <div id="qaOptsWhy" style="font-size:12px;color:var(--ink-3);margin-bottom:10px"></div>
+    <div id="qaOptsRows" style="display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;font-size:13px"></div>
+    <div style="margin-top:12px;display:flex;gap:8px"><button class="qabtn" id="qaRun">Apply</button><button class="qabtn" id="qaReset">Reset to suggested</button></div>
+  </div>
+  <div id="qaOut" style="margin-top:16px"></div>
+</section>
+</main>
+<div id="fcModal" style="display:none;position:fixed;inset:0;background:rgba(23,26,33,.42);z-index:99999;place-items:center">
+  <div style="width:440px;max-width:92vw;max-height:80vh;overflow:auto;background:#fff;border:1px solid #E3E6EE;border-radius:16px;box-shadow:0 12px 40px rgba(23,26,33,.22);padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <strong id="fcModalTitle" style="font-size:16px">Trash</strong>
+      <button class="tbtn" id="fcModalClose" aria-label="Close">✕</button>
+    </div>
+    <div id="fcModalBody" style="font-size:14px"></div>
+  </div>
+</div>
+<style>.tbtn{border:1px solid #D3D8E3;border-radius:8px;background:#fff;color:#171A21;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer}
+#recentList .card{position:relative}#recentList .top{position:static;display:flex;align-items:center;gap:10px;height:auto;padding:0;margin:0 0 6px;border:0;background:none;backdrop-filter:none}#recentList .top h2{font-size:15px;line-height:1.35;margin:0;overflow-wrap:anywhere}#recentList .top .ic{flex:0 0 30px;margin:0}#recentList p{margin:0}#recentList .bin{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;opacity:0;transition:opacity .15s}#recentList .card:hover .bin,#recentList .bin:focus-visible{opacity:1}@media(hover:none){#recentList .bin{opacity:1}}</style>
+
+<script>
+/* ============================================================
+ * Hub explainer — an SVG walkthrough of what the suite does.
+ * Pure SVG + CSS transitions, no library. Respects reduced-motion.
+ * ============================================================ */
+(function(){
+  const stage = document.getElementById("stage");
+  const capNum = document.getElementById("capNum");
+  const capText = document.getElementById("capText");
+  const btns = [...document.querySelectorAll(".step-btn")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const C = { blue:"#3D6BFF", violet:"#7A5CFF", green:"#12A150", amber:"#E8A33D",
+              pink:"#E5484D", line:"#C9D0DE", ink:"#151823", sub:"#8B93A5", card:"#FFFFFF" };
+
+  const box = (x,y,w,h,fill,stroke,extra="") =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="${fill}"
+       stroke="${stroke}" stroke-width="1.5" ${extra}/>`;
+  const label = (x,y,t,size=11,fill=C.ink,anchor="middle",weight=600) =>
+    `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" text-anchor="${anchor}"
+       font-family="system-ui,sans-serif" font-weight="${weight}">${t}</text>`;
+  const row = (x,y,w) => `<rect x="${x}" y="${y}" width="${w}" height="4" rx="2" fill="${C.line}"/>`;
+
+  /* Each scene returns SVG for a 640×290 viewBox. */
+  const scenes = [
+    // 1 — schema design
+    () => `
+      <g class="fade">
+        ${box(60,52,180,120,C.card,C.line)}
+        ${label(150,74,"users",12)}
+        <line x1="60" y1="84" x2="240" y2="84" stroke="${C.line}"/>
+        ${row(76,98,88)}${row(76,116,120)}${row(76,134,72)}${row(76,152,104)}
+        ${box(400,52,180,120,C.card,C.line)}
+        ${label(490,74,"orders",12)}
+        <line x1="400" y1="84" x2="580" y2="84" stroke="${C.line}"/>
+        ${row(416,98,96)}${row(416,116,68)}${row(416,134,112)}${row(416,152,80)}
+        <path d="M240 112 L400 112" stroke="${C.blue}" stroke-width="2" fill="none"
+          stroke-dasharray="260" stroke-dashoffset="260">
+          <animate attributeName="stroke-dashoffset" from="260" to="0" dur=".7s" fill="freeze"/>
+        </path>
+        <circle cx="400" cy="112" r="4" fill="${C.blue}" opacity="0">
+          <animate attributeName="opacity" from="0" to="1" begin=".7s" dur=".2s" fill="freeze"/>
+        </circle>
+        ${label(320,104,"1 — N",10,C.blue)}
+        ${box(60,206,520,44,"#EEF3FF","#C9D8FF")}
+        ${label(80,233,"CREATE TABLE orders ( id uuid PRIMARY KEY, user_id uuid … );",11.5,C.blue,"start",500)}
+        ${label(556,233,"paste →",10.5,C.blue,"end",600)}
+      </g>`,
+
+    // 2 — send across tools
+    () => `
+      <g class="fade">
+        ${box(38,96,140,96,C.card,C.line)}
+        ${label(108,120,"Schema",11.5)}
+        ${row(58,138,100)}${row(58,154,72)}${row(58,170,88)}
+        ${box(250,96,140,96,C.card,C.line)}
+        ${label(320,120,"Diagram",11.5)}
+        <rect x="272" y="136" width="42" height="24" rx="5" fill="#EAF0FF" stroke="${C.blue}"/>
+        <rect x="326" y="136" width="42" height="24" rx="5" fill="#EAF0FF" stroke="${C.blue}"/>
+        <line x1="314" y1="148" x2="326" y2="148" stroke="${C.blue}" stroke-width="1.5"/>
+        <rect x="299" y="168" width="42" height="16" rx="5" fill="#F0EBFF" stroke="${C.violet}"/>
+        ${box(462,96,140,96,C.card,C.line)}
+        ${label(532,120,"Poster",11.5)}
+        <rect x="482" y="136" width="100" height="8" rx="4" fill="${C.amber}" opacity=".55"/>
+        ${row(482,152,80)}${row(482,166,96)}${row(482,180,64)}
+        <path d="M178 144 L250 144" stroke="${C.violet}" stroke-width="2" marker-end="url(#ah)"
+          stroke-dasharray="72" stroke-dashoffset="72">
+          <animate attributeName="stroke-dashoffset" from="72" to="0" dur=".5s" fill="freeze"/>
+        </path>
+        <path d="M390 144 L462 144" stroke="${C.violet}" stroke-width="2" marker-end="url(#ah)"
+          stroke-dasharray="72" stroke-dashoffset="72">
+          <animate attributeName="stroke-dashoffset" from="72" to="0" begin=".45s" dur=".5s" fill="freeze"/>
+        </path>
+        ${label(214,134,"send",10,C.violet)}
+        ${label(426,134,"send",10,C.violet)}
+        ${label(320,232,"Real converters — IDs remapped, nothing imported broken.",11.5,C.sub,"middle",500)}
+      </g>`,
+
+    // 4 — clean data
+    () => `
+      <g class="fade">
+        ${box(28,44,180,150,C.card,C.line)}
+        ${label(118,32,"messy.csv",10.5,C.sub)}
+        <rect x="28" y="44" width="180" height="20" rx="7" fill="#FDEEF0"/>
+        ${[0,1,2].map(c=>`<rect x="${44+c*54}" y="50" width="34" height="5" rx="2.5" fill="${C.pink}" opacity=".5"/>`).join("")}
+        ${[76,100,124,148,172].map((y,ri)=>[0,1,2].map(c=>
+            (ri===1&&c===1)||(ri===3&&c===0)||(ri===4&&c===2)
+             ? `<rect x="${44+c*54}" y="${y}" width="34" height="7" rx="3" fill="#FFE3E3" stroke="${C.pink}" stroke-width=".9"/>`
+             : `<rect x="${44+c*54}" y="${y}" width="34" height="7" rx="3" fill="${C.line}"/>`).join("")).join("")}
+
+        <g opacity="0"><animate attributeName="opacity" from="0" to="1" begin=".3s" dur=".4s" fill="freeze"/>
+          <circle cx="320" cy="96" r="34" fill="none" stroke="${C.line}" stroke-width="7"/>
+          <circle cx="320" cy="96" r="34" fill="none" stroke="${C.green}" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="214" stroke-dashoffset="214"
+            transform="rotate(-90 320 96)">
+            <animate attributeName="stroke-dashoffset" from="214" to="28" begin=".5s" dur="1s" fill="freeze"/>
+          </circle>
+          ${label(320,103,"87",20,C.green)}
+          ${label(320,148,"quality score",10,C.sub)}
+        </g>
+
+        <g opacity="0"><animate attributeName="opacity" from="0" to="1" begin=".9s" dur=".4s" fill="freeze"/>
+          ${box(404,52,200,26,"#FFF6E5","#F0D9A8")}
+          ${label(418,69,"⚠  2 columns leak the target",10.5,"#8A5A08","start",600)}
+          ${box(404,86,200,26,"#FFF6E5","#F0D9A8")}
+          ${label(418,103,"⚠  id is 100% unique",10.5,"#8A5A08","start",600)}
+          ${box(404,120,200,26,"#EEF3FF","#C9D8FF")}
+          ${label(418,137,"ℹ  age is right-skewed",10.5,C.blue,"start",600)}
+        </g>
+
+        <g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="1.4s" dur=".4s" fill="freeze"/>
+          ${box(404,166,200,30,"#0E1320","#0E1320")}
+          ${label(418,186,"df = df.drop(columns=[…])",10,"#8FD98F","start",500)}
+        </g>
+        ${label(320,238,"Clean it, then take the pandas or SQL with you.",11.5,C.sub,"middle",500)}
+      </g>`,
+
+    // 5 — ship
+    () => `
+      <g class="fade">
+        ${box(210,44,220,132,C.card,C.line)}
+        <rect x="236" y="70" width="72" height="34" rx="6" fill="#EAF0FF" stroke="${C.blue}"/>
+        <rect x="332" y="70" width="72" height="34" rx="6" fill="#EAF0FF" stroke="${C.blue}"/>
+        <line x1="308" y1="87" x2="332" y2="87" stroke="${C.blue}" stroke-width="1.5"/>
+        <rect x="284" y="124" width="72" height="30" rx="6" fill="#F0EBFF" stroke="${C.violet}"/>
+        ${[["PNG",60],["SVG",148],["PDF",236],["Mermaid",324],["DOT",412],["JSON",500]]
+          .map(([t,x],i)=>`
+          <g opacity="0">
+            <animate attributeName="opacity" from="0" to="1" begin="${0.15*i}s" dur=".3s" fill="freeze"/>
+            ${box(x,212,80,34,C.card,C.line)}
+            ${label(x+40,233,t,11,C.ink)}
+            <path d="M320 176 Q${x+40} 190 ${x+40} 212" stroke="${C.line}" stroke-width="1.3" fill="none"/>
+          </g>`).join("")}
+        ${label(320,196,"one diagram →",10.5,C.sub)}
+      </g>`
+  ];
+
+  const caps = [
+    ["Design a schema.", "Draw tables and relationships, or paste existing <code>CREATE TABLE</code> SQL and get the diagram instantly."],
+    ["Send it anywhere.", "Push the schema into a system diagram, or a prototype into a poster. Real converters — not screenshots."],
+    ["Clean the data.", "Score its quality, catch leakage and pseudo-IDs before they poison a model, then export the exact pipeline as pandas or SQL."],
+    ["Ship it.", "Copy as an image, export Mermaid for version control, or save PNG, SVG and PDF."]
+  ];
+
+  let cur = -1, timer = null;
+
+  function show(i){
+    if (i === cur) return;
+    cur = i;
+    stage.innerHTML = `<svg viewBox="0 0 640 290" width="100%" height="100%"
+        xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="${C.violet}"/></marker></defs>
+        ${scenes[i]()}
+      </svg>`;
+    const g = stage.querySelector(".fade");
+    if (g && !reduce){
+      g.style.opacity = 0;
+      g.style.transform = "translateY(6px)";
+      g.style.transition = "opacity .35s ease, transform .35s ease";
+      requestAnimationFrame(()=>{ g.style.opacity = 1; g.style.transform = "none"; });
+    }
+    capNum.textContent = i + 1;
+    capText.innerHTML = `<b>${caps[i][0]}</b> ${caps[i][1]}`;
+    btns.forEach((b,bi)=> b.setAttribute("aria-selected", bi === i ? "true" : "false"));
+  }
+
+  function autoplay(){
+    stop();
+    if (reduce) return;
+    timer = setInterval(()=> show((cur + 1) % scenes.length), 5200);
+  }
+  function stop(){ if (timer) clearInterval(timer); timer = null; }
+
+  btns.forEach((b,i)=> b.addEventListener("click", ()=>{ show(i); stop(); }));
+  // Pause while the pointer is over the panel — nobody wants it moving
+  // out from under them mid-read.
+  const panel = document.querySelector(".explain");
+  panel.addEventListener("mouseenter", stop);
+  panel.addEventListener("mouseleave", autoplay);
+
+  show(0);
+  autoplay();
+})();
+
+/* ============================================================
+ * Tool cards + examples
+ * ============================================================ */
+(function(){
+  const TOOLS = [
+    { file:"flowcraft-pro.html", name:"FlowCraft Pro", ic:"◆", bg:"#EAF0FF", accent:"#3D6BFF",
+      desc:"Diagrams, flowcharts and architecture. Path editing, booleans, smart guides, spreadsheet-backed charts.",
+      chips:["Flowcharts","Architecture","Mind maps","Mermaid import"] },
+    { file:"flowcraft-proto.html", name:"App Prototyper", ic:"▣", bg:"#F0EBFF", accent:"#7A5CFF",
+      desc:"Screen-by-screen app flows with tappable links you can click through like the real thing.",
+      chips:["Screens","Tap links","Components"] },
+    { file:"flowcraft-schema.html", name:"Schema Designer", ic:"▤", bg:"#E9F8F0", accent:"#12A150",
+      desc:"Database tables and relationships. Import existing SQL, export DDL, generate migrations.",
+      chips:["ER diagrams","SQL import","Migrations"] },
+    { file:"flowcraft-poster.html", name:"Academic Poster", ic:"◧", bg:"#FFF3E6", accent:"#E8A33D",
+      desc:"Conference posters and print layouts at any size, with templates and 300 DPI export.",
+      chips:["A0–A4","Templates","300 DPI"] },
+    { file:"flowcraft-data.html", name:"Data Explorer", ic:"◔", bg:"#FDEEF0", accent:"#E5484D",
+      desc:"Clean a CSV, catch the problems that break models, then export the pipeline as pandas or SQL you can actually run.",
+      chips:["ML prep","Quality audit","LaTeX tables","pandas / SQL"] },
+  ];
+  document.getElementById("toolGrid").innerHTML = TOOLS.map(t=>`
+    <a class="tool" href="${t.file}">
+      <div class="accent" style="background:${t.accent}"></div>
+      <div class="ic" style="background:${t.bg};color:${t.accent}">${t.ic}</div>
+      <h3>${t.name}</h3>
+      <p>${t.desc}</p>
+      <div class="chips">${t.chips.map(c=>`<span class="chip">${c}</span>`).join("")}</div>
+    </a>`).join("");
+
+  /* Examples open the tool with its starter gallery pre-selected. */
+  const box=(x,y,w,h,f,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${f}" stroke="${s}" stroke-width="1.4"/>`;
+  const ln=(x1,y1,x2,y2,c="#C9D0DE")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.4"/>`;
+  const sv=i=>`<svg viewBox="0 0 260 132" width="100%" height="132">${i}</svg>`;
+
+  const EX = [
+    { t:"System architecture", n:"Client, API gateway, services, database",
+      file:"flowcraft-pro.html", s:"architecture",
+      thumb: sv(box(18,34,54,24,"#EAF0FF","#3D6BFF")+box(18,74,54,24,"#EAF0FF","#3D6BFF")
+        +box(102,54,56,26,"#F0EBFF","#7A5CFF")+box(188,30,54,22,"#fff","#C9D0DE")
+        +box(188,80,54,22,"#fff","#C9D0DE")+ln(72,46,102,64)+ln(72,86,102,72)
+        +ln(158,64,188,41)+ln(158,70,188,91)) },
+    { t:"E-commerce schema", n:"customers, orders, items, products",
+      file:"flowcraft-schema.html", s:"shop",
+      thumb: sv(box(14,22,64,40,"#fff","#12A150")+box(98,22,64,40,"#fff","#12A150")
+        +box(182,22,64,40,"#fff","#12A150")+box(98,80,64,36,"#fff","#12A150")
+        +ln(78,42,98,42,"#12A150")+ln(162,42,182,42,"#12A150")+ln(130,62,130,80,"#12A150")) },
+    { t:"Onboarding flow", n:"Splash → sign up → home",
+      file:"flowcraft-proto.html", s:"onboarding",
+      thumb: sv([30,110,190].map(x=>box(x,20,40,92,"#fff","#7A5CFF")).join("")
+        +ln(70,66,110,66,"#7A5CFF")+ln(150,66,190,66,"#7A5CFF")) },
+    { t:"Conference poster", n:"A0 academic layout with figure slots",
+      file:"flowcraft-poster.html", s:"academic",
+      thumb: sv(box(66,10,128,112,"#fff","#E8A33D")
+        +`<rect x="78" y="22" width="104" height="10" rx="3" fill="#E8A33D" opacity=".5"/>`
+        +[42,58,74].map(y=>`<rect x="78" y="${y}" width="46" height="4" rx="2" fill="#C9D0DE"/>`).join("")
+        +[42,58,74].map(y=>`<rect x="134" y="${y}" width="46" height="4" rx="2" fill="#C9D0DE"/>`).join("")
+        +box(78,88,104,24,"#FFF3E6","#E8A33D")) },
+    { t:"Decision flowchart", n:"Start, branch, loop back, done",
+      file:"flowcraft-pro.html", s:"flowchart",
+      thumb: sv(box(100,10,60,20,"#E7F6EE","#12A150")+ln(130,30,130,42)
+        +box(96,42,68,22,"#fff","#C9D0DE")+ln(130,64,130,74)
+        +`<path d="M130 74 L166 92 L130 110 L94 92 Z" fill="#FFF6E5" stroke="#E8A33D" stroke-width="1.4"/>`) },
+    { t:"Messy CSV, cleaned", n:"Score the quality, fix the red flags, export pandas",
+      file:"flowcraft-data.html", s:"sample",
+      thumb: sv(
+        `<rect x="16" y="14" width="228" height="104" rx="6" fill="#fff" stroke="#E5484D" stroke-width="1.4"/>`
+        +`<rect x="16" y="14" width="228" height="18" rx="6" fill="#FDEEF0"/>`
+        +[0,1,2,3].map(c=>`<rect x="${28+c*54}" y="20" width="34" height="5" rx="2.5" fill="#E5484D" opacity=".55"/>`).join("")
+        +[40,58,76,94].map((y,ri)=>[0,1,2,3].map(c=>
+            (ri===1&&c===2)||(ri===3&&c===1)
+             ? `<rect x="${28+c*54}" y="${y}" width="34" height="6" rx="3" fill="#FFE8E8" stroke="#E5484D" stroke-width=".8"/>`
+             : `<rect x="${28+c*54}" y="${y}" width="34" height="6" rx="3" fill="#D8DEE9"/>`).join("")).join("")
+        +`<circle cx="212" cy="98" r="16" fill="#fff" stroke="#12A150" stroke-width="3"/>`
+        +`<text x="212" y="103" font-size="11" font-weight="700" fill="#12A150" text-anchor="middle" font-family="system-ui">87</text>`) },
+    { t:"Multi-tenant SaaS", n:"orgs, members, projects with roles",
+      file:"flowcraft-schema.html", s:"saas",
+      thumb: sv(box(14,16,60,36,"#fff","#12A150")+box(14,78,60,36,"#fff","#12A150")
+        +box(100,46,60,40,"#F0EBFF","#7A5CFF")+box(186,46,60,40,"#fff","#12A150")
+        +ln(74,34,100,58)+ln(74,96,100,74)+ln(160,66,186,66)) },
+  ];
+  document.getElementById("exGrid").innerHTML = EX.map(e=>`
+    <a class="ex" href="${e.file}?starter=${e.s}">
+      <div class="thumb">${e.thumb}</div>
+      <div class="body"><h4>${e.t}</h4><p>${e.n}</p></div>
+    </a>`).join("");
+})();
+</script>
+
+<script type="module">
+import { FlowCloud } from "./flowcraft-cloud.js";
+const user = await FlowCloud.gate("login.html");
+const emailEl = document.getElementById("fcUserEmail");
+if (emailEl) emailEl.textContent = user?.email || "";
+const so = document.getElementById("fcSignOut");
+if (so) so.onclick = () => FlowCloud.reveal();
+
+/* ---- Workspace: search, filter, recents, shared-with-me ---- */
+const TOOLS = {
+  pro:    { file:"flowcraft-pro.html",    name:"FlowCraft Pro",   ic:"🧩", bg:"#EAF0FF" },
+  proto:  { file:"flowcraft-proto.html",  name:"App Prototyper",  ic:"📱", bg:"#F0EBFF" },
+  poster: { file:"flowcraft-poster.html", name:"Academic Poster", ic:"🎓", bg:"#FFF3E6" },
+  schema: { file:"flowcraft-schema.html", name:"Schema Designer", ic:"🗄", bg:"#E9F8F0" },
+};
+const esc = t => String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const ago = d => {
+  const s = (Date.now() - new Date(d)) / 1000;
+  if (s < 3600) return Math.max(1,Math.round(s/60)) + "m ago";
+  if (s < 86400) return Math.round(s/3600) + "h ago";
+  if (s < 604800) return Math.round(s/86400) + "d ago";
+  return new Date(d).toLocaleDateString();
+};
+
+let ALL = [], filterTool = "all", query = "";
+
+async function loadAll(){
+  // my_projects() returns owned + shared-with-me in one call.
+  const { data, error } = await FlowCloud.client.rpc("my_projects", { limit_n: 200 });
+  if (!error && data) return data.filter(r => TOOLS[r.tool]);
+  const rows = await FlowCloud.listAll(50);          // fallback if RPC missing
+  return rows.filter(r => TOOLS[r.tool]).map(r => ({ ...r, role:"owner" }));
+}
+
+function paint(){
+  const wrap = document.getElementById("recentWrap");
+  const list = document.getElementById("recentList");
+  const q = query.trim().toLowerCase();
+  const rows = ALL.filter(r =>
+    (filterTool === "all" || r.tool === filterTool) &&
+    (!q || (r.title||"").toLowerCase().includes(q) ||
+           (r.tags||[]).some(t => t.includes(q))));
+  wrap.style.display = "block";
+  if (!rows.length){
+    list.innerHTML = `<p style="color:#8B93A5;font-size:13.5px;grid-column:1/-1">
+      ${ALL.length ? "Nothing matches that filter." : "No projects yet. Pick a tool below to start."}</p>`;
+    return;
+  }
+  list.innerHTML = rows.map(r => {
+    const t = TOOLS[r.tool];
+    return `<a class="card" href="${t.file}?id=${esc(r.id)}">
+      <img alt="" loading="lazy" src="/preview/${esc(r.id)}.png?${encodeURIComponent(r.updated_at)}" onerror="this.remove()"
+        style="width:100%;height:130px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:9px;margin-bottom:12px">
+      <button class="tbtn bin" data-id="${esc(r.id)}" title="Move to the trash" aria-label="Move ${esc(r.title||"Untitled")} to the trash">🗑</button>
+      <div class="top">
+        <div class="ic" style="background:${t.bg}">${t.ic}</div>
+        <h2 style="flex:1">${esc(r.title||"Untitled")}</h2>
+      </div>
+      <p>${t.name} · ${esc(ago(r.updated_at))}
+        ${r.role && r.role!=="owner" ? ' · <span style="color:#7A5CFF">shared with you</span>':''}
+        ${r.is_public ? ' · <span style="color:#2EA26B">link</span>':''}</p>
+      ${(r.tags&&r.tags.length)?`<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">
+        ${r.tags.slice(0,4).map(x=>`<span style="font-size:10.5px;background:#F2F4F8;color:#4A5160;padding:2px 7px;border-radius:99px">${esc(x)}</span>`).join("")}
+      </div>`:""}
+    </a>`;
+  }).join("");
+  list.querySelectorAll(".bin").forEach(b => b.onclick = async e => {
+    e.preventDefault(); e.stopPropagation();
+    await FlowCloud.remove(b.dataset.id);          // it can come back from the trash
+    ALL = await loadAll(); paint();
+  });
+}
+/* A project that was changed or brought back meanwhile */
+const again = async () => { try { ALL = await loadAll(); paint(); } catch (e) {} };
+window.addEventListener("focus", again);
+const mod = document.getElementById("fcModal");
+if (mod) new MutationObserver(() => { if (mod.style.display === "none") again(); }).observe(mod, { attributes: true, attributeFilter: ["style"] });
+
+try {
+  ALL = await loadAll();
+  const bar = document.getElementById("wsBar");
+  if (bar){
+    bar.innerHTML = `
+      <input id="wsSearch" placeholder="Search projects…" aria-label="Search projects"
+        style="flex:1;min-width:180px;height:38px;padding:0 13px;border:1px solid #D3D8E3;border-radius:10px;font-size:14px;background:#fff">
+      <select id="wsTool" aria-label="Tool" style="height:38px;border:1px solid #D3D8E3;border-radius:10px;background:#fff;font-size:13.5px;padding:0 10px">
+        <option value="all">All tools</option>
+        ${Object.entries(TOOLS).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("")}
+      </select>
+      <button class="tbtn" id="wsTrash" style="height:38px;padding:0 14px;border:1px solid #D3D8E3;border-radius:10px;background:#fff;font-size:13.5px;cursor:pointer">🗑 Trash</button>`;
+    document.getElementById("wsSearch").addEventListener("input", e=>{ query=e.target.value; paint(); });
+    document.getElementById("wsTool").addEventListener("change", e=>{ filterTool=e.target.value; paint(); });
+    document.getElementById("wsTrash").onclick = async ()=>{
+      const { FCTrash } = await import("./flowcraft-workspace.js");
+      FCTrash.open();
+    };
+  }
+  paint();
+} catch (e) { console.warn("workspace load failed", e); }
+
+/* ---- Papershelf: the library next door ---- */
+try {
+  const { ask } = await import("./flowcraft-local.js");
+  const box = document.getElementById("shelfBox"), say = document.getElementById("shelfSay"), go = document.getElementById("shelfGo");
+  const show = s => {
+    box.hidden = !s.found; box.style.display = s.found ? "flex" : "none";
+    if (!s.found) return;
+    const done = s.current && s.inside;
+    go.style.display = done ? "none" : "";
+    if (done) say.textContent = "Connected. Your projects stand on the shelves with their picture and their words, and open here with one click.";
+    else if (s.plugin && s.inside) { say.textContent = "A newer reader for your projects is ready."; go.textContent = "Update it"; }
+    else { say.textContent = `Your library reads the folder ${s.folder}. Connect it, and your projects move to “FlowCraft” inside that folder and appear on the shelves.`; go.textContent = "Connect and move my projects"; }
+    go.onclick = async () => {
+      go.disabled = true;
+      try { const r = await ask("shelf", { move: !s.inside }); show(r); if (r.moved) { ALL = await loadAll(); paint(); } }
+      catch (e) { say.textContent = e.message; }
+      go.disabled = false;
+    };
+  };
+  show(await ask("shelf"));
+} catch (e) { console.warn("Papershelf:", e); }
+
+/* ---- Command palette on the hub too ---- */
+try {
+  const { FCPalette, FCFonts } = await import("./flowcraft-extras.js");
+  await FCFonts.init();
+  FCPalette.register([
+    ...Object.entries(TOOLS).map(([k, t]) => ({
+      label: "Open " + t.name, group: "Tools", run: () => location.href = t.file
+    })),
+    ...Object.entries(TOOLS).map(([k, t]) => ({
+      label: "New " + t.name.replace("FlowCraft ", ""), group: "Create",
+      run: () => location.href = t.file + "?new=1"
+    })),
+    { label: "CSV / JSON Explorer", group: "Tools", run: () => location.href = "flowcraft-data.html" },
+    { label: "Fonts — add or manage", group: "Setup", run: () => FCFonts.openManager() },
+    { label: "Open the folder of my projects", group: "Tools", run: () => FlowCloud.reveal() },
+  ]).bind();
+  const mc=document.getElementById("fcModalClose");
+  if(mc) mc.onclick=()=>document.getElementById("fcModal").style.display="none";
+  const mo=document.getElementById("fcModal");
+  if(mo) mo.addEventListener("click",e=>{ if(e.target.id==="fcModal") mo.style.display="none"; });
+} catch (e) {}
+</script>
+
+<script type="module">
+/* The quick actions. Delegation only — every operation below is a call into a
+   module that is already covered and swept:
+     data formats -> flowcraft-dataml.js
+     images       -> flowcraft-vectorize.js (removeBackground, trace)
+   Batch is the default: `runBatch` returns one result per input INCLUDING the
+   failures, because a batch that stops at the first bad file makes the user
+   find it by bisection and one that drops it silently is worse (rule 108). */
+import * as QA from "./flowcraft-quickactions.js";
+import * as ML from "./flowcraft-dataml.js";
+import "./flowcraft-vectorize.js";
+
+const $ = s => document.querySelector(s);
+let picked = [];
+
+const readText = f => new Promise((res, rej) => {
+  const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("could not read the file")); r.readAsText(f);
+});
+const readImage = f => new Promise((res, rej) => {
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    URL.revokeObjectURL(url);
+    res({ img: x.getImageData(0, 0, c.width, c.height), canvas: c });
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("could not decode the image")); };
+  im.src = url;
+});
+const blobOf = (canvas, type, q) => new Promise(res => canvas.toBlob(res, type, q));
+
+/* One file, one action. Text actions are pure and go straight to the module;
+   image actions need a canvas, which is why they live here and not in the
+   pure core. */
+/* Cached so moving a slider does not re-decode and re-analyse the image. */
+const SUGG = new Map();
+function suggested(img, tool){
+  const k = tool + ":" + img.width + "x" + img.height;
+  if (!SUGG.has(k)) SUGG.set(k, FCVectorize.suggestSettings(tool, FCVectorize.imageStats(img)));
+  return SUGG.get(k);
+}
+
+/* The dials, matching Pro's names and scales one for one. */
+const DIALS = {
+  "remove-bg": [["tolerance","Tolerance",0,100,1],["feather","Feather",0,8,1],["shrink","Shrink edge",0,6,1]],
+  "vectorize": [["colors","Colours",2,24,1],["smoothness","Smoothness",0,100,1],
+                ["corners","Corners",0,100,1],["noise","Ignore specks",0,100,1]],
+};
+let opts = {}, optsFor = null;
+
+async function runOne(id, file){
+  const act = QA.ACTIONS[id];
+  const base = file.name.replace(/\.[^.]+$/, "");
+  if (act.kind === "data")
+    return QA.runTextAction(id, file.name, await readText(file), ML);
+  if (act.kind === "sql"){
+    const dialect = $("#qaDialect") ? $("#qaDialect").value : "postgres";
+    const sql = await readText(file);
+    if (!window.fcSchemaConvert) throw new Error("SQL conversion needs flowcraft-schema.html open — use Refine in Schema");
+    return { name: base + "." + dialect + ".sql", text: window.fcSchemaConvert(sql, dialect), notes: [] };
+  }
+  const { img, canvas } = await readImage(file);
+  if (id === "remove-bg"){
+    const g = suggested(img, "background");
+    /* bgOpts converts the UI scale to the engine scale. Passing `g` straight
+       through was 100x too high and removed the entire image. */
+    const out = FCVectorize.removeBackground(img, QA.bgOpts(opts, opts.key || g.key));
+    /* removeBackground returns a PLAIN { data, width, height, removed, key } —
+       it is deliberately canvas-free so it can be unit-tested. putImageData
+       requires a real ImageData and refuses anything else, which is how this
+       was reported. */
+    canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(out.data), out.width, out.height), 0, 0);
+    const advice = QA.bgAdvice(out.removed);
+    return { name: base + "-nobg.png", blob: await blobOf(canvas, "image/png"),
+             notes: [`Removed ${Math.round(out.removed * 100)}% of the image.`, advice].filter(Boolean),
+             refine: "pro" };
+  }
+  if (id === "vectorize"){
+    /* "vectorize", not "vector" — suggestSettings knows three tools and
+       returns nothing useful for a name it does not recognise. And trace()
+       returns GEOMETRY, not a document; layersToSVG wraps it. */
+    const g = suggested(img, "vectorize");
+    /* trace() does NOT take the suggestion's shape — vecTraceOpts converts it,
+       exactly as Pro does. Handing the raw suggestion over is what produced
+       the mess that was reported. */
+    const res = FCVectorize.trace(img, QA.vecTraceOpts(+opts.colors, +opts.smoothness, +opts.noise,
+      opts.curved ? "curved" : "straight", img.width * img.height,
+      { kind: "color", corners: +opts.corners, ignoreWhite: !!opts.ignoreWhite }));
+    return { name: base + ".svg", text: QA.layersToSVG(res),
+             notes: g.why ? [g.why] : [], refine: "pro" };
+  }
+  const type = { "png-to-jpeg": "image/jpeg", "png-to-webp": "image/webp", "to-png": "image/png" }[id];
+  const notes = type === "image/jpeg" && FCVectorize.hasAlpha(img)
+    ? ["Transparency was flattened onto white — JPEG has no alpha channel."] : [];
+  return { name: base + "." + type.split("/")[1], blob: await blobOf(canvas, type, 0.92), notes };
+}
+
+function renderActions(){
+  const acts = QA.actionsFor(picked.map(f => f.name));
+  $("#qaPicked").textContent = picked.length
+    ? `${picked.length} file${picked.length === 1 ? "" : "s"} ready` : "";
+  $("#qaActions").innerHTML = acts.length
+    ? acts.map(a => `<button class="qabtn" data-act="${a.id}">${a.label}</button>`).join("")
+    : (picked.length ? `<span style="font-size:13px;color:var(--ink-3)">No action fits every file in this set — drop one kind at a time.</span>` : "");
+  $("#qaActions").querySelectorAll("[data-act]").forEach(b => b.onclick = () => openOpts(b.dataset.act));
+}
+
+/* An image action opens its dials first; everything else runs straight away,
+   because a CSV conversion has no dial worth showing. */
+async function openOpts(id){
+  const dials = DIALS[id];
+  if (!dials){ $("#qaOpts").style.display = "none"; return go(id); }
+  const { img } = await readImage(picked[0]);
+  const g = suggested(img, id === "remove-bg" ? "background" : "vectorize");
+  if (optsFor !== id){
+    optsFor = id;
+    opts = { tolerance: g.tolerance ?? 18, feather: g.feather ?? 1, shrink: 0, key: g.key,
+             colors: g.colors ?? 6, smoothness: g.smoothness ?? 30, corners: g.corners ?? 50,
+             noise: g.noise ?? 10, ignoreWhite: !!g.ignoreWhite, curved: true };
+  }
+  $("#qaOptsWhy").textContent = g.why || "";
+  $("#qaOptsRows").innerHTML = dials.map(([k,label,lo,hi,step]) =>
+    `<label for="qa_${k}">${label}</label>
+     <input id="qa_${k}" type="range" min="${lo}" max="${hi}" step="${step}" value="${opts[k]}">
+     <span id="qav_${k}" style="color:var(--ink-3);min-width:3ch;text-align:right">${opts[k]}</span>`).join("");
+  dials.forEach(([k]) => {
+    const el = $("#qa_" + k);
+    el.oninput = () => { opts[k] = +el.value; $("#qav_" + k).textContent = el.value; };
+  });
+  $("#qaOpts").style.display = "";
+  $("#qaRun").onclick = () => go(id);
+  $("#qaReset").onclick = () => { optsFor = null; openOpts(id); };
+}
+
+async function go(id){
+  $("#qaOut").innerHTML = `<div style="font-size:13px;color:var(--ink-3)">Working…</div>`;
+  const results = await QA.runBatch(id, picked, runOne);
+  const rows = results.map(r => {
+    if (!r.ok) return `<div style="padding:6px 0;font-size:13px;color:#B42318">⛔ ${r.input} — ${r.error}</div>`;
+    const url = URL.createObjectURL(r.blob || new Blob([r.text], { type: QA.mimeFor(r.name) }));
+    /* A preview, because a cutout and a trace are judged by LOOKING. Without
+       one the dials are guesswork with a download between every attempt — and
+       the first version shipped a blank PNG that nobody could see was blank
+       until they opened it. Checkerboard behind the raster so transparency is
+       visible as transparency rather than as white. */
+    const prev = /[.](png|jpe?g|webp|svg)$/i.test(r.name)
+      ? `<div style="margin:6px 0 0 22px;display:inline-block;padding:6px;border:1px solid var(--line);border-radius:8px;
+             background-image:linear-gradient(45deg,#e8e8e8 25%,transparent 25%,transparent 75%,#e8e8e8 75%),linear-gradient(45deg,#e8e8e8 25%,transparent 25%,transparent 75%,#e8e8e8 75%);
+             background-size:16px 16px;background-position:0 0,8px 8px">
+           <img src="${url}" style="display:block;max-width:220px;max-height:160px">
+         </div>` : "";
+    const note = (r.notes || []).length
+      ? `<div style="font-size:12px;color:#B54708;margin-left:22px">${r.notes.join(" ")}</div>` : "";
+    const refine = r.refine
+      ? ` <a href="#" data-refine="${r.refine}" style="font-size:12px">Refine in Pro</a>` : "";
+    return `<div style="padding:6px 0;font-size:13px">✅ <a href="${url}" download="${r.name}">${r.name}</a>${refine}</div>${note}${prev}`;
+  }).join("");
+  $("#qaOut").innerHTML = `<div style="font-size:13px;color:var(--ink-2);margin-bottom:6px">${QA.batchSummary(results)}</div>${rows}`;
+  /* Refine hands off through the SAME channel the apps already use between
+     themselves, rather than a second implementation (rule 53). */
+  $("#qaOut").querySelectorAll("[data-refine]").forEach(a2 => a2.onclick = (e) => {
+    e.preventDefault();
+    try { localStorage.setItem("flowcraft-handoff", JSON.stringify({ kind: "image", from: "hub", ts: Date.now() })); } catch {}
+    window.open("flowcraft-pro.html", "flowcraftPro");
+  });
+}
+
+const take = list => { picked = [...list]; renderActions(); $("#qaOut").innerHTML = ""; };
+$("#qaDrop").onclick = () => $("#qaFiles").click();
+$("#qaFiles").onchange = e => take(e.target.files);
+$("#qaDrop").ondragover = e => { e.preventDefault(); $("#qaDrop").style.borderColor = "var(--ink-3)"; };
+$("#qaDrop").ondragleave = () => { $("#qaDrop").style.borderColor = "var(--line)"; };
+$("#qaDrop").ondrop = e => { e.preventDefault(); $("#qaDrop").style.borderColor = "var(--line)"; take(e.dataTransfer.files); };
+</script>
+</body>
+</html>

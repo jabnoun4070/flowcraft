@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCraft — Sign in</title>
+<style>
+:root{
+  --ink:#171A21; --ink-2:#4A5160; --ink-3:#8B93A5;
+  --panel:#FFFFFF; --canvas:#F5F6F9; --border:#E3E6EE; --border-2:#D3D8E3;
+  --accent:#3D6BFF; --accent-2:#2C50CC; --accent-soft:#EAF0FF;
+  --danger:#E5484D; --ok:#2EA26B; --field:#FAFBFD;
+  --shadow:0 8px 28px rgba(23,26,33,.10), 0 1px 3px rgba(23,26,33,.08);
+}
+*{box-sizing:border-box; margin:0; padding:0}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  background:var(--canvas); color:var(--ink); min-height:100vh;
+  display:grid; place-items:center; padding:24px;
+  background-image:radial-gradient(circle,#E2E6EF 1px,transparent 1px); background-size:26px 26px}
+.card{width:100%; max-width:384px; background:var(--panel); border:1px solid var(--border);
+  border-radius:18px; box-shadow:var(--shadow); padding:32px 30px}
+.brand{display:flex; align-items:center; gap:11px; margin-bottom:22px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3D6BFF,#7A5CFF);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;box-shadow:var(--shadow)}
+.brand .name{font-weight:700; font-size:18px; letter-spacing:-.01em}
+.brand .name span{color:var(--ink-3); font-weight:500}
+h1{font-size:20px; letter-spacing:-.02em; margin-bottom:4px}
+.sub{color:var(--ink-2); font-size:13.5px; margin-bottom:22px}
+label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-2); margin:14px 0 6px}
+input{width:100%; height:42px; padding:0 13px; border:1px solid var(--border-2); border-radius:10px;
+  background:var(--field); font-size:14px; outline:none; transition:border-color .12s, box-shadow .12s}
+input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+button.primary{width:100%; height:44px; margin-top:22px; border-radius:10px; border:none;
+  background:var(--accent); color:#fff; font-size:14.5px; font-weight:600; cursor:pointer; transition:background .12s}
+button.primary:hover{background:var(--accent-2)}
+button.primary:disabled{opacity:.6; cursor:default}
+.msg{margin-top:16px; font-size:13px; padding:10px 12px; border-radius:9px; display:none}
+.msg.err{display:block; background:#FEECEC; color:#B42318; border:1px solid #F5C6C6}
+.msg.ok{display:block; background:#E7F6EE; color:#1B7A48; border:1px solid #BFE6CE}
+.toggle{margin-top:20px; text-align:center; font-size:13px; color:var(--ink-2)}
+.toggle a{color:var(--accent); font-weight:600; text-decoration:none; cursor:pointer}
+.toggle a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">F</div>
+      <div class="name">FlowCraft <span>Pro</span></div>
+    </div>
+    <h1 id="title">Welcome back</h1>
+    <p class="sub" id="subtitle">Sign in to access your projects.</p>
+
+    <!-- A real <form> so Enter submits and password managers behave. -->
+    <form id="authForm" novalidate>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email"
+             required aria-required="true" placeholder="you@example.com">
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password"
+             required aria-required="true" minlength="6" placeholder="••••••••">
+
+      <button class="primary" id="submit" type="submit">Sign in</button>
+    </form>
+
+    <!-- Announced to screen readers when sign-in fails. -->
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+    <div class="toggle" id="toggle">
+      New here? <a id="toggleLink" href="#" role="button" tabindex="0">Create an account</a>
+    </div>
+  </main>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./flowcraft-config.js";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $ = id => document.getElementById(id);
+let mode = "signin"; // or "signup"
+
+// where to go after login (a tool may send ?next=...)
+//
+// `next` is attacker-controllable, so it must never become an off-site
+// redirect: login.html?next=https://evil.example would have sent the user
+// there the moment they signed in. Accept only a same-origin relative path.
+function safeNext(raw){
+  const fallback = "flowcraft-hub.html";
+  if (!raw) return fallback;
+  // Reject absolute URLs ("https://…", "javascript:…") and protocol-relative
+  // ("//evil.example"), plus anything that resolves off this origin.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//")) return fallback;
+  try {
+    const u = new URL(raw, location.href);
+    return u.origin === location.origin ? u.pathname + u.search + u.hash : fallback;
+  } catch (e) { return fallback; }
+}
+const params = new URLSearchParams(location.search);
+const next = safeNext(params.get("next"));
+
+// FlowCloud.signOut() lands here with ?signedout=1. Without honouring it, the
+// auto-skip below could read a not-yet-cleared token and bounce the user
+// straight back into the app — so signing out appeared to do nothing.
+const justSignedOut = params.get("signedout") === "1";
+
+// if already logged in, skip straight through
+(async () => {
+  if (justSignedOut) return;
+  const { data } = await sb.auth.getUser();
+  if (data?.user) location.href = next;
+})();
+
+function show(kind, text){ const m=$("msg"); m.className="msg "+kind; m.textContent=text; }
+function clearMsg(){ const m=$("msg"); m.className="msg"; m.textContent=""; }
+
+function bindToggle(){ $("toggleLink").addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("toggleLink").click(); } });
+$("toggleLink").onclick = toggleHandler; }
+function toggleHandler(){
+  mode = mode === "signin" ? "signup" : "signin";
+  const signin = mode === "signin";
+  $("title").textContent = signin ? "Welcome back" : "Create your account";
+  $("subtitle").textContent = signin ? "Sign in to access your projects." : "Start saving your work to the cloud.";
+  $("submit").textContent = signin ? "Sign in" : "Create account";
+  $("toggle").innerHTML = signin
+    ? 'New here? <a id="toggleLink">Create an account</a>'
+    : 'Already have an account? <a id="toggleLink">Sign in</a>';
+  clearMsg();
+  bindToggle();
+}
+bindToggle();
+
+$("submit").onclick = async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  clearMsg();
+  if (!email || !password){ show("err","Please enter your email and password."); return; }
+  if (mode === "signup" && password.length < 6){ show("err","Password must be at least 6 characters."); return; }
+
+  $("submit").disabled = true;
+  try {
+    if (mode === "signin") {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      location.href = next;
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      // If email confirmation is ON, there is no active session yet.
+      if (data.session) location.href = next;
+      else show("ok","Account created. Check your email to confirm, then sign in.");
+    }
+  } catch (e) {
+    show("err", e.message || "Something went wrong. Please try again.");
+  } finally {
+    $("submit").disabled = false;
+  }
+};
+
+// The <form> handles Enter natively; just stop the page reloading. The old
+// per-field keydown shim was left behind permanently disabled and did nothing.
+document.getElementById("authForm").addEventListener("submit", e => e.preventDefault());
+</script>
+</body>
+</html>

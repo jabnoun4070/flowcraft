@@ -1,0 +1,215 @@
+{
+ "canary": [
+  "CANARY — the DPI control is ignored and every export is the default",
+  [
+   [
+    "  const v = el ? +el.value : NaN;",
+    "  const v = NaN;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "the choices collapse to a single value, so the control cannot change anything",
+   [
+    [
+     "const PDF_DPI_CHOICES = [150, 300, 600];  // proof / press / fine detail",
+     "const PDF_DPI_CHOICES = [300];  // proof / press / fine detail"
+    ]
+   ]
+  ],
+  [
+   "the default is dropped from the offered choices",
+   [
+    [
+     "const PDF_DPI_CHOICES = [150, 300, 600];  // proof / press / fine detail",
+     "const PDF_DPI_CHOICES = [150, 600];  // proof / press / fine detail"
+    ]
+   ]
+  ],
+  [
+   "the choices are listed out of order",
+   [
+    [
+     "const PDF_DPI_CHOICES = [150, 300, 600];  // proof / press / fine detail",
+     "const PDF_DPI_CHOICES = [600, 150, 300];  // proof / press / fine detail"
+    ]
+   ]
+  ],
+  [
+   "the raster is sized against a bare 96 instead of the unit model",
+   [
+    [
+     "  const s = use / PX_PER_IN;\n  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };",
+     "  const s = use / 96;\n  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };"
+    ]
+   ]
+  ],
+  [
+   "the raster sizer bypasses the fitter, so a DPI that cannot fit is promised anyway",
+   [
+    [
+     "  const use = pdfFitDpi(wpx, hpx, dpi);",
+     "  const use = +dpi || PDF_DEFAULT_DPI;"
+    ]
+   ]
+  ],
+  [
+   "the DPI scales only the width, so the page is resampled anisotropically",
+   [
+    [
+     "  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };",
+     "  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx)) };"
+    ]
+   ]
+  ],
+  [
+   "the reported DPI is the one asked for rather than the one used",
+   [
+    [
+     "  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };",
+     "  return { dpi: +dpi, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };"
+    ]
+   ]
+  ],
+  [
+   "the raster is a fraction of a pixel, which no canvas can be",
+   [
+    [
+     "  return { dpi: use, w: Math.max(1, Math.round(wpx * s)), h: Math.max(1, Math.round(hpx * s)) };",
+     "  return { dpi: use, w: Math.max(1, wpx * s), h: Math.max(1, hpx * s) };"
+    ]
+   ]
+  ],
+  [
+   "the reader accepts any number typed into the DOM, past the cap the choices set",
+   [
+    [
+     "  return PDF_DPI_CHOICES.includes(v) ? v : PDF_DEFAULT_DPI;",
+     "  return v > 0 ? v : PDF_DEFAULT_DPI;"
+    ]
+   ]
+  ],
+  [
+   "an absent control throws instead of falling back",
+   [
+    [
+     "  const v = el ? +el.value : NaN;",
+     "  const v = +el.value;"
+    ]
+   ]
+  ],
+  [
+   "the button stops passing the chosen DPI, so the control is decoration",
+   [
+    [
+     "$(\"#pdfBtn\").onclick = ()=>exportPDF(chosenExportDpi(), chosenExportColor());",
+     "$(\"#pdfBtn\").onclick = ()=>exportPDF();"
+    ]
+   ]
+  ],
+  [
+   "exportPDF sizes its canvas itself, drifting from the measured arithmetic",
+   [
+    [
+     "    cv.width = size.w;\n    cv.height = size.h;",
+     "    cv.width = Math.max(1, Math.round(B.w * 2));\n    cv.height = Math.max(1, Math.round(B.h * 2));"
+    ]
+   ]
+  ],
+  [
+   "the saved preference is applied without checking it is still on offer",
+   [
+    [
+     "    if (allowed.some(v => String(v) === saved)) el.value = saved;",
+     "    if (saved) el.value = String(saved);"
+    ]
+   ]
+  ],
+  [
+   "the preference is never restored, so the choice resets every session",
+   [
+    [
+     "    const saved = localStorage.getItem(key);\n    // Compared as strings so one implementation serves a numeric list and a\n    // textual one. A stored value no longer on offer is IGNORED, not applied.\n    if (allowed.some(v => String(v) === saved)) el.value = saved;",
+     "    ;"
+    ]
+   ]
+  ],
+  [
+   "the preference is never saved",
+   [
+    [
+     "  el.addEventListener(\"change\", () => {\n    try { localStorage.setItem(key, el.value); } catch(e){}\n  });",
+     "  ;"
+    ]
+   ]
+  ],
+  [
+   "the preference is written on load as well as on change",
+   [
+    [
+     "  } catch(e){}\n  el.addEventListener(\"change\", () => {",
+     "  } catch(e){}\n  localStorage.setItem(PDF_DPI_KEY, el.value);\n  el.addEventListener(\"change\", () => {"
+    ]
+   ]
+  ],
+  [
+   "the wiring throws on a page without the control",
+   [
+    [
+     "  const el = $(sel);\n  if (!el) return;",
+     "  const el = $(\"#pdfDpi\");"
+    ]
+   ]
+  ],
+  [
+   "the menu offers a resolution the source does not know about",
+   [
+    [
+     "    <option value=\"600\">600 DPI — fine detail</option>",
+     "    <option value=\"1200\">1200 DPI — fine detail</option>"
+    ]
+   ]
+  ],
+  [
+   "the menu preselects a proof resolution for every export",
+   [
+    [
+     "    <option value=\"300\" selected>300 DPI — press</option>\n",
+     "    <option value=\"300\">300 DPI — press</option>\n"
+    ],
+    [
+     "    <option value=\"150\">150 DPI — proof</option>",
+     "    <option value=\"150\" selected>150 DPI — proof</option>"
+    ]
+   ]
+  ],
+  [
+   "the control loses its label",
+   [
+    [
+     "<div class=\"exrow\"><label for=\"pdfDpi\">Resolution</label><select id=\"pdfDpi\">",
+     "<div class=\"exrow\"><span>Resolution</span><select id=\"pdfDpi\">"
+    ]
+   ]
+  ],
+  [
+   "PNG export is dragged onto the print resolution",
+   [
+    [
+     "async function exportPNG(scale){",
+     "async function exportPNG(scale){ void chosenExportDpi;"
+    ]
+   ]
+  ],
+  [
+   "the page geometry starts depending on the resolution",
+   [
+    [
+     "function pdfBytes(boxes, img){",
+     "function pdfBytes(boxes, img, dpi){ void dpi;"
+    ]
+   ]
+  ]
+ ]
+}

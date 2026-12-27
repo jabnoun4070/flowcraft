@@ -1,0 +1,265 @@
+{
+ "canary": [
+  "CANARY — preflight reports nothing whatever the document",
+  [
+   [
+    "function preflightFindings(canvas, layers, dpi, fontOk){\n  const out = [];",
+    "function preflightFindings(canvas, layers, dpi, fontOk){\n  const out = []; if (1) return out;"
+   ]
+  ]
+ ],
+ "sabotages": [
+  [
+   "the JPEG frame header is read at a fixed offset, ignoring EXIF and ICC blocks",
+   [
+    [
+     "      if (frame){\n        const h = u16(i + 5), w = u16(i + 7);",
+     "      if (true){\n        const h = u16(7), w = u16(9);"
+    ]
+   ]
+  ],
+  [
+   "JPEG width and height are swapped",
+   [
+    [
+     "        const h = u16(i + 5), w = u16(i + 7);",
+     "        const w = u16(i + 5), h = u16(i + 7);"
+    ]
+   ]
+  ],
+  [
+   "the PNG header is read without checking the IHDR chunk is there",
+   [
+    [
+     "  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47\n      && b[12] === 0x49 && b[13] === 0x48 && b[14] === 0x44 && b[15] === 0x52){",
+     "  if (b[0] === 0x89){"
+    ]
+   ]
+  ],
+  [
+   "GIF dimensions are read big-endian",
+   [
+    [
+     "    const w = b[6] | b[7] << 8, h = b[8] | b[9] << 8;",
+     "    const w = b[6] << 8 | b[7], h = b[8] << 8 | b[9];"
+    ]
+   ]
+  ],
+  [
+   "the header scan is unbounded and decodes the whole file",
+   [
+    [
+     "    const raw = atob(m[2].slice(0, Math.ceil(IMG_HEADER_SCAN_BYTES / 3) * 4));",
+     "    const raw = atob(m[2]);"
+    ]
+   ]
+  ],
+  [
+   "an unreadable image is treated as acceptable rather than unknown",
+   [
+    [
+     "      } else if (!nat && !isSvg && src){",
+     "      } else if (false){"
+    ]
+   ]
+  ],
+  [
+   "effective resolution takes the better axis, so a stretched image passes",
+   [
+    [
+     "        const eff = Math.min(nat.w * PX_PER_IN / +l.w, nat.h * PX_PER_IN / +l.h);",
+     "        const eff = Math.max(nat.w * PX_PER_IN / +l.w, nat.h * PX_PER_IN / +l.h);"
+    ]
+   ]
+  ],
+  [
+   "resolution is compared against a fixed 300 rather than the chosen export DPI",
+   [
+    [
+     "        if (eff < target - 0.5)",
+     "        if (eff < 300 - 0.5)"
+    ]
+   ]
+  ],
+  [
+   "resolution ignores the size the image is placed at",
+   [
+    [
+     "        const eff = Math.min(nat.w * PX_PER_IN / +l.w, nat.h * PX_PER_IN / +l.h);",
+     "        const eff = Math.min(nat.w, nat.h);"
+    ]
+   ]
+  ],
+  [
+   "the safe margin collapses, so nothing is ever near the trim",
+   [
+    [
+     "const SAFE_MARGIN_MM = 5;             // text nearer the trim than this is at risk from cut drift",
+     "const SAFE_MARGIN_MM = 0;             // text nearer the trim than this is at risk from cut drift"
+    ]
+   ]
+  ],
+  [
+   "text crossing the trim is downgraded to a margin warning",
+   [
+    [
+     "          out.push({ code:\"text-crosses-trim\", severity:\"error\", layer:name,",
+     "          out.push({ code:\"text-outside-safe\", severity:\"warning\", layer:name,"
+    ]
+   ]
+  ],
+  [
+   "only the left and top edges are measured for the safe margin",
+   [
+    [
+     "          const gap = Math.min(b.x, b.y, cw - (b.x + b.w), ch - (b.y + b.h));",
+     "          const gap = Math.min(b.x, b.y);"
+    ]
+   ]
+  ],
+  [
+   "the un-rotated box is used, so a turned headline over the trim passes",
+   [
+    [
+     "    const b = visualBounds({ x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0, rot: +l.rot || 0 });",
+     "    const b = { x: +l.x || 0, y: +l.y || 0, w: +l.w || 0, h: +l.h || 0 };"
+    ]
+   ]
+  ],
+  [
+   "the straddle check is dropped entirely",
+   [
+    [
+     "      if (short.length)",
+     "      if (false)"
+    ]
+   ]
+  ],
+  [
+   "straddling is reported for any layer over the trim, even one that bleeds correctly",
+   [
+    [
+     "      if (b.x < 0 && b.x > bleed.x) short.push(\"left\");",
+     "      if (b.x < 0) short.push(\"left\");"
+    ]
+   ]
+  ],
+  [
+   "only the left edge is checked for straddling",
+   [
+    [
+     "      if (b.y < 0 && b.y > bleed.y) short.push(\"top\");\n      if (b.x + b.w > cw && b.x + b.w < bleed.x + bleed.w) short.push(\"right\");\n      if (b.y + b.h > ch && b.y + b.h < bleed.y + bleed.h) short.push(\"bottom\");",
+     "      ;"
+    ]
+   ]
+  ],
+  [
+   "hidden layers are preflighted, so invisible work raises findings",
+   [
+    [
+     "    if (!l || l.hidden) continue;",
+     "    if (!l) continue;"
+    ]
+   ]
+  ],
+  [
+   "a missing font is reported once per layer instead of once per font",
+   [
+    [
+     "      if (!stack || missing.has(stack)) continue;",
+     "      if (!stack) continue;"
+    ]
+   ]
+  ],
+  [
+   "the second font field is never checked",
+   [
+    [
+     "    for (const stack of [l.font, l.tFont]){",
+     "    for (const stack of [l.font]){"
+    ]
+   ]
+  ],
+  [
+   "every font is reported missing, whatever the font list says",
+   [
+    [
+     "      if (!ok(stack)){",
+     "      if (true){"
+    ]
+   ]
+  ],
+  [
+   "the font check stops consulting the font list",
+   [
+    [
+     "    stack => FONTS.some(([v]) => v === stack));",
+     "    stack => true);"
+    ]
+   ]
+  ],
+  [
+   "preflight uses a fixed resolution rather than the one the export will use",
+   [
+    [
+     "  return preflightFindings(doc.canvas, doc.layers, chosenExportDpi(),",
+     "  return preflightFindings(doc.canvas, doc.layers, 300,"
+    ]
+   ]
+  ],
+  [
+   "the PDF export stops running preflight, so nothing happens before an export",
+   [
+    [
+     "    const pf = runPreflight();",
+     "    const pf = [];"
+    ]
+   ]
+  ],
+  [
+   "the preflight item is unwired",
+   [
+    [
+     "$(\"#preflightBtn\").onclick = ()=>{ renderPreflight(); $(\"#pfDlg\").showModal(); };",
+     ";"
+    ]
+   ]
+  ],
+  [
+   "the report claims the document is press ready",
+   [
+    [
+     "Nothing found. Every visible layer was checked for resolution, safe margin, bleed and fonts.",
+     "Press ready. This document is certified for print."
+    ]
+   ]
+  ],
+  [
+   "the report stops saying what it measured",
+   [
+    [
+     "Checked against the ${chosenExportDpi()} DPI export setting and a ${SAFE_MARGIN_MM}mm safe margin. These are the only things measured.",
+     "Done."
+    ]
+   ]
+  ],
+  [
+   "an SVG is reported as an unreadable bitmap",
+   [
+    [
+     "      } else if (!nat && !isSvg && src){",
+     "      } else if (!nat && src){"
+    ]
+   ]
+  ],
+  [
+   "the layer name is interpolated into the report unescaped",
+   [
+    [
+     "<span>${esc2(x.message)}</span>",
+     "<span>${x.message}</span>"
+    ]
+   ]
+  ]
+ ]
+}

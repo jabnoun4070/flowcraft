@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCraft Proto — App Prototyper</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --ink:#171A21; --ink-2:#4A5160; --ink-3:#8B93A5;
+  --panel:#FFFFFF; --canvas:#F5F6F9; --border:#E3E6EE; --border-2:#D3D8E3;
+  --accent:#3D6BFF; --accent-soft:#EAF0FF; --accent-2:#2C50CC;
+  --proto:#7A5CFF; --proto-soft:#F0EBFF;
+  --danger:#E5484D; --ok:#2EA26B;
+  --hover:#F0F2F7; --field:#FAFBFD;
+  --shadow:0 8px 28px rgba(23,26,33,.10), 0 1px 3px rgba(23,26,33,.08);
+  font-size:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%; overflow:hidden}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink); background:var(--canvas); display:flex; flex-direction:column}
+button{font:inherit; color:inherit; background:none; border:none; cursor:pointer}
+input,select{font:inherit; color:inherit}
+
+#topbar{height:52px; flex:0 0 auto; background:var(--panel); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:8px; padding:0 12px; z-index:30
+  /* More buttons than fit on a narrow window; scroll rather than clip. */
+  overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+  -webkit-overflow-scrolling:touch; scrollbar-width:thin;
+  overscroll-behavior-x:contain;
+}
+#topbar::-webkit-scrollbar{ height:5px }
+#topbar::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px }
+#topbar::-webkit-scrollbar-track{ background:transparent }
+#topbar > *{ flex-shrink:0 }
+
+#brand{display:flex; align-items:center; gap:9px; margin-right:6px; user-select:none}
+#brand .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#7A5CFF,#3D6BFF);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+#brand .name{font-weight:700; letter-spacing:-.01em}
+#brand .name span{color:var(--ink-3); font-weight:500}
+.tbtn{height:32px; min-width:32px; padding:0 10px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--ink-2); font-size:12.5px; font-weight:600}
+.tbtn:hover{background:var(--hover); color:var(--ink)}
+.tbtn.active{background:var(--accent-soft); color:var(--accent-2)}
+.tbtn:disabled{opacity:.35; cursor:default; background:none}
+.spacer{flex:1}
+#modes{display:flex; background:var(--field); border:1px solid var(--border-2); border-radius:10px; padding:3px; gap:2px}
+#modes button{height:28px; padding:0 14px; border-radius:7px; font-weight:600; font-size:12.5px; color:var(--ink-2)}
+#modes button.on{background:var(--panel); color:var(--accent-2); box-shadow:0 1px 3px rgba(23,26,33,.12)}
+#modes button[data-mode="proto"].on{color:var(--proto)}
+#modes button[data-mode="play"].on{color:var(--ok)}
+
+#main{flex:1; display:flex; min-height:0}
+#sidebar{width:216px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow-y:auto; padding:10px}
+.side-title{font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); padding:10px 2px 6px}
+.pal{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+.pal.pal4{grid-template-columns:repeat(4,1fr)}
+.pal.pal8{grid-template-columns:repeat(8,1fr); gap:2px}
+.pal4 .pal-item{padding:7px 2px}
+.pal8 .pal-item{padding:3px 0; font-size:15px; border:none}
+.pal8 .pal-item:hover{background:var(--accent-soft)}
+.pal-item svg{display:block; margin:0 auto}
+.pal-item img{width:22px; height:22px; display:block; margin:0 auto}
+.pal-item{border:1px solid var(--border); border-radius:8px; padding:8px 6px; text-align:center; cursor:grab; font-size:11.5px; color:var(--ink-2); user-select:none}
+.pal-item:hover{background:var(--accent-soft); border-color:#CBD9FF; color:var(--accent-2)}
+.pal-item .ic{font-size:17px; display:block; margin-bottom:3px}
+.scr-list{display:flex; flex-direction:column; gap:4px}
+.scr-row{display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:8px; cursor:pointer; font-size:12.5px; border:1px solid transparent}
+.scr-row:hover{background:var(--hover)}
+.scr-row.on{background:var(--accent-soft); border-color:#CBD9FF; color:var(--accent-2)}
+.scr-row .home{margin-left:auto; font-size:11px; opacity:.8}
+.side-note{font-size:11px; color:var(--ink-3); line-height:1.45; padding:8px 2px}
+
+#stage{flex:1; position:relative; overflow:hidden; background:var(--canvas);
+  background-image:radial-gradient(circle, #D9DEE9 1px, transparent 1px); background-size:24px 24px; touch-action:none}
+#world{position:absolute; left:0; top:0; transform-origin:0 0}
+#wires{position:absolute; left:0; top:0; overflow:visible; pointer-events:none}
+#wires .wire-hit{pointer-events:stroke; cursor:pointer}
+#guides{position:absolute; left:0; top:0; overflow:visible; pointer-events:none}
+
+.screen{position:absolute; background:#fff; border-radius:14px; box-shadow:var(--shadow); outline:1px solid var(--border-2)}
+.screen.selected{outline:2px solid var(--accent)}
+.screen .scr-title{position:absolute; top:-26px; left:2px; font-size:12px; font-weight:600; color:var(--ink-3); cursor:move; user-select:none; white-space:nowrap; display:flex; gap:6px; align-items:center}
+.screen .scr-title .homeflag{color:var(--ok)}
+.screen .scr-body{position:absolute; inset:0; border-radius:14px; overflow:hidden}
+.comp{position:absolute; user-select:none}
+body.mode-design .comp{cursor:move}
+.comp.selected{outline:2px solid var(--accent); outline-offset:1px}
+.comp.selected.primary{outline-width:3px}
+.comp .rz{position:absolute; right:-5px; bottom:-5px; width:10px; height:10px; background:#fff; border:1.5px solid var(--accent); border-radius:3px; cursor:se-resize; display:none}
+body.mode-design .comp.selected .rz{display:block}
+body.mode-proto .comp.linkable{cursor:crosshair}
+body.mode-proto .comp{outline:1px dashed #C9BDFF; outline-offset:1px}
+body.mode-proto .comp.haslink{outline:2px solid var(--proto)}
+.linkdot{position:absolute; width:14px; height:14px; border-radius:50%; background:var(--proto); border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25); right:-7px; top:50%; margin-top:-7px; cursor:crosshair; display:none; z-index:5}
+body.mode-proto .comp.selected .linkdot, body.mode-proto .comp:hover .linkdot{display:block}
+
+#format{width:236px; flex:0 0 auto; background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:12px}
+#format .empty{color:var(--ink-3); font-size:12.5px; line-height:1.5; padding:8px 2px}
+.fsec h4{font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); padding:10px 0 8px}
+.frow{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+.frow label{flex:1; font-size:12.5px; color:var(--ink-2)}
+.frow input[type=color]{width:34px; height:26px; border:1px solid var(--border-2); border-radius:6px; padding:1px; background:var(--field)}
+.frow input[type=range]{flex:1.4}
+.fnum{width:58px; height:28px; border:1px solid var(--border-2); border-radius:7px; padding:0 7px; background:var(--field); outline:none}
+.ftext{flex:1.6; height:28px; border:1px solid var(--border-2); border-radius:7px; padding:0 8px; background:var(--field); outline:none; min-width:0}
+.fsel{flex:1.6; height:28px; border:1px solid var(--border-2); border-radius:7px; background:var(--field); outline:none; min-width:0}
+.fnum:focus,.ftext:focus,.fsel:focus{border-color:var(--accent); background:var(--panel)}
+.stbtn{height:30px; border:1px solid var(--border-2); border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ink-2); display:flex; align-items:center; justify-content:center; gap:6px; padding:0 10px}
+.stbtn:hover{border-color:var(--accent); color:var(--accent-2); background:var(--accent-soft)}
+.stbtn.dangr:hover{border-color:var(--danger); color:var(--danger); background:#FFF0F0}
+.val{min-width:30px; text-align:right; font-size:11.5px; color:var(--ink-3)}
+.checkline{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink-2); flex:1}
+
+/* ---- Play mode ---- */
+#player{position:absolute; inset:0; display:none; background:#101218; z-index:40; flex-direction:column; align-items:center; justify-content:center}
+body.mode-play #player{display:flex}
+#playbar{position:absolute; top:0; left:0; right:0; height:48px; display:flex; align-items:center; gap:8px; padding:0 14px; color:#C7CCDA}
+#playbar .tbtn{color:#C7CCDA}
+#playbar .tbtn:hover{background:rgba(255,255,255,.08); color:#fff}
+#playTitle{font-size:12.5px; font-weight:600; opacity:.8}
+#device{position:relative; background:#000; border-radius:34px; padding:12px; box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#device.web{border-radius:14px; padding:10px 10px 12px}
+#deviceScreen{position:relative; background:#fff; overflow:hidden; border-radius:24px}
+#device.web #deviceScreen{border-radius:6px}
+#deviceScreen .frame{position:absolute; inset:0}
+#deviceScreen .frame.enter-fade{animation:pfade .28s ease}
+#deviceScreen .frame.enter-left{animation:pleft .3s cubic-bezier(.3,.8,.4,1)}
+#deviceScreen .frame.enter-up{animation:pup .3s cubic-bezier(.3,.8,.4,1)}
+@keyframes pfade{from{opacity:0}to{opacity:1}}
+@keyframes pleft{from{transform:translateX(100%)}to{transform:none}}
+@keyframes pup{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){ #deviceScreen .frame{animation:none !important} }
+.hotflash .comp.haslink{animation:hflash .5s ease}
+@keyframes hflash{0%,100%{box-shadow:none}40%{box-shadow:0 0 0 3px var(--proto), 0 0 14px rgba(122,92,255,.6)}}
+#playhint{position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#8B93A5; font-size:12px}
+#credit{position:absolute; right:14px; bottom:10px; z-index:14; font-size:10.5px; color:var(--ink-3); opacity:.6; pointer-events:none; user-select:none}
+.toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#171A21; color:#fff; font-size:12.5px; padding:9px 16px; border-radius:10px; z-index:200; box-shadow:var(--shadow); opacity:0; transition:opacity .2s}
+.toast.show{opacity:1}
+@media (max-width:760px){ #sidebar{display:none} #format{display:none} }
+
+/* ---- shared app switcher ---- */
+#appsBtnX{position:relative}
+#appsMenuX{position:fixed; z-index:400; background:var(--panel); border:1px solid var(--border-2); border-radius:12px;
+  box-shadow:var(--shadow); padding:6px; min-width:196px; display:none}
+#appsMenuX.open{display:block}
+#appsMenuX a{display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; text-decoration:none;
+  color:var(--ink); font-size:12.5px; font-weight:600}
+#appsMenuX a:hover{background:var(--accent-soft); color:var(--accent-2)}
+#appsMenuX .cur{opacity:.45; pointer-events:none}
+#appsMenuX .amnote{font-size:10.5px; color:var(--ink-3); padding:6px 10px 4px; font-weight:500}
+
+/* ---------- Responsive: tablet & phone ----------
+   Design review happens on tablets. Toolbars scroll horizontally rather
+   than overflowing, panels dock to the bottom, and touch targets grow. */
+@media (max-width: 1024px){
+  #toolbar, .toolbar{ overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap;
+    -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+  #toolbar::-webkit-scrollbar, .toolbar::-webkit-scrollbar{ display:none; }
+  .tbtn{ min-width:34px; min-height:34px; flex-shrink:0; }
+  #fcDocTitle{ width:110px; }
+}
+@media (max-width: 760px){
+  .tbtn{ min-width:38px; min-height:38px; }        /* finger-sized */
+  #fcModal > div{ width:96vw !important; max-height:88vh !important; padding:16px !important; }
+  #fcPal > div{ width:96vw !important; }
+  #fcStart > div{ padding:18px !important; }
+  #fcStart [style*="minmax(190px"]{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important; }
+  /* Side panels become bottom sheets so the canvas keeps the width. */
+  #panel, #inspector, #right, .panel{
+    position:fixed !important; left:0 !important; right:0 !important; bottom:0 !important;
+    top:auto !important; width:auto !important; max-height:46vh; overflow:auto;
+    border-left:none !important; border-top:1px solid var(--border,#E3E6EE);
+    box-shadow:0 -6px 24px rgba(23,26,33,.14); z-index:60;
+  }
+  #fcCollabBar{ display:none; }                    /* avatars eat the toolbar */
+}
+@media (hover: none){
+  /* Touch devices: let the tool own canvas gestures, not the browser. */
+  #stage, #canvas, svg#canvas{ touch-action:none; }
+}
+</style>
+</head>
+<body class="mode-design">
+
+<div id="topbar">
+  <div id="brand"><div class="logo">FP</div><div class="name">FlowCraft <span>Proto</span></div></div>
+  <button class="tbtn" id="appsBtnX" title="Switch between FlowCraft apps" aria-label="Switch between FlowCraft apps">▦ Apps</button>
+  <div id="modes">
+    <button data-mode="design" class="on">Design</button>
+    <button data-mode="proto">Prototype</button>
+    <button data-mode="play">▶ Play</button>
+  </div>
+  <button class="tbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">↶</button>
+  <button class="tbtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)">↷</button>
+  <div class="spacer"></div>
+  <button class="tbtn" id="zoomOut">−</button>
+  <button class="tbtn" id="zoomLabel" title="Reset zoom" aria-label="Reset zoom">100%</button>
+  <button class="tbtn" id="zoomIn">+</button>
+  <button class="tbtn" id="fitBtn" title="Zoom to fit" aria-label="Zoom to fit">Fit</button>
+  <button class="tbtn" id="exportBtn">Save JSON</button>
+  <button class="tbtn" id="importBtn">Open</button>
+  <input type="file" id="jsonInput" accept=".json" style="display:none">
+  <input type="file" id="compImgInput" accept="image/*" style="display:none">
+  <button class="tbtn" id="fcCopyBtn" title="Copy: picture, SVG, Mermaid" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+  <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:150px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
+  <button class="tbtn" id="fcExportBtn" title="Export image / PDF" aria-label="Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></button>
+  <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
+  <button class="tbtn" id="fcHistBtn" title="Version history" aria-label="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
+  <button class="tbtn" id="fcCmtBtn" title="Comments" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
+  <button class="tbtn" id="fcProjectsBtn" title="Your projects" aria-label="Your projects">Projects</button>
+  <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" style="background:var(--accent);color:#fff" aria-label="Save (Ctrl+S)">Save</button>
+  <button class="tbtn" id="fcShareBtn" title="Show the file of this project in its folder" aria-label="Show the file of this project in its folder">Show file</button>
+  <span id="fcStatus" style="font-size:12px;color:var(--ink-3,#8B93A5);margin-left:8px;white-space:nowrap"></span>
+  <button class="tbtn" id="fcSignOut" title="Open the folder of my projects" style="margin-left:6px" aria-label="Open the folder of my projects">Folder</button>
+</div>
+
+<div id="fcModal" style="display:none;position:fixed;inset:0;background:rgba(23,26,33,.42);z-index:99999;place-items:center">
+  <div style="width:440px;max-width:92vw;max-height:80vh;overflow:auto;background:#fff;border:1px solid #E3E6EE;border-radius:16px;box-shadow:0 12px 40px rgba(23,26,33,.22);padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <strong id="fcModalTitle" style="font-size:16px">Your projects</strong>
+      <button class="tbtn" id="fcModalClose">✕</button>
+    </div>
+    <div id="fcModalBody" style="font-size:14px"></div>
+  </div>
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="side-title">Screens</div>
+    <div class="scr-list" id="scrList"></div>
+    <button class="stbtn" style="margin-top:6px" id="addScreenBtn">＋ New screen</button>
+    <select class="fsel" id="newScreenKind" style="margin-top:6px; width:100%">
+      <option value="phone">Phone · 390 × 844</option>
+      <option value="tablet">Tablet · 820 × 1180</option>
+      <option value="web">Web · 1280 × 800</option>
+    </select>
+    <div class="side-title">Components</div>
+    <div class="pal" id="palette"></div>
+    <div class="side-title">Shapes</div>
+    <div class="pal" id="shapePal"></div>
+    <div class="side-title">Icons</div>
+    <div class="pal pal4" id="iconPal"></div>
+    <div class="side-title">Emoji</div>
+    <div class="pal pal8" id="emojiPal"></div>
+    <div class="side-title">Find icons online</div>
+    <div style="display:flex; gap:5px; margin-bottom:6px">
+      <input id="iconQ" placeholder="Search iconify.design…" style="flex:1; min-width:0; height:28px; border:1px solid var(--border-2); border-radius:7px; padding:0 8px; background:var(--field); outline:none">
+      <button class="stbtn" id="iconGo" style="width:34px; padding:0">🔍</button>
+    </div>
+    <div class="pal pal4" id="onlinePal"></div>
+    <div class="side-note" id="onlineNote" style="display:none"></div>
+    <div class="side-title" style="display:flex;align-items:center">From FlowCraft Pro <button class="tbtn" id="reloadPro" title="Reload custom shapes saved in FlowCraft Pro" style="margin-left:auto;height:22px;min-width:22px;padding:0 5px" aria-label="Reload custom shapes saved in FlowCraft Pro">↻</button></div>
+    <div class="pal" id="customPal"></div>
+    <div class="side-note" id="customNote" style="display:none">Shapes you save with “Save as custom shape” in FlowCraft Pro show up here automatically.</div>
+    <div class="side-title" style="display:flex;align-items:center">My images <button class="tbtn" id="reloadImgs" title="Reload the shared image library" style="margin-left:auto;height:22px;min-width:22px;padding:0 5px" aria-label="Reload the shared image library">↻</button></div>
+    <div class="pal pal4" id="myImgPal"></div>
+    <div class="side-note" id="myImgNote" style="display:none">A shared library across FlowCraft — save images from Poster's ✂ image editor or Pro's “My images”, and drop them into your screens here.</div>
+    <div class="side-note" id="sideNote">Drag a component onto a screen, or click it to add to the selected screen. Shift-click or drag on empty screen space to select several — align, distribute &amp; smart-spacing tools appear in the right panel.</div>
+  </div>
+
+  <div id="stage">
+    <div id="world">
+      <svg id="wires"></svg>
+      <div id="screens"></div>
+      <svg id="guides"></svg>
+    </div>
+    <div id="credit">Created by Jihed Jabnoun &amp; Fable 5 · 2026</div>
+  </div>
+
+  <div id="format"><div class="empty">Select a screen or component to edit it.</div></div>
+</div>
+
+<div id="player">
+  <div id="playbar">
+    <button class="tbtn" id="playBack">← Back</button>
+    <button class="tbtn" id="playRestart">↺ Restart</button>
+    <div class="spacer"></div>
+    <div id="playTitle"></div>
+    <div class="spacer"></div>
+    <button class="tbtn" id="playExit">✕ Exit play</button>
+  </div>
+  <div id="device"><div id="deviceScreen"></div></div>
+  <div id="playhint">Tap linked elements to navigate. Tapping anywhere else flashes the hotspots.</div>
+</div>
+
+<div id="appsMenuX"><a href="flowcraft-hub.html" class=""><span>🏠</span>Hub</a><a href="flowcraft-pro.html" class=""><span>🧩</span>FlowCraft Pro</a><a href="flowcraft-proto.html" class="cur"><span>📱</span>App Prototyper · here</a><a href="flowcraft-poster.html" class=""><span>🎓</span>Academic Poster</a><a href="flowcraft-schema.html" class=""><span>🗄</span>Schema Designer</a><a href="flowcraft-data.html" class=""><span>📊</span>Data Explorer</a><div class="amnote">Keep all FlowCraft files in one folder.</div></div>
+<script>
+"use strict";
+const $ = q => document.querySelector(q);
+const esc = t => String(t ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  // Quotes matter: this output also lands inside HTML attributes
+  // (title=, value=, placeholder=), where an unescaped " lets a crafted
+  // column name or project title break out and add an event handler.
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/* ================= data model ================= */
+const SCREEN_KINDS = { phone:{w:390,h:844}, tablet:{w:820,h:1180}, web:{w:1280,h:800} };
+let doc = null;
+let mode = "design";
+let view = { x:60, y:80, z:0.5 };
+let selScr = null, selComp = null, selLink = null;
+let selComps = new Set();   // multi-selection (always contains selComp when non-empty)
+let marqueeRect = null;     // rubber-band rectangle (world coords)
+let protoClipboard = null;  // in-app copy/paste buffer
+function selectOnly(scrId, id){ selScr = scrId; selComp = id ?? null; selComps = new Set(id ? [id] : []); }
+function clearComps(){ selComp = null; selComps = new Set(); }
+function toggleSel(scrId, id){
+  if (selScr !== scrId){ selectOnly(scrId, id); return; }
+  if (selComps.has(id)){ selComps.delete(id); if (selComp === id) selComp = [...selComps].pop() ?? null; }
+  else { selComps.add(id); selComp = id; }
+}
+function selectedComps(){ const s = scrById(selScr); return s ? s.comps.filter(c => selComps.has(c.id)) : []; }
+let drag = null, linkDrag = null;
+let undoStack = [], redoStack = [];
+
+function newDoc(){
+  const s1 = mkScreen("Home", "phone", 0, 0);
+  const s2 = mkScreen("Details", "phone", 520, 0);
+  s1.comps.push(
+    mkComp("navbar", 0, 0, 390, 56, {text:"Home"}),
+    mkComp("text", 24, 84, 240, 34, {text:"Welcome 👋", size:24, bold:true}),
+    mkComp("card", 24, 140, 342, 120, {text:"Featured", sub:"Tap this card to open the details screen."}),
+    mkComp("tabbar", 0, 788, 390, 56, {text:"Home · Search · Profile"}),
+  );
+  s2.comps.push(
+    mkComp("navbar", 0, 0, 390, 56, {text:"Details"}),
+    mkComp("image", 24, 84, 342, 200, {}),
+    mkComp("text", 24, 300, 300, 26, {text:"Item title", size:18, bold:true}),
+    mkComp("text", 24, 332, 342, 60, {text:"Description text goes here. Switch to Prototype mode to add more links.", size:13, color:"#4A5160"}),
+    mkComp("button", 24, 420, 342, 46, {text:"Go back home"}),
+  );
+  const d = { v:1, nextId: 100, screens:[s1,s2], links:[], startId: s1.id };
+  d.links.push({ id:"L1", from:{screen:s1.id, comp:s1.comps[2].id}, to:s2.id, transition:"left" });
+  d.links.push({ id:"L2", from:{screen:s2.id, comp:s2.comps[4].id}, to:s1.id, transition:"fade" });
+  d.nextId = _id; // continue after the seeded ids — reusing them caused duplicate-ID selection bugs
+  return d;
+}
+/* Repair docs saved by older versions that contain duplicate ids:
+   keep the first occurrence of each id, give later duplicates fresh ids. */
+function migrateDoc(d){
+  if (!d.nextId) d.nextId = 1000;
+  const seen = new Set();
+  let maxN = d.nextId, fixed = 0;
+  const fresh = () => "n" + (++maxN);
+  for (const s of d.screens){
+    if (seen.has(s.id)){ s.id = fresh(); fixed++; } seen.add(s.id);
+    for (const c of s.comps){
+      if (seen.has(c.id)){ c.id = fresh(); fixed++; } seen.add(c.id);
+    }
+  }
+  for (const L of d.links){ if (seen.has(L.id)) L.id = fresh(); seen.add(L.id); }
+  // also make sure the counter is past every numeric suffix in use
+  for (const id of seen){ const m = /^n(\d+)$/.exec(id); if (m) maxN = Math.max(maxN, +m[1]); }
+  d.nextId = maxN + 1;
+  return fixed;
+}
+let _id = 100;
+const nid = () => "n" + (doc ? doc.nextId++ : _id++);
+function mkScreen(name, kind, x, y){
+  const k = SCREEN_KINDS[kind] || SCREEN_KINDS.phone;
+  return { id:nid(), name, kind, x, y, w:k.w, h:k.h, bg:"#FFFFFF", comps:[] };
+}
+function mkComp(type, x, y, w, h, props={}){
+  return { id:nid(), type, x, y, w, h, ...props };
+}
+
+/* ================= component catalog ================= */
+const COMPS = {
+  rect:    { n:"Rectangle", ic:"▭", w:160, h:100, def:{fill:"#EAF0FF", radius:10} },
+  text:    { n:"Text", ic:"T", w:180, h:26, def:{text:"Text", size:15, color:"#171A21"} },
+  button:  { n:"Button", ic:"⏺", w:180, h:44, def:{text:"Button", fill:"#3D6BFF", color:"#FFFFFF", radius:11} },
+  input:   { n:"Input", ic:"⌨", w:220, h:42, def:{text:"Placeholder…"} },
+  image:   { n:"Image", ic:"🖼", w:200, h:140, def:{} },
+  toggle:  { n:"Toggle", ic:"◉", w:52, h:30, def:{on:true} },
+  navbar:  { n:"Nav bar", ic:"▬", w:390, h:56, def:{text:"Title"} },
+  tabbar:  { n:"Tab bar", ic:"▤", w:390, h:56, def:{text:"Home · Search · Profile"} },
+  listitem:{ n:"List item", ic:"≡", w:340, h:64, def:{text:"List item", sub:"Supporting text"} },
+  card:    { n:"Card", ic:"▢", w:300, h:120, def:{text:"Card title", sub:"Card body text"} },
+  avatar:  { n:"Avatar", ic:"👤", w:52, h:52, def:{text:"👤"} },
+  icon:    { n:"Icon", ic:"★", w:36, h:36, def:{text:"★", color:"#3D6BFF"} },
+};
+function bord(c){ return c.border && (c.borderW??1.5) > 0 ? `border:${c.borderW??1.5}px solid ${c.border};` : ""; }
+function imgFill(c, radius){ // shared "insert & fit an image" rendering with zoom + focal point
+  const z = c.imgZoom ?? 1, px = c.imgX ?? 50, py = c.imgY ?? 50;
+  const tf = z !== 1 ? `transform:scale(${z});transform-origin:${px}% ${py}%;` : "";
+  return `<img src="${c.img}" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${c.fit||"cover"};object-position:${px}% ${py}%;${tf}border-radius:${radius}px" alt="">`;
+}
+function compHTML(c){
+  if (c.type === "shape") return shapeCompHTML(c);
+  const r = c.radius ?? 0;
+  switch(c.type){
+    case "rect": {
+      return `<div style="position:relative;width:100%;height:100%;background:${c.fill||"#EAF0FF"};border-radius:${r}px;${bord(c)}overflow:hidden">${c.img?imgFill(c,0):""}</div>`;
+    }
+    case "text": return `<div style="font-size:${c.size||15}px;color:${c.color||"#171A21"};font-weight:${c.bold?700:400};line-height:1.35;text-align:${c.align||"left"};width:100%;overflow:hidden">${esc(c.text)}</div>`;
+    case "button": {
+      return `<div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${c.fill||"#3D6BFF"};color:${c.color||"#fff"};font-weight:600;font-size:${c.size||14.5}px;border-radius:${c.radius??11}px;${bord(c)}overflow:hidden">${c.img?imgFill(c,0):""}<span style="position:relative;z-index:1;${c.img?"text-shadow:0 1px 6px rgba(0,0,0,.45)":""}">${esc(c.text)}</span></div>`;
+    }
+    case "input": return `<div style="width:100%;height:100%;display:flex;align-items:center;padding:0 12px;background:#FAFBFD;${c.border?bord(c):"border:1.5px solid #D3D8E3;"}color:#8B93A5;font-size:13.5px;border-radius:${c.radius??9}px">${esc(c.text)}</div>`;
+    case "image": {
+      if (c.img) return `<div style="position:relative;width:100%;height:100%;border-radius:${c.radius??8}px;${bord(c)}overflow:hidden">${imgFill(c,0)}</div>`;
+      return `<div style="width:100%;height:100%;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#EDF0F6,#EDF0F6 12px,#F6F8FB 12px,#F6F8FB 24px);border-radius:${c.radius??8}px;${bord(c)}color:#AAB2C4;font-size:26px">🖼</div>`;
+    }
+    case "toggle": return `<div style="width:100%;height:100%;border-radius:99px;background:${c.on?(c.fill||"#2EA26B"):"#C9CFDC"};position:relative"><div style="position:absolute;top:3px;${c.on?"right:3px":"left:3px"};width:${c.h-6}px;height:${c.h-6}px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.25)"></div></div>`;
+    case "navbar": return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${c.fill||"#FFFFFF"};border-bottom:1px solid #E7EAF1;font-weight:700;font-size:15px;color:${c.color||"#171A21"}"><span style="position:absolute;left:14px;font-weight:400;color:#3D6BFF">‹</span>${esc(c.text)}</div>`;
+    case "tabbar": { const tabs = String(c.text||"").split("·").map(t=>t.trim()).filter(Boolean);
+      return `<div style="width:100%;height:100%;display:flex;background:${c.fill||"#FFFFFF"};border-top:1px solid #E7EAF1">${tabs.map((t,i)=>`<div style="flex:1;display:grid;place-items:center;font-size:11px;font-weight:600;color:${i===0?(c.color||"#3D6BFF"):"#8B93A5"}"><div style="font-size:17px">●</div>${esc(t)}</div>`).join("")}</div>`; }
+    case "listitem": return `<div style="width:100%;height:100%;display:flex;align-items:center;gap:12px;padding:0 12px;background:#fff;border-bottom:1px solid #EEF1F6"><div style="width:38px;height:38px;border-radius:10px;background:#EAF0FF;flex:0 0 auto;overflow:hidden;position:relative">${c.img?imgFill(c,0):""}</div><div style="min-width:0"><div style="font-weight:600;font-size:14px">${esc(c.text)}</div><div style="font-size:12px;color:#8B93A5">${esc(c.sub||"")}</div></div><div style="margin-left:auto;color:#C0C6D4">›</div></div>`;
+    case "card": {
+      const banner = c.img ? `<div style="height:46%;margin:-14px -14px 10px;overflow:hidden;position:relative">${imgFill(c,0)}</div>` : "";
+      return `<div style="width:100%;height:100%;background:${c.fill||"#fff"};${c.border?bord(c):"border:1px solid #E7EAF1;"}border-radius:${c.radius??14}px;box-shadow:0 4px 14px rgba(23,26,33,.06);padding:14px;overflow:hidden;display:flex;flex-direction:column">${banner}<div style="font-weight:700;font-size:15px;margin-bottom:5px;color:${c.color||"#171A21"}">${esc(c.text)}</div><div style="font-size:12.5px;color:#6B7280;line-height:1.4">${esc(c.sub||"")}</div></div>`;
+    }
+    case "avatar": {
+      const rad = c.shape==="square" ? "8%" : c.shape==="rounded" ? "24%" : "50%";
+      const inner = c.img ? `<span style="position:absolute;inset:0">${imgFill(c,0)}</span>` : esc(c.text||"👤");
+      return `<div style="position:relative;width:100%;height:100%;border-radius:${rad};background:${c.fill||"#EAF0FF"};display:grid;place-items:center;font-size:${Math.min(c.w,c.h)*.5}px;overflow:hidden;${bord(c)}">${inner}</div>`;
+    }
+    case "icon": return `<div style="width:100%;height:100%;display:grid;place-items:center;font-size:${Math.min(c.w,c.h)*.72}px;color:${c.color||"#3D6BFF"}">${esc(c.text||"★")}</div>`;
+    case "picon": {
+      const pad = c.bg && c.bg !== "none" ? "18%" : "0";
+      const bgs = c.bg==="circle" ? `background:${c.bgColor||"#EAF0FF"};border-radius:50%;` : c.bg==="rounded" ? `background:${c.bgColor||"#EAF0FF"};border-radius:22%;` : "";
+      const inner = c.svgBody
+        ? `<svg viewBox="${c.vb||"0 0 24 24"}" width="100%" height="100%" style="color:${c.color||"#3D6BFF"};display:block">${c.svgBody}</svg>`
+        : `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c.color||"#3D6BFF"}" stroke-width="${c.strokeW??1.8}" stroke-linecap="round" stroke-linejoin="round" style="display:block">${ICONS[c.icon]||ICONS.star}</svg>`;
+      return `<div style="width:100%;height:100%;${bgs}padding:${pad};display:grid;place-items:center">${inner}</div>`;
+    }
+    default: return "";
+  }
+}
+function compStyle(c){ // shared positioning + universal styling (design canvas & play mode)
+  let s = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;`;
+  if (c.opacity != null && c.opacity < 1) s += `opacity:${c.opacity};`;
+  // Rotation and flips share one transform; flips are appended so they
+  // mirror what's on screen, matching Illustrator's Reflect.
+  const tf = [];
+  if (c.rot) tf.push(`rotate(${c.rot}deg)`);
+  if (c.flipH || c.flipV) tf.push(`scale(${c.flipH ? -1 : 1},${c.flipV ? -1 : 1})`);
+  if (tf.length) s += `transform:${tf.join(" ")};`;
+  if (c.blend && c.blend !== "normal") s += `mix-blend-mode:${c.blend};`;
+  if (c.shadow) s += `filter:drop-shadow(0 5px 12px rgba(23,26,33,.30));`;
+  return s;
+}
+
+
+/* ============ icon & emoji library (shared with FlowCraft Pro) ============ */
+const ICONS = {
+  user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5S20 17 20 21"/>',
+  users:  '<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.4 2.9-5.5 6.5-5.5s6.5 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.7"/><path d="M17.5 14.6c2.5.4 4.5 2.2 4.5 5"/>',
+  database:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1" fill="currentColor"/><circle cx="7" cy="16.5" r="1" fill="currentColor"/>',
+  cloud:  '<path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18Z"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  doc:    '<path d="M6 2h8l4 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M14 2v4h4M8 12h8M8 16h6"/>',
+  mail:   '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  globe:  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  lock:   '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  clock:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  check:  '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9"/>',
+  warn:   '<path d="M12 3 22 20H2Z"/><path d="M12 9.5v4.5"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>',
+  star:   '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8Z"/>',
+  heart:  '<path d="M12 20.5S3.5 15 3.5 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.6C20.5 15 12 20.5 12 20.5Z"/>',
+  home:   '<path d="m3 11 9-8 9 8"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/>',
+  phone:  '<path d="M5 3h4l1.5 4.5L8 9.5a13 13 0 0 0 6.5 6.5l2-2.5L21 15v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/>',
+  bulb:   '<path d="M9 17a6.5 6.5 0 1 1 6 0"/><path d="M9.5 20h5M10.5 22.5h3"/>',
+  gear:   '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>',
+  chat:   '<path d="M4 5h16v11H9l-5 4Z"/>',
+  cart:   '<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.5l2.5 12h10l2.5-8.5H6"/>',
+  chart:  '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
+  wrench: '<path d="M14.5 6.5a4 4 0 0 0-5.6 4.9L3.5 16.8a2 2 0 1 0 2.8 2.8l5.4-5.4a4 4 0 0 0 4.9-5.6L14 11.2l-2.1-2.1Z"/>',
+  flag:   '<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>',
+  laptop: '<rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M2 19h20"/>',
+  mobile: '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M11 18h2"/>',
+  code:   '<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/><path d="M13.5 5l-3 14"/>',
+  terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  key:    '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M14 9l2 2"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.5 3.1 7.8 7.5 9.5 4.4-1.7 7.5-5 7.5-9.5V6Z"/>',
+  bell:   '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.2-4.2"/>',
+  download:'<path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 20h16"/>',
+  upload: '<path d="M12 21V9m0 0 5 5m-5-5-5 5"/><path d="M4 3h16"/>',
+  link:   '<path d="M9 15 15 9"/><path d="M11 5.5 13 3.5a4 4 0 0 1 6 6L17 11.5M13 18.5 11 20.5a4 4 0 0 1-6-6L7 12.5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>',
+  mic:    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  video:  '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+  wifi:   '<path d="M3 9.5a14 14 0 0 1 18 0M6.5 13a9 9 0 0 1 11 0M10 16.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19.5" r=".8" fill="currentColor"/>',
+  battery:'<rect x="2" y="8" width="17" height="8" rx="2"/><path d="M22 11v2M5.5 11v2M9 11v2"/>',
+  cpu:    '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  bug:    '<circle cx="12" cy="13" r="6"/><path d="M12 7V4M8 5l1.6 2.4M16 5l-1.6 2.4M3 13h3M18 13h3M5 20l2.6-2M19 20l-2.6-2M12 9v8"/>',
+  rocket: '<path d="M12 3c3.5 1.8 5 5 5 8.5L14 15h-4l-3-3.5C7 8 8.5 4.8 12 3Z"/><circle cx="12" cy="9" r="1.6"/><path d="m9 15-3 5 4-2M15 15l3 5-4-2"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 5H4.5a3.5 3.5 0 0 0 3.6 3.5M16 5h3.5a3.5 3.5 0 0 1-3.6 3.5M12 13v4M8 20h8M10 17h4"/>',
+  gift:   '<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M4 10h16M12 10v10M12 10s-4 0-4-3a2 2 0 0 1 4-1 2 2 0 0 1 4 1c0 3-4 3-4 3Z"/>',
+  pin:    '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',
+  book:   '<path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2Z"/><path d="M5 4v18M19 16H7a2 2 0 0 0-2 2"/>',
+  truck:  '<rect x="2" y="6" width="13" height="10" rx="1.5"/><path d="M15 10h4l3 3v3h-3"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+};
+const EMOJI = ["😀","🙂","😍","🤔","😎","🥳","😅","😢","😡","🤯","🙏","👏","💪","🤝","👀","🗣️",
+  "🎉","🔥","💡","⭐","✅","❌","⚠️","🚀","🎯","💰","📈","📉","🧠","🤖","🐞","☁️",
+  "🔒","🔑","📦","🗂️","📅","⏰","💬","👍","👎","❤️","🏆","🥇","🎁","🎨","🎮","🎧",
+  "📱","💻","🖥️","⌨️","🖱️","🔧","🔨","🧪","🔬","🛰️","🌍","🌟","⚡","🌈","🍕","☕",
+  "🍀","🐱","🐶","🦄","🚦","🧭","🗺️","📌","📎","✏️","📝","🔍","♻️","💯","🎓","🏁"];
+/* ============ vector shapes (geometry shared with FlowCraft Pro) ============ */
+const SHAPE_KINDS = {
+  rect:{n:"Rectangle",w:160,h:110}, rounded:{n:"Rounded",w:160,h:110}, ellipse:{n:"Ellipse",w:140,h:140},
+  triangle:{n:"Triangle",w:140,h:120}, diamond:{n:"Diamond",w:140,h:140}, pentagon:{n:"Pentagon",w:140,h:130},
+  hexagon:{n:"Hexagon",w:150,h:120}, star:{n:"Star",w:140,h:140}, arrowRight:{n:"Arrow",w:170,h:90},
+  chevron:{n:"Chevron",w:160,h:90}, parallelogram:{n:"Parallelo.",w:170,h:100}, line:{n:"Line",w:170,h:16},
+};
+
+/* ============================================================
+ * Live corners — round, invert (scoop) and chamfer
+ *
+ * Illustrator's corner widget, minus the widget. Any closed point list
+ * can be re-emitted as a path with treated corners, so every polygon
+ * shape gets this for free rather than being special-cased.
+ *
+ * style: "round" | "invert" | "chamfer" | "none"
+ * The radius is clamped per-corner to half the shorter adjacent edge,
+ * so dragging it up can never turn the shape inside out.
+ * ============================================================ */
+
+
+/* ============================================================
+ * Live corner geometry — round, invert (scoop), chamfer.
+ *
+ * Inlined deliberately. These tools must work when the HTML file is
+ * opened directly (file:// or a phone's content:// handler), where an
+ * external <script src> silently fails to load. That took out every
+ * shape palette once already.
+ *
+ * Kept identical across Pro, Poster and Proto; tests/corner-sync.test.mjs
+ * asserts the three copies never drift.
+ * ============================================================ */
+function cornerPath(pts, radius, style){
+  const n = pts.length;
+  if (!n) return `<polygon points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
+
+  // radius and style may be a single value (whole shape) or an array with
+  // one entry per corner. Arrays shorter than the point list repeat, so a
+  // rect can carry 4 entries and a hexagon 6 without special-casing.
+  const styleAt = i => {
+    const v = Array.isArray(style) ? style[i % style.length] : style;
+    return (v === undefined || v === null) ? "none" : v;
+  };
+  const radiusAt = i => {
+    const v = Array.isArray(radius) ? radius[i % radius.length] : radius;
+    return (typeof v === "number" && isFinite(v)) ? v : 0;
+  };
+
+  // Nothing treated anywhere? Emit the plain polygon exactly as before.
+  let any = false;
+  for (let i = 0; i < n; i++) if (styleAt(i) !== "none" && radiusAt(i) > 0){ any = true; break; }
+  if (!any) return `<polygon points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
+
+  const V = (a,b) => [b[0]-a[0], b[1]-a[1]];
+  const len = v => Math.hypot(v[0], v[1]) || 1e-9;
+  const unit = v => { const l = len(v); return [v[0]/l, v[1]/l]; };
+  const add = (p,v,k=1) => [p[0]+v[0]*k, p[1]+v[1]*k];
+  const F = v => (Math.round(v*1000)/1000);
+
+  /* HOW A ROUNDED CORNER IS ACTUALLY BUILT, and what was wrong before.
+     ------------------------------------------------------------------
+     A rounded corner is a circular arc TANGENT to both edges. Tangency is
+     the whole point: where the arc meets the straight edge the direction
+     must not change, or the eye sees a kink and the corner reads as popped
+     out rather than smoothed.
+     Two different lengths are involved and this function used to use one
+     number for both:
+       t — how far back along each edge the arc starts (the OFFSET), and
+       R — the radius of the arc itself.
+     For a corner whose interior angle is theta they are related by
+       R = t * tan(theta/2)
+     and tan(theta/2) is 1 only at theta = 90 degrees. So emitting `A r,r`
+     with the same `r` used as the offset is exactly right on a RECTANGLE
+     and wrong on everything else — which is why it shipped. Measured, as
+     the angle between the arc's tangent and the edge at each end:
+       rectangle 90 deg -> 0 deg      pentagon 108 deg -> 18 deg
+       hexagon  120 deg -> 30 deg     star point 36 deg -> 54 deg
+     `r` is now the RADIUS, which is what the widget says and what
+     Illustrator means by it, and the offset is derived from it. */
+  const angleAt = i => {
+    const uIn = unit(V(pts[i], pts[(i-1+n)%n])), uOut = unit(V(pts[i], pts[(i+1)%n]));
+    return Math.acos(Math.max(-1, Math.min(1, uIn[0]*uOut[0] + uIn[1]*uOut[1])));
+  };
+  /* Offset needed to place an arc of radius r at this corner. A spike has a
+     tiny theta and needs an enormous offset, so it is capped here as well as
+     by the edge budget below — without the cap the budget divides by a
+     number large enough to lose all precision. */
+  const offsetFor = (i, r) => {
+    const th = angleAt(i);
+    if (!isFinite(th) || th < 1e-6 || Math.PI - th < 1e-6) return 0;
+    const t = r / Math.tan(th/2);
+    return Math.min(t, 1e6);
+  };
+
+  // Each corner may eat into its two adjacent edges. Two greedy corners
+  // sharing a short edge would overlap, so budget each edge between the
+  // corners at its ends before emitting anything. The budget is spent in
+  // OFFSET, not in radius — they are different lengths (see above).
+  const want = new Array(n);
+  for (let i = 0; i < n; i++){
+    const st = styleAt(i), r = radiusAt(i);
+    /* Only ROUND converts. For round the widget's number is the arc RADIUS
+       and the offset is derived from it. For invert the number IS the scoop
+       radius, which is the offset (the arc is centred on the vertex), and for
+       chamfer it is the cut-back distance. Converting those two as well would
+       move every chamfer and every inverted corner in every saved document
+       for no reason. */
+    want[i] = (st === "none" || r <= 0) ? 0
+            : (st === "round" ? offsetFor(i, r) : r);
+  }
+  const allow = want.slice();
+  for (let i = 0; i < n; i++){
+    const j = (i+1)%n;
+    const edge = len(V(pts[i], pts[j]));
+    const need = want[i] + want[j];
+    if (need > edge && need > 0){
+      const k = edge / need;
+      allow[i] = Math.min(allow[i], want[i]*k);
+      allow[j] = Math.min(allow[j], want[j]*k);
+    }
+  }
+
+  let d = "", started = false;
+  for (let i = 0; i < n; i++){
+    const prev = pts[(i-1+n)%n], cur = pts[i], next = pts[(i+1)%n];
+    const st = styleAt(i);
+    const t = allow[i];
+
+    if (st === "none" || t <= 0){
+      d += (started ? "L" : "M") + `${F(cur[0])},${F(cur[1])} `;
+      started = true;
+      continue;
+    }
+
+    const vIn = V(cur, prev), vOut = V(cur, next);
+    const uIn = unit(vIn), uOut = unit(vOut);
+    const cross = uIn[0]*uOut[1] - uIn[1]*uOut[0];
+    if (Math.abs(cross) < 1e-6){          // collinear: nothing to round
+      d += (started ? "L" : "M") + `${F(cur[0])},${F(cur[1])} `;
+      started = true;
+      continue;
+    }
+
+    /* No separate half-edge cap. The budget above already guarantees that the
+       two corners sharing an edge cannot together want more than it, and it
+       divides the edge in PROPORTION to what each asked for — so a corner
+       with a big radius next to one with a small radius correctly takes the
+       larger share. A `Math.min(t, len/2, len/2)` on top did the same job
+       more crudely and capped that corner at half regardless, which is both
+       wrong and rule 42: two guards with the same bound mean a sabotage on
+       either survives, and both did. */
+    const tt = t;
+    /* ROUND and INVERT need DIFFERENT radii, and N+45 gave them the same one.
+       ------------------------------------------------------------------
+       Round is an arc TANGENT to both edges, so R = t*tan(theta/2).
+       Invert cannot be. Every circle tangent to two lines has its centre on
+       an angle bisector: the internal one gives the round fillet, and the
+       external one is tangent at points that fall one FORWARD and one
+       BACKWARD along the rays, so it cannot touch both edges of the corner
+       at once. There is no tangent circle bulging toward the vertex.
+       So an inverted corner is the arc CENTRED ON THE VERTEX — every point
+       exactly t away — which meets both edges at 90 degrees. That cusp is
+       not a defect, it is what an inverted corner IS, and it is the same
+       90 degrees at every corner angle.
+       The old code used t for both, which was right for invert and wrong for
+       round; N+45 used t*tan(theta/2) for both, which fixed round and broke
+       invert. They are separate quantities. */
+    const th = angleAt(i);
+    const rr = (st === "invert") ? tt : tt * Math.tan(th/2);
+    const a = add(cur, uIn,  tt);
+    const b = add(cur, uOut, tt);
+
+    d += (started ? "L" : "M") + `${F(a[0])},${F(a[1])} `;
+    started = true;
+
+    if (st === "chamfer"){
+      d += `L${F(b[0])},${F(b[1])} `;
+    } else if (st === "invert"){
+      d += `A${F(rr)},${F(rr)} 0 0 ${cross > 0 ? 1 : 0} ${F(b[0])},${F(b[1])} `;
+    } else {
+      d += `A${F(rr)},${F(rr)} 0 0 ${cross > 0 ? 0 : 1} ${F(b[0])},${F(b[1])} `;
+    }
+  }
+  return `<path d="${d}Z"/>`;
+}
+
+/* Rect with four independently treated corners.
+   Order is top-left, top-right, bottom-right, bottom-left — the same
+   order CSS border-radius uses, so it reads the way people expect. */
+function rectCornerPath(w, h, radius, style){
+  const S = i => {
+    const v = Array.isArray(style) ? style[i % style.length] : style;
+    return (v === undefined || v === null) ? "none" : v;
+  };
+  const R = i => {
+    const v = Array.isArray(radius) ? radius[i % radius.length] : radius;
+    return (typeof v === "number" && isFinite(v)) ? v : 0;
+  };
+  let any = false;
+  for (let i = 0; i < 4; i++) if (S(i) !== "none" && R(i) > 0){ any = true; break; }
+  if (!any) return `<rect x="0" y="0" width="${w}" height="${h}"/>`;
+
+  // Uniform rounding is worth emitting as a plain rounded rect: smaller
+  // markup and the browser antialiases it slightly better.
+  if (!Array.isArray(style) && !Array.isArray(radius) && style === "round"){
+    const r = Math.max(0, Math.min(radius, Math.min(w, h)/2));
+    return `<rect x="0" y="0" width="${w}" height="${h}" rx="${Math.round(r*1000)/1000}"/>`;
+  }
+  return cornerPath([[0,0],[w,0],[w,h],[0,h]], radius, style);
+}
+
+function shapePath(t, w, h, r=10, s){
+  s = s || {};   // callers sometimes pass null
+  // A NaN dimension would emit width="NaN" and silently drop the shape
+  // from the render; clamp to something drawable instead.
+  if (!Number.isFinite(w)) w = 0;
+  if (!Number.isFinite(h)) h = 0;
+  if (!Number.isFinite(r)) r = 0;
+  // Illustrator-style live corners; absent a corner style this behaves
+  // exactly as before.
+  // Either one value for the whole shape, or a per-corner array
+  // (CSS border-radius order) for independent control.
+  const cst = (s && s.corners) ? s.corners.map(c=>(c && c.s) || "none") : ((s && s.corner) || "none");
+  const crd = (s && s.corners) ? s.corners.map(c=>(c && +c.r) || 0) : (+((s && s.cr) ?? r) || 0);
+  // `crd > 0` silently fails on an array: [14,0,0,0] stringifies to
+  // "14,0,0,0" and compares as NaN. Check element-wise instead.
+  const cornerActive = (() => {
+    const st = Array.isArray(cst) ? cst : [cst];
+    const rd = Array.isArray(crd) ? crd : [crd];
+    for (let i = 0; i < Math.max(st.length, rd.length); i++){
+      const a = st[i % st.length], b = +rd[i % rd.length];
+      if (a && a !== "none" && b > 0) return true;
+    }
+    return false;
+  })();
+  const P = pts => pts.map(p=>p.join(",")).join(" ");
+  const POLY = pts => cornerActive
+    ? cornerPath(pts, crd, cst)
+    : `<polygon points="${P(pts)}"/>`;
+  switch(t){
+    case "rect": return cornerActive ? rectCornerPath(w, h, crd, cst) : `<rect x="0" y="0" width="${w}" height="${h}"/>`;
+    case "rounded": return rectCornerPath(w, h, cornerActive ? crd : r, cornerActive ? cst : "round");
+    case "ellipse": return `<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}"/>`;
+    case "line": return `<line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke-linecap="round"/>`;
+    case "triangle": return POLY([[w/2,0],[w,h],[0,h]]);
+    case "diamond": return POLY([[w/2,0],[w,h/2],[w/2,h],[0,h/2]]);
+    case "pentagon": return POLY([[w/2,0],[w,h*.38],[w*.81,h],[w*.19,h],[0,h*.38]]);
+    case "hexagon": return POLY([[w*.22,0],[w*.78,0],[w,h/2],[w*.78,h],[w*.22,h],[0,h/2]]);
+    case "star": { const pts=[]; const cx=w/2, cy=h/2, R=Math.min(w,h)/2, r2=R*.42;
+      for(let i=0;i<10;i++){ const a=-Math.PI/2 + i*Math.PI/5, rad=i%2?r2:R;
+        pts.push([cx+rad*Math.cos(a)*(w/Math.min(w,h)), cy+rad*Math.sin(a)*(h/Math.min(w,h))]); }
+      return POLY(pts); }
+    case "parallelogram": return POLY([[w*.2,0],[w,0],[w*.8,h],[0,h]]);
+    case "arrowRight": { const b=h*.28, hd=Math.min(w*.35,h);
+      return POLY([[0,b],[w-hd,b],[w-hd,0],[w,h/2],[w-hd,h],[w-hd,h-b],[0,h-b]]); }
+    case "chevron": { const hd=Math.min(w*.3,h*.8);
+      return POLY([[0,0],[w-hd,0],[w,h/2],[w-hd,h],[0,h],[hd,h/2]]); }
+    default: return `<rect x="0" y="0" width="${w}" height="${h}" rx="${r}"/>`;
+  }
+}
+function pathD(subpaths, w, h){ // custom shapes from Pro: normalized anchors + bezier handles
+  const X = v => (v*w).toFixed(2), Y = v => (v*h).toFixed(2);
+  let d = "";
+  for (const sp of subpaths || []){
+    const p = sp.pts; if (!p || p.length < 2) continue;
+    d += `M${X(p[0].x)},${Y(p[0].y)}`;
+    const n = p.length, segs = sp.closed ? n : n-1;
+    for (let i=0; i<segs; i++){
+      const a = p[i], b = p[(i+1)%n];
+      if (!a.ho && !b.hi) d += ` L${X(b.x)},${Y(b.y)}`;
+      else {
+        const c1 = a.ho ? {x:a.x+a.ho.x, y:a.y+a.ho.y} : a;
+        const c2 = b.hi ? {x:b.x+b.hi.x, y:b.y+b.hi.y} : b;
+        d += ` C ${X(c1.x)},${Y(c1.y)} ${X(c2.x)},${Y(c2.y)} ${X(b.x)},${Y(b.y)}`;
+      }
+    }
+    if (sp.closed) d += " Z";
+  }
+  return d || "M0,0";
+}
+function shapeCompHTML(c){
+  const body = c.kind === "custom"
+    ? `<path d="${pathD(c.subpaths, c.w, c.h)}" fill-rule="evenodd"/>`
+    : shapePath(c.kind, c.w, c.h, c.radius ?? 10, c);
+  return `<svg width="100%" height="100%" viewBox="-1 -1 ${c.w+2} ${c.h+2}" preserveAspectRatio="none" style="display:block;overflow:visible">
+    <g fill="${c.kind==="line"?"none":(c.fill||"#EAF0FF")}" stroke="${c.stroke||"#3B4252"}" stroke-width="${c.strokeW ?? 1.6}" stroke-linejoin="round" vector-effect="non-scaling-stroke">${body}</g></svg>`;
+}
+/* custom shapes saved by FlowCraft Pro (same-origin IndexedDB "flowcraft" / store "kv") */
+let proShapes = [];
+function loadProShapes(){
+  return new Promise(res => {
+    let req;
+    try { req = indexedDB.open("flowcraft", 1); } catch { return res([]); }
+    // keep Pro's exact schema so we never break its database
+    req.onupgradeneeded = e => { const d = e.target.result; d.createObjectStore("kv"); d.createObjectStore("images", { keyPath:"id" }); };
+    req.onerror = () => res([]);
+    req.onsuccess = e => {
+      const db = e.target.result;
+      try {
+        const g = db.transaction("kv","readonly").objectStore("kv").get("customShapes");
+        g.onsuccess = () => { db.close(); res(Array.isArray(g.result) ? g.result : []); };
+        g.onerror = () => { db.close(); res([]); };
+      } catch { db.close(); res([]); }
+    };
+  });
+}
+let myImgs = [];
+function libAllImages(){
+  return new Promise(res => {
+    let req;
+    try { req = indexedDB.open("flowcraft", 1); } catch { return res([]); }
+    req.onupgradeneeded = e => { const d=e.target.result; d.createObjectStore("kv"); d.createObjectStore("images",{keyPath:"id"}); };
+    req.onerror = () => res([]);
+    req.onsuccess = e => {
+      const db = e.target.result;
+      try {
+        const g = db.transaction("images","readonly").objectStore("images").getAll();
+        g.onsuccess = ()=>{ db.close(); res(g.result||[]); };
+        g.onerror = ()=>{ db.close(); res([]); };
+      } catch { db.close(); res([]); }
+    };
+  });
+}
+async function refreshMyImgs(show){
+  myImgs = await libAllImages();
+  $("#myImgPal").innerHTML = myImgs.map(im=>
+    `<div class="pal-item" draggable="true" data-myimg="${im.id}" title="${esc(im.name)}"><img src="${im.href}" style="width:26px;height:22px;object-fit:cover;border-radius:4px"></div>`).join("");
+  $("#myImgNote").style.display = myImgs.length ? "none" : "";
+  if (show) toast(myImgs.length ? `${myImgs.length} image${myImgs.length>1?"s":""} in the shared library` : "The shared image library is empty");
+}
+async function refreshProShapes(showToast){
+  proShapes = await loadProShapes();
+  renderShapePals();
+  if (showToast) toast(proShapes.length ? `${proShapes.length} custom shape${proShapes.length>1?"s":""} loaded from FlowCraft Pro` : "No custom shapes saved in FlowCraft Pro yet");
+}
+function renderShapePals(){
+  $("#shapePal").innerHTML = Object.entries(SHAPE_KINDS).map(([k,v])=>{
+    const t = { kind:k, w:34, h:24, fill:"none", stroke:"currentColor", strokeW:1.6, radius:4 };
+    return `<div class="pal-item" draggable="true" data-shape="${k}"><span class="ic" style="height:24px;display:grid;place-items:center">${shapeCompHTML(t).replace('width="100%" height="100%"','width="34" height="24"')}</span>${v.n}</div>`;
+  }).join("");
+  $("#customPal").innerHTML = proShapes.map(cs=>{
+    const t = { kind:"custom", subpaths:cs.subpaths, w:34, h:24, fill:"none", stroke:"currentColor", strokeW:1.6 };
+    return `<div class="pal-item" draggable="true" data-customshape="${cs.id}" title="${esc(cs.n)}"><span class="ic" style="height:24px;display:grid;place-items:center">${shapeCompHTML(t).replace('width="100%" height="100%"','width="34" height="24"')}</span>${esc(cs.n.length>11?cs.n.slice(0,10)+"…":cs.n)}</div>`;
+  }).join("");
+  $("#customNote").style.display = proShapes.length ? "none" : "";
+}
+function shapeSpecFromEl(el){
+  if (el.dataset.shape){
+    const k = el.dataset.shape, K = SHAPE_KINDS[k];
+    return { comp:"shape", w:K.w, h:K.h, props:{ kind:k, fill:k==="line"?"none":"#EAF0FF", stroke:"#3B4252", strokeW: k==="line"?2:1.6, radius:10 } };
+  }
+  if (el.dataset.customshape){
+    const cs = proShapes.find(x=>x.id===el.dataset.customshape);
+    if (!cs) return null;
+    return { comp:"shape", w:Math.round(cs.w), h:Math.round(cs.h),
+      props:{ kind:"custom", subpaths: JSON.parse(JSON.stringify(cs.subpaths)), fill:cs.fill||"#EAF0FF", stroke:cs.stroke||"#3B4252", strokeW:1.6 } };
+  }
+  if (el.dataset.picon)
+    return { comp:"picon", w:44, h:44, props:{ icon:el.dataset.picon, color:"#3D6BFF", strokeW:1.8, bg:"none" } };
+  if (el.dataset.emoji)
+    return { comp:"icon", w:40, h:40, props:{ text:el.dataset.emoji } };
+  if (el.dataset.onlineicon)
+    return { comp:"picon", w:44, h:44, online:el.dataset.onlineicon, props:{ color:"#3D6BFF", bg:"none" } };
+  if (el.dataset.myimg){
+    const im = myImgs.find(x=>x.id===el.dataset.myimg);
+    if (!im) return null;
+    const k = Math.min(240/im.w, 240/im.h, 1.5);
+    return { comp:"image", w:Math.round(im.w*k), h:Math.round(im.h*k), props:{ img:im.href, fit:"cover", radius:8 } };
+  }
+  return null;
+}
+
+/* ---------- icon & emoji palettes ---------- */
+function renderIconPals(){
+  $("#iconPal").innerHTML = Object.keys(ICONS).map(k=>
+    `<div class="pal-item" draggable="true" data-picon="${k}" title="${k}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg></div>`).join("");
+  $("#emojiPal").innerHTML = EMOJI.map(e=>
+    `<div class="pal-item" draggable="true" data-emoji="${e}" title="${e}">${e}</div>`).join("");
+}
+
+/* ---------- online icon search (iconify.design, same approach as Pro) ---------- */
+const OL_INK = encodeURIComponent("#4A5160");
+let olResults = [];
+/* DOM-based SVG sanitizer. Parses rather than regex-matches, so nesting,
+   unquoted attributes and newline tricks cannot slip through.
+   Allowlist approach: unknown elements and attributes are dropped. */
+const SVG_OK_TAGS = new Set(["svg","g","path","circle","ellipse","rect","line","polyline","polygon",
+  "text","tspan","defs","lineargradient","radialgradient","stop","clippath","mask","use","symbol",
+  "title","desc","marker","pattern","filter","fegaussianblur","feoffset","feblend","femerge",
+  "femergenode","fecolormatrix","fecomposite","feflood","fedropshadow","tref","switch","image"]);
+const SVG_OK_ATTR = /^(d|fill|fill-rule|fill-opacity|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|stroke-dashoffset|stroke-opacity|stroke-miterlimit|opacity|transform|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|width|height|points|viewbox|preserveaspectratio|offset|stop-color|stop-opacity|gradientunits|gradienttransform|patternunits|clip-path|clip-rule|mask|filter|font-family|font-size|font-weight|font-style|text-anchor|dominant-baseline|letter-spacing|paint-order|id|class|style|maskunits|markerwidth|markerheight|refx|refy|orient|spreadmethod|fx|fy|marker-end|marker-start|marker-mid|dx|dy|stddeviation|flood-color|flood-opacity|text-decoration|xml:space)$/;
+function sanitizeSvg(t){
+  try{
+    const p = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${t}</svg>`, "image/svg+xml");
+    if (p.querySelector("parsererror")) return "";
+    const root = p.documentElement;
+    const walk = node => {
+      for (const child of Array.from(node.children)){
+        const tag = child.nodeName.toLowerCase().replace(/^.*:/,"");
+        if (!SVG_OK_TAGS.has(tag)){ child.remove(); continue; }
+        for (const at of Array.from(child.attributes)){
+          const nm = at.name.toLowerCase();
+          const val = String(at.value||"");
+          if (nm === "href" || nm === "xlink:href"){
+            // same-document refs, or inert base64 image data URLs. Everything
+            // else (javascript:, remote, data:text/html, svg+xml) is removed.
+            const okFrag = /^\s*#/.test(val);
+            const okData = /^\s*data:image\/(png|jpe?g|gif|webp|bmp);base64,/i.test(val);
+            if (!okFrag && !okData) child.removeAttribute(at.name);
+            continue;
+          }
+          if (nm.startsWith("on") || !SVG_OK_ATTR.test(nm)){ child.removeAttribute(at.name); continue; }
+          if (/javascript:|expression\s*\(|url\s*\(\s*['"]?\s*javascript:/i.test(val)) child.removeAttribute(at.name);
+        }
+        walk(child);
+      }
+    };
+    walk(root);
+    return Array.from(root.childNodes).map(n => new XMLSerializer().serializeToString(n)).join("");
+  } catch { return ""; }
+}
+
+async function runIconSearch(q){
+  q = (q||"").trim();
+  const pal = $("#onlinePal"), note = $("#onlineNote");
+  if (!q){ pal.innerHTML=""; note.style.display="none"; return; }
+  note.style.display=""; note.textContent = "Searching iconify.design…"; pal.innerHTML="";
+  try {
+    const res = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(q)}&limit=24`);
+    if (!res.ok) throw 0;
+    const d = await res.json();
+    olResults = d.icons || [];
+    if (!olResults.length){ note.textContent = "No icons found — try another word."; return; }
+    note.style.display = "none";
+    pal.innerHTML = olResults.map(id=>{
+      const [p,n] = id.split(":");
+      return `<div class="pal-item" draggable="true" data-onlineicon="${id}" title="${id}"><img loading="lazy" alt="" src="https://api.iconify.design/${p}/${n}.svg?color=${OL_INK}"></div>`;
+    }).join("");
+  } catch {
+    note.textContent = "Couldn't reach iconify.design — you may be offline. Built-in icons still work.";
+  }
+}
+async function fetchIconBody(full){
+  // JSON data API is CORS-enabled; rebuild the SVG body locally with currentColor
+  // preserved, so the icon stays recolorable in the format panel.
+  const ci = full.indexOf(":");
+  const p = full.slice(0,ci), n = full.slice(ci+1);
+  const res = await fetch(`https://api.iconify.design/${p}.json?icons=${encodeURIComponent(n)}`);
+  if (!res.ok) throw new Error("icon fetch failed");
+  const d = await res.json();
+  const ic = d && d.icons && d.icons[n];
+  if (!ic || !ic.body) throw new Error("icon not in response");
+  const w = ic.width ?? d.width ?? 16, h = ic.height ?? d.height ?? 16;
+  const left = ic.left ?? d.left ?? 0, top = ic.top ?? d.top ?? 0;
+  let body = ic.body;
+  const tf = [];
+  if (ic.rotate) tf.push(`rotate(${ic.rotate*90} ${left + w/2} ${top + h/2})`);
+  if (ic.hFlip) tf.push(`translate(${2*left + w} 0) scale(-1 1)`);
+  if (ic.vFlip) tf.push(`translate(0 ${2*top + h}) scale(1 -1)`);
+  if (tf.length) body = `<g transform="${tf.join(" ")}">${body}</g>`;
+  return { vb:`${left} ${top} ${w} ${h}`, body: sanitizeSvg(body) };
+}
+
+/* ================= persistence & history ================= */
+const LS = "flowcraft-proto-doc";
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(doc)); }catch{} if(window.fcAutoSave) window.fcAutoSave(); }
+function pushHistory(){ undoStack.push(JSON.stringify(doc)); if (undoStack.length>80) undoStack.shift(); redoStack.length=0; updHist(); }
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(doc)); doc = JSON.parse(undoStack.pop()); clearComps(); selLink=null; renderAll(); updHist(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(doc)); doc = JSON.parse(redoStack.pop()); clearComps(); selLink=null; renderAll(); updHist(); }
+function updHist(){ $("#undoBtn").disabled=!undoStack.length; $("#redoBtn").disabled=!redoStack.length; }
+let toastT = null;
+function toast(msg){
+  let el = $(".toast"); if(!el){ el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite"); document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(()=>el.classList.remove("show"), 2400);
+}
+
+/* ================= view ================= */
+const world = $("#world"), stage = $("#stage");
+/* ---------------- Pinch to zoom (touch) ----------------
+   Two-finger pinch maps onto the same zoomAt() the wheel uses, so the
+   clamp and focal-point maths stay in one place. Pointer events give us
+   this without a separate touch code path. */
+const _pinch = new Map();
+let _pinchDist = 0, _pinchMid = null;
+stage.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  _pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (_pinch.size === 2){
+    const [a, b] = [..._pinch.values()];
+    _pinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+    _pinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+}, true);
+stage.addEventListener("pointermove", e => {
+  if (e.pointerType !== "touch" || !_pinch.has(e.pointerId)) return;
+  _pinch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (_pinch.size !== 2) return;
+  const [a, b] = [..._pinch.values()];
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  if (_pinchDist > 0 && dist > 0){
+    zoomAt(mid.x, mid.y, dist / _pinchDist);
+    // Two-finger drag also pans, which is what people expect.
+    if (_pinchMid){ view.x += mid.x - _pinchMid.x; view.y += mid.y - _pinchMid.y; applyView(); }
+  }
+  _pinchDist = dist; _pinchMid = mid;
+  e.preventDefault();
+}, true);
+const _pinchEnd = e => {
+  if (e.pointerType !== "touch") return;
+  _pinch.delete(e.pointerId);
+  if (_pinch.size < 2){ _pinchDist = 0; _pinchMid = null; }
+};
+stage.addEventListener("pointerup", _pinchEnd, true);
+stage.addEventListener("pointercancel", _pinchEnd, true);
+function applyView(){
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`;
+  $("#zoomLabel").textContent = Math.round(view.z*100)+"%";
+  if (window.fcRepaintPins) window.fcRepaintPins();
+}
+function toWorld(e){ const r = stage.getBoundingClientRect(); return { x:(e.clientX-r.left-view.x)/view.z, y:(e.clientY-r.top-view.y)/view.z }; }
+function zoomAt(cx, cy, f){
+  const nz = Math.min(3, Math.max(.1, view.z*f));
+  const r = stage.getBoundingClientRect();
+  const wx = (cx-r.left-view.x)/view.z, wy = (cy-r.top-view.y)/view.z;
+  view.z = nz; view.x = cx-r.left-wx*nz; view.y = cy-r.top-wy*nz;
+  applyView();
+}
+
+
+
+function fitAll(){
+  if (!doc.screens.length) return;
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  for (const s of doc.screens){ x1=Math.min(x1,s.x); y1=Math.min(y1,s.y-30); x2=Math.max(x2,s.x+s.w); y2=Math.max(y2,s.y+s.h); }
+  const r = stage.getBoundingClientRect();
+  const z = Math.min(2, (r.width-80)/(x2-x1), (r.height-80)/(y2-y1));
+  view.z = Math.max(.1, z);
+  view.x = (r.width - (x2-x1)*view.z)/2 - x1*view.z;
+  view.y = (r.height - (y2-y1)*view.z)/2 - y1*view.z;
+  applyView();
+}
+
+/* ================= rendering ================= */
+const scrById = id => doc.screens.find(s=>s.id===id);
+const compById = (s,id) => s?.comps.find(c=>c.id===id);
+function renderAll(){ renderScreens(); renderWires(); renderList(); renderPanel(); renderGuides(); save(); }
+function renderScreens(){
+  const host = $("#screens");
+  host.innerHTML = doc.screens.map(s => `
+    <div class="screen ${selScr===s.id && !selComps.size ? "selected":""}" data-scr="${s.id}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px">
+      <div class="scr-title" data-drag-scr="${s.id}">${doc.startId===s.id?`<span class="homeflag" title="Start screen">⌂</span>`:""}${esc(s.name)}<span style="opacity:.6;font-weight:400">· ${s.w}×${s.h}</span></div>
+      <div class="scr-body" data-scrbody="${s.id}" style="background:${s.bg}">
+        ${s.comps.map(c => compWrap(s, c)).join("")}
+      </div>
+    </div>`).join("");
+}
+function compWrap(s, c){
+  const linked = doc.links.some(L => L.from.screen===s.id && L.from.comp===c.id);
+  return `<div class="comp ${selComps.has(c.id)?"selected":""}${selComp===c.id&&selComps.size>1?" primary":""} ${linked?"haslink":""} ${mode==="proto"?"linkable":""}" data-comp="${c.id}" data-scr="${s.id}"
+    style="${compStyle(c)}">${compHTML(c)}
+    <div class="rz" data-rz="${c.id}"></div>
+    <div class="linkdot" data-linkdot="${c.id}" title="Drag to a screen to link"></div>
+  </div>`;
+}
+function renderWires(){
+  const svg = $("#wires");
+  if (mode !== "proto"){ svg.innerHTML=""; return; }
+  let x1=0,y1=0,x2=2000,y2=2000;
+  const pts = [];
+  let m = "";
+  for (const L of doc.links){
+    const fs = scrById(L.from.screen), ts = scrById(L.to);
+    if (!fs || !ts) continue;
+    const c = L.from.comp ? compById(fs, L.from.comp) : null;
+    const a = c ? { x: fs.x + c.x + c.w, y: fs.y + c.y + c.h/2 } : { x: fs.x + fs.w, y: fs.y + 40 };
+    const b = { x: ts.x - 6, y: ts.y + 60 };
+    const dx = Math.max(60, Math.abs(b.x-a.x)/2);
+    const d = `M${a.x},${a.y} C ${a.x+dx},${a.y} ${b.x-dx},${b.y} ${b.x},${b.y}`;
+    const on = selLink === L.id;
+    m += `<path d="${d}" fill="none" stroke="${on?"#3D6BFF":"#7A5CFF"}" stroke-width="${on?3:2}" stroke-dasharray="${on?"none":"none"}" opacity=".9"/>`;
+    m += `<path d="M${b.x},${b.y} l-11,-5.5 v11 Z" fill="${on?"#3D6BFF":"#7A5CFF"}"/>`;
+    m += `<path class="wire-hit" data-link="${L.id}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;
+    pts.push(a,b);
+  }
+  if (linkDrag){
+    m += `<path d="M${linkDrag.ax},${linkDrag.ay} L${linkDrag.bx},${linkDrag.by}" fill="none" stroke="#7A5CFF" stroke-width="2" stroke-dasharray="6 5"/>`;
+    pts.push({x:linkDrag.bx,y:linkDrag.by});
+  }
+  for (const s of doc.screens) pts.push({x:s.x,y:s.y},{x:s.x+s.w,y:s.y+s.h});
+  for (const p of pts){ x1=Math.min(x1,p.x-200); y1=Math.min(y1,p.y-200); x2=Math.max(x2,p.x+200); y2=Math.max(y2,p.y+200); }
+  svg.setAttribute("viewBox", `${x1} ${y1} ${x2-x1} ${y2-y1}`);
+  svg.style.left = x1+"px"; svg.style.top = y1+"px";
+  svg.style.width = (x2-x1)+"px"; svg.style.height = (y2-y1)+"px";
+  svg.innerHTML = m;
+}
+function renderList(){
+  $("#scrList").innerHTML = doc.screens.map(s=>`
+    <div class="scr-row ${selScr===s.id?"on":""}" data-scrrow="${s.id}">
+      <span>📱</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</span>
+      ${doc.startId===s.id?`<span class="home" title="Start screen">⌂</span>`:""}
+    </div>`).join("");
+}
+function renderPalette(){
+  $("#palette").innerHTML = Object.entries(COMPS).map(([k,v])=>
+    `<div class="pal-item" draggable="true" data-pal="${k}"><span class="ic">${v.ic}</span>${v.n}</div>`).join("");
+}
+
+/* ================= arrangement toolbox ================= */
+function alignSel(mode){ // left | hcenter | right | top | vcenter | bottom
+  const cs = selectedComps(); if (cs.length < 2) return;
+  pushHistory();
+  const x1=Math.min(...cs.map(c=>c.x)), x2=Math.max(...cs.map(c=>c.x+c.w));
+  const y1=Math.min(...cs.map(c=>c.y)), y2=Math.max(...cs.map(c=>c.y+c.h));
+  for (const c of cs){
+    if (mode==="left") c.x = x1;
+    else if (mode==="right") c.x = x2 - c.w;
+    else if (mode==="hcenter") c.x = Math.round((x1+x2)/2 - c.w/2);
+    else if (mode==="top") c.y = y1;
+    else if (mode==="bottom") c.y = y2 - c.h;
+    else if (mode==="vcenter") c.y = Math.round((y1+y2)/2 - c.h/2);
+  }
+  renderAll();
+}
+function alignToScreen(cs, mode){ // center one or more comps on the screen itself
+  const s = scrById(selScr); if (!s || !cs.length) return;
+  pushHistory();
+  let x1=Math.min(...cs.map(c=>c.x)), x2=Math.max(...cs.map(c=>c.x+c.w));
+  let y1=Math.min(...cs.map(c=>c.y)), y2=Math.max(...cs.map(c=>c.y+c.h));
+  const dx = mode.includes("h") ? Math.round(s.w/2 - (x1+x2)/2) : 0;
+  const dy = mode.includes("v") ? Math.round(s.h/2 - (y1+y2)/2) : 0;
+  for (const c of cs){ c.x += dx; c.y += dy; }
+  renderAll();
+}
+function distributeSel(axis){ // equal gaps between edges, first & last stay put
+  const cs = selectedComps(); if (cs.length < 3){ toast("Select 3+ components to distribute"); return; }
+  pushHistory();
+  const key = axis==="h" ? "x" : "y", size = axis==="h" ? "w" : "h";
+  const sorted = [...cs].sort((a,b)=>(a[key]+a[size]/2)-(b[key]+b[size]/2));
+  const first = sorted[0], last = sorted[sorted.length-1];
+  const span = (last[key]+last[size]) - first[key];
+  const total = sorted.reduce((a,c)=>a+c[size], 0);
+  const gap = (span-total)/(sorted.length-1);
+  let pos = first[key];
+  for (const c of sorted){ c[key] = Math.round(pos); pos += c[size] + gap; }
+  renderAll();
+}
+function spaceSel(axis, gap){ // exact gap, anchored at the first (top/left-most) item
+  const cs = selectedComps(); if (cs.length < 2) return;
+  pushHistory();
+  const key = axis==="h" ? "x" : "y", size = axis==="h" ? "w" : "h";
+  const sorted = [...cs].sort((a,b)=>a[key]-b[key]);
+  let pos = sorted[0][key];
+  for (const c of sorted){ c[key] = Math.round(pos); pos += c[size] + gap; }
+  renderAll();
+}
+function dominantAxis(cs){
+  const sx = Math.max(...cs.map(c=>c.x+c.w)) - Math.min(...cs.map(c=>c.x));
+  const sy = Math.max(...cs.map(c=>c.y+c.h)) - Math.min(...cs.map(c=>c.y));
+  return sx >= sy ? "h" : "v";
+}
+function measuredGaps(cs, axis){ // current gaps between neighbours along an axis
+  const key = axis==="h" ? "x" : "y", size = axis==="h" ? "w" : "h";
+  const sorted = [...cs].sort((a,b)=>a[key]-b[key]);
+  const gaps = [];
+  for (let i=1;i<sorted.length;i++) gaps.push(sorted[i][key] - (sorted[i-1][key]+sorted[i-1][size]));
+  return gaps;
+}
+function autoTidy(){ // smart spacing: detect layout direction, equalize gaps, align the cross axis
+  const cs = selectedComps(); if (cs.length < 3){ toast("Select 3+ components to tidy"); return; }
+  const axis = dominantAxis(cs);
+  const gaps = measuredGaps(cs, axis);
+  const gap = Math.max(0, Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length));
+  pushHistory();
+  const key = axis==="h" ? "x" : "y", size = axis==="h" ? "w" : "h";
+  const sorted = [...cs].sort((a,b)=>a[key]-b[key]);
+  let pos = sorted[0][key];
+  for (const c of sorted){ c[key] = pos; pos += c[size] + gap; }
+  const ckey = axis==="h" ? "y" : "x", csize = axis==="h" ? "h" : "w";
+  const mid = Math.round(cs.reduce((a,c)=>a+c[ckey]+c[csize]/2, 0)/cs.length);
+  for (const c of cs) c[ckey] = Math.round(mid - c[csize]/2);
+  renderAll();
+  toast(`Tidied ${axis==="h"?"horizontally":"vertically"} · ${gap}px gaps`);
+}
+function matchSize(what){ // match all to the key object (last clicked, thicker outline)
+  const cs = selectedComps(); if (cs.length < 2) return;
+  const ref = cs.find(c=>c.id===selComp) || cs[0];
+  pushHistory();
+  for (const c of cs){
+    if (what.includes("w")) c.w = ref.w;
+    if (what.includes("h")) c.h = ref.h;
+  }
+  renderAll();
+}
+function duplicateSel(){
+  const s = scrById(selScr); const cs = selectedComps(); if (!s || !cs.length) return;
+  pushHistory();
+  const clones = cs.map(c => { const n = JSON.parse(JSON.stringify(c)); n.id = nid(); n.x += 16; n.y += 16; return n; });
+  s.comps.push(...clones);
+  selComps = new Set(clones.map(c=>c.id)); selComp = clones[clones.length-1].id;
+  renderAll();
+}
+function deleteSelComps(){
+  const s = scrById(selScr); if (!s || !selComps.size) return;
+  pushHistory();
+  s.comps = s.comps.filter(c => !selComps.has(c.id));
+  doc.links = doc.links.filter(L => !(L.from.screen===s.id && selComps.has(L.from.comp)));
+  clearComps(); renderAll();
+}
+function zSel(front){ // reorder the whole selection, preserving relative order
+  const s = scrById(selScr); if (!s || !selComps.size) return;
+  pushHistory();
+  const sel = s.comps.filter(c=>selComps.has(c.id)), rest = s.comps.filter(c=>!selComps.has(c.id));
+  s.comps = front ? rest.concat(sel) : sel.concat(rest);
+  renderAll();
+}
+function copySel(){
+  const cs = selectedComps(); if (!cs.length) return;
+  protoClipboard = JSON.parse(JSON.stringify(cs));
+  toast(`Copied ${cs.length} component${cs.length>1?"s":""}`);
+}
+function pasteSel(){
+  const s = scrById(selScr) || doc.screens[0]; if (!s || !protoClipboard?.length) return;
+  pushHistory();
+  const clones = protoClipboard.map(c => { const n = JSON.parse(JSON.stringify(c)); n.id = nid(); n.x += 20; n.y += 20; return n; });
+  s.comps.push(...clones);
+  selScr = s.id;
+  selComps = new Set(clones.map(c=>c.id)); selComp = clones[clones.length-1].id;
+  renderAll();
+}
+let nudgeAt = 0;
+function nudgeSel(dx, dy){
+  const cs = selectedComps(); if (!cs.length) return;
+  const now = Date.now();
+  if (now - nudgeAt > 900) pushHistory(); // one undo step per burst of key presses
+  nudgeAt = now;
+  for (const c of cs){ c.x += dx; c.y += dy; }
+  renderScreens(); renderGuides(); save();
+}
+
+/* ================= format panel ================= */
+function renderMultiPanel(){
+  const fmt = $("#format");
+  const cs = selectedComps();
+  const axis = dominantAxis(cs);
+  const gaps = cs.length >= 3 ? measuredGaps(cs, axis) : [];
+  const avgGap = gaps.length ? Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length) : 12;
+  const even = gaps.length && gaps.every(g => Math.abs(g-gaps[0]) <= 1);
+  const A = (m,l,t) => `<button class="stbtn" style="flex:1;justify-content:center;padding:0 4px" data-al="${m}" title="${t}" aria-label="${t}">${l}</button>`;
+  fmt.innerHTML = `<div class="fsec"><h4>${cs.length} components selected</h4>
+    <div class="frow"><span style="font-size:11px;color:var(--ink-3);flex:1;line-height:1.4">Shift-click to add/remove · drag on empty screen space to rubber-band select. The thicker outline is the key object.</span></div>
+    <h4>Align</h4>
+    <div class="frow" style="gap:5px">${A("left","⇤","Align left edges")}${A("hcenter","⇹","Align horizontal centers")}${A("right","⇥","Align right edges")}</div>
+    <div class="frow" style="gap:5px">${A("top","⤒","Align top edges")}${A("vcenter","⇳","Align vertical middles")}${A("bottom","⤓","Align bottom edges")}</div>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-scrcenter="h" title="Center the selection horizontally on the screen" aria-label="Center the selection horizontally on the screen">Center H on screen</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-scrcenter="v" title="Center the selection vertically on the screen" aria-label="Center the selection vertically on the screen">Center V</button>
+    </div>
+    <h4>Distribute &amp; spacing</h4>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-dist="h" title="Equal gaps left→right; outer items stay put" aria-label="Equal gaps left→right; outer items stay put">Distribute H</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-dist="v" title="Equal gaps top→bottom; outer items stay put" aria-label="Equal gaps top→bottom; outer items stay put">Distribute V</button>
+    </div>
+    <div class="frow"><label>Gap</label><input class="fnum" type="number" id="gapInp" value="${avgGap}" min="0"><span style="font-size:10.5px;color:var(--ink-3)">px${gaps.length?` · now ${even?"even":"uneven"} (avg ${avgGap})`:""}</span></div>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-space="h" title="Stack left→right with this exact gap" aria-label="Stack left→right with this exact gap">Space H</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-space="v" title="Stack top→bottom with this exact gap" aria-label="Stack top→bottom with this exact gap">Space V</button>
+    </div>
+    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center;background:var(--accent-soft);color:var(--accent-2)" data-tidy title="Detects the layout direction, evens out the gaps, and aligns the row/column" aria-label="Detects the layout direction, evens out the gaps, and aligns the row/column">✨ Auto tidy (smart spacing)</button></div>
+    <h4>Match size <span style="font-weight:500;text-transform:none;letter-spacing:0">— to the key object</span></h4>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-match="w">Width</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-match="h">Height</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-match="wh">Both</button>
+    </div>
+    <h4>Actions</h4>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-mdup>Duplicate</button>
+      <button class="stbtn dangr" style="flex:1;justify-content:center" data-mdel>Delete</button>
+    </div>
+    <div class="frow" style="gap:5px">
+      <button class="stbtn" style="flex:1;justify-content:center" data-mz="1">To front</button>
+      <button class="stbtn" style="flex:1;justify-content:center" data-mz="0">To back</button>
+    </div>
+    <div class="frow"><span style="font-size:11px;color:var(--ink-3);flex:1;line-height:1.45">Arrows nudge (Shift = ×10) · Ctrl/⌘ D duplicate · Ctrl/⌘ C/V copy &amp; paste · Ctrl/⌘ A select all on screen.</span></div>
+  </div>`;
+  fmt.querySelectorAll("[data-al]").forEach(b=>b.onclick=()=>alignSel(b.dataset.al));
+  fmt.querySelectorAll("[data-scrcenter]").forEach(b=>b.onclick=()=>alignToScreen(selectedComps(), b.dataset.scrcenter));
+  fmt.querySelectorAll("[data-dist]").forEach(b=>b.onclick=()=>distributeSel(b.dataset.dist));
+  fmt.querySelectorAll("[data-space]").forEach(b=>b.onclick=()=>spaceSel(b.dataset.space, Math.max(0, +$("#gapInp").value || 0)));
+  fmt.querySelector("[data-tidy]").onclick = autoTidy;
+  fmt.querySelectorAll("[data-match]").forEach(b=>b.onclick=()=>matchSize(b.dataset.match));
+  fmt.querySelector("[data-mdup]").onclick = duplicateSel;
+  fmt.querySelector("[data-mdel]").onclick = deleteSelComps;
+  fmt.querySelectorAll("[data-mz]").forEach(b=>b.onclick=()=>zSel(b.dataset.mz==="1"));
+}
+function renderPanel(){
+  const fmt = $("#format");
+  if (mode === "proto"){
+    if (selLink){
+      const L = doc.links.find(l=>l.id===selLink);
+      if (!L){ selLink=null; return renderPanel(); }
+      const fs = scrById(L.from.screen), ts = scrById(L.to);
+      const c = L.from.comp ? compById(fs, L.from.comp) : null;
+      fmt.innerHTML = `<div class="fsec"><h4>Link</h4>
+        <div class="frow"><label>From</label><span style="font-size:12.5px">${esc(fs?.name)}${c?` · ${COMPS[c.type]?.n||c.type}`:" · screen"}</span></div>
+        <div class="frow"><label>To</label><select class="fsel" data-l="to">${doc.screens.map(s=>`<option value="${s.id}" ${L.to===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
+        <div class="frow"><label>Transition</label><select class="fsel" data-l="transition">
+          ${[["none","None"],["fade","Fade"],["left","Slide left"],["up","Slide up"]].map(([v,n])=>`<option value="${v}" ${L.transition===v?"selected":""}>${n}</option>`).join("")}</select></div>
+        <div class="frow"><button class="stbtn dangr" style="flex:1;justify-content:center" data-dellink>Delete link</button></div>
+      </div>`;
+      fmt.querySelectorAll("[data-l]").forEach(inp=>inp.addEventListener("input",()=>{ pushHistory(); L[inp.dataset.l]=inp.value; renderWires(); save(); }));
+      fmt.querySelector("[data-dellink]").onclick = ()=>{ pushHistory(); doc.links = doc.links.filter(l=>l.id!==L.id); selLink=null; renderAll(); };
+      return;
+    }
+    fmt.innerHTML = `<div class="empty"><b>Prototype mode</b><br><br>Hover a component and drag its purple dot ● onto another screen to create a tap link.<br><br>Drag from a screen's title to link the whole screen.<br><br>Click a wire to edit its transition or delete it.</div>`;
+    return;
+  }
+  const s = scrById(selScr);
+  if (mode === "design" && s && selComps.size > 1){ renderMultiPanel(); return; }
+  const c = s && selComp ? compById(s, selComp) : null;
+  if (c){
+    const K = COMPS[c.type] || (c.type==="shape" ? { n: c.kind==="custom" ? "Custom shape" : (SHAPE_KINDS[c.kind]?.n || "Shape") }
+      : c.type==="picon" ? { n:"Icon" } : {});
+    let rows = `<div class="frow"><label>X</label><input class="fnum" type="number" data-c="x" value="${Math.round(c.x)}"><label style="flex:0 0 auto">Y</label><input class="fnum" type="number" data-c="y" value="${Math.round(c.y)}"></div>
+      <div class="frow"><label>W</label><input class="fnum" type="number" min="8" data-c="w" value="${Math.round(c.w)}"><label style="flex:0 0 auto">H</label><input class="fnum" type="number" min="8" data-c="h" value="${Math.round(c.h)}"></div>`;
+    /* --- type-specific --- */
+    if (c.type === "shape"){
+      if (c.kind !== "line") rows += `<div class="frow"><label>Fill</label><input type="color" data-c="fill" value="${c.fill==="none"?"#EAF0FF":c.fill}"><label style="flex:0 0 auto;font-size:11.5px"><input type="checkbox" data-c-nofill ${c.fill==="none"?"checked":""}> none</label></div>`;
+      rows += `<div class="frow"><label>Stroke</label><input type="color" data-c="stroke" value="${c.stroke==="none"?"#3B4252":c.stroke}"></div>
+        <div class="frow"><label>Stroke W</label><input type="range" min="0" max="10" step="0.5" data-c="strokeW" value="${c.strokeW ?? 1.6}"><span class="val">${c.strokeW ?? 1.6}</span></div>`;
+      if (c.kind === "rounded") rows += `<div class="frow"><label>Radius</label><input type="range" min="0" max="60" data-c="radius" value="${c.radius ?? 10}"><span class="val">${c.radius ?? 10}</span></div>`;
+      // Live corners on straight-edged shapes.
+      const CORNERABLE = ["rect","rounded","triangle","diamond","pentagon","hexagon","star",
+        "parallelogram","arrowRight","chevron"];
+      if (CORNERABLE.includes(c.kind)){
+        const CS = [["none","Sharp"],["round","Rounded"],["invert","Inverted"],["chamfer","Chamfer"]];
+        const LBL = ["Top left","Top right","Bottom right","Bottom left"];
+        if (!c.corners){
+          rows += `<div class="frow"><label>Corners</label><select class="fsel" data-c="corner">${
+            CS.map(([v,n])=>`<option value="${v}" ${(c.corner||"none")===v?"selected":""}>${n}</option>`).join("")
+          }</select></div>`;
+          if (c.corner && c.corner !== "none")
+            rows += `<div class="frow"><label>Corner size</label><input type="range" min="0" max="60" data-c="cr" value="${c.cr ?? 12}"><span class="val">${c.cr ?? 12}</span></div>`;
+          rows += `<div class="frow"><label></label><button class="tbtn" data-corner-split style="flex:1;height:26px">Edit corners individually…</button></div>`;
+        } else {
+          rows += `<div class="frow"><label>Corners</label><button class="tbtn" data-corner-join style="flex:1;height:26px">Back to all corners</button></div>`;
+          rows += c.corners.map((cc,i)=>`
+            <div class="frow" style="gap:5px">
+              <label style="font-size:11px">${LBL[i]||("Corner "+(i+1))}</label>
+              <select class="fsel" data-corner-s="${i}" style="flex:1;min-width:0">${
+                CS.map(([v,n])=>`<option value="${v}" ${(cc.s||"none")===v?"selected":""}>${n}</option>`).join("")
+              }</select>
+              <input class="fnum" type="number" min="0" max="200" data-corner-r="${i}" value="${cc.r??12}" style="width:52px" aria-label="${LBL[i]||"Corner"} radius">
+            </div>`).join("");
+        }
+      }
+    }
+    if (c.type === "picon"){
+      rows += `<div class="frow"><label>Color</label><input type="color" data-c="color" value="${c.color||"#3D6BFF"}"></div>`;
+      if (!c.svgBody) rows += `<div class="frow"><label>Stroke W</label><input type="range" min="0.5" max="4" step="0.1" data-c="strokeW" value="${c.strokeW ?? 1.8}"><span class="val">${c.strokeW ?? 1.8}</span></div>`;
+      rows += `<div class="frow"><label>Backplate</label><select class="fsel" data-c="bg">${[["none","None"],["circle","Circle"],["rounded","Rounded"]].map(([v,n])=>`<option value="${v}" ${(c.bg||"none")===v?"selected":""}>${n}</option>`).join("")}</select></div>`;
+      if (c.bg && c.bg !== "none") rows += `<div class="frow"><label>Plate color</label><input type="color" data-c="bgColor" value="${c.bgColor||"#EAF0FF"}"></div>`;
+    }
+    if (c.type === "avatar")
+      rows += `<div class="frow"><label>Shape</label><select class="fsel" data-c="shape">${[["circle","Circle"],["rounded","Rounded"],["square","Square"]].map(([v,n])=>`<option value="${v}" ${(c.shape||"circle")===v?"selected":""}>${n}</option>`).join("")}</select></div>`;
+    if ("text" in c && c.type!=="picon") rows += `<div class="frow"><label>Text</label><input class="ftext" data-c="text" value="${esc(c.text)}"></div>`;
+    if ("sub" in c) rows += `<div class="frow"><label>Subtext</label><input class="ftext" data-c="sub" value="${esc(c.sub)}"></div>`;
+    if ("size" in c || c.type==="text" || c.type==="button") rows += `<div class="frow"><label>Font size</label><input class="fnum" type="number" min="8" max="80" data-c="size" value="${c.size||15}"></div>`;
+    if (c.type==="text") rows += `<div class="frow"><label class="checkline"><input type="checkbox" data-c="bold" ${c.bold?"checked":""}> Bold</label>
+      <select class="fsel" data-c="align" style="flex:1">${["left","center","right"].map(v=>`<option ${c.align===v?"selected":""}>${v}</option>`).join("")}</select></div>`;
+    if (!["shape","picon"].includes(c.type) && ("fill" in (K.def||{}) || "fill" in c)) rows += `<div class="frow"><label>Fill</label><input type="color" data-c="fill" value="${c.fill||"#EAF0FF"}"></div>`;
+    if (!["shape","picon"].includes(c.type) && ("color" in (K.def||{}) || "color" in c)) rows += `<div class="frow"><label>Text color</label><input type="color" data-c="color" value="${c.color||"#171A21"}"></div>`;
+    if (!["shape","picon"].includes(c.type) && (c.radius !== undefined || ["rect","button","card","input","image"].includes(c.type))) rows += `<div class="frow"><label>Radius</label><input type="range" min="0" max="40" data-c="radius" value="${c.radius??10}"><span class="val">${c.radius??10}</span></div>`;
+    if (c.type==="toggle") rows += `<div class="frow"><label class="checkline"><input type="checkbox" data-c="on" ${c.on?"checked":""}> On</label></div>`;
+    /* --- image fill --- */
+    if (["image","avatar","rect","card","button","listitem"].includes(c.type)){
+      rows += `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-imgpick>🖼 ${c.img?"Replace image":"Insert image…"}</button>${c.img?`<button class="stbtn dangr" style="width:34px" data-imgdel title="Remove image" aria-label="Remove image">×</button>`:""}</div>`;
+      if (c.img){
+        rows += `<div class="frow"><label>Image fit</label><select class="fsel" data-c="fit">${[["cover","Cover (crop)"],["contain","Contain (fit)"],["fill","Stretch"]].map(([v,n])=>`<option value="${v}" ${(c.fit||"cover")===v?"selected":""}>${n}</option>`).join("")}</select></div>
+        <div class="frow"><label>Zoom</label><input type="range" min="1" max="4" step="0.05" data-c="imgZoom" value="${c.imgZoom ?? 1}"><span class="val">${Math.round((c.imgZoom ?? 1)*100)}%</span></div>
+        <div class="frow"><label>Pan X</label><input type="range" min="0" max="100" data-c="imgX" value="${c.imgX ?? 50}"><span class="val">${c.imgX ?? 50}%</span></div>
+        <div class="frow"><label>Pan Y</label><input type="range" min="0" max="100" data-c="imgY" value="${c.imgY ?? 50}"><span class="val">${c.imgY ?? 50}%</span></div>
+        <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-imgreset>↺ Reset framing</button></div>
+        <div class="frow"><span style="font-size:11px;color:var(--ink-3);line-height:1.4;flex:1">Tip: hold <b>Alt</b> and drag the component to reposition its image directly.</span></div>`;
+      }
+    }
+    /* --- border --- */
+    if (["rect","button","card","input","image","avatar"].includes(c.type)){
+      rows += `<div class="frow"><label>Border</label><input type="color" data-c="border" value="${c.border||"#D3D8E3"}"><label style="flex:0 0 auto;font-size:11.5px"><input type="checkbox" data-c-noborder ${c.border?"":"checked"}> none</label></div>`;
+      if (c.border) rows += `<div class="frow"><label>Border W</label><input type="range" min="0.5" max="8" step="0.5" data-c="borderW" value="${c.borderW ?? 1.5}"><span class="val">${c.borderW ?? 1.5}</span></div>`;
+    }
+    /* --- universal --- */
+    rows += `<div class="frow"><label>Opacity</label><input type="range" min="0.05" max="1" step="0.05" data-c="opacity" value="${c.opacity ?? 1}"><span class="val">${Math.round((c.opacity ?? 1)*100)}%</span></div>
+      <div class="frow"><label>Rotation</label><input type="range" min="-180" max="180" data-c="rot" value="${c.rot||0}"><span class="val">${c.rot||0}°</span></div>
+      <div class="frow"><label>Blend</label><select class="fsel" data-c="blend">${
+        [["normal","Normal"],["multiply","Multiply"],["screen","Screen"],["overlay","Overlay"],
+         ["darken","Darken"],["lighten","Lighten"],["color-burn","Color burn"],["color-dodge","Color dodge"],
+         ["hard-light","Hard light"],["soft-light","Soft light"],["difference","Difference"],
+         ["exclusion","Exclusion"],["hue","Hue"],["saturation","Saturation"],["color","Color"],["luminosity","Luminosity"]]
+          .map(([v,n])=>`<option value="${v}" ${(c.blend||"normal")===v?"selected":""}>${n}</option>`).join("")
+      }</select></div>
+      <div class="frow"><label>Flip</label>
+        <button class="tbtn ${c.flipH?"on":""}" data-cflip="flipH" title="Flip horizontally" aria-label="Flip horizontally" style="flex:1;height:26px">⇄ H</button>
+        <button class="tbtn ${c.flipV?"on":""}" data-cflip="flipV" title="Flip vertically" aria-label="Flip vertically" style="flex:1;height:26px">⇅ V</button></div>
+      <div class="frow"><label class="checkline"><input type="checkbox" data-c="shadow" ${c.shadow?"checked":""}> Drop shadow</label></div>`;
+    fmt.innerHTML = `<div class="fsec"><h4>${K.n||c.type}</h4>${rows}
+      <div class="frow" style="gap:6px">
+        <button class="stbtn" style="flex:1;justify-content:center" data-ctr="h" title="Center horizontally on the screen" aria-label="Center horizontally on the screen">⇹ Center H</button>
+        <button class="stbtn" style="flex:1;justify-content:center" data-ctr="v" title="Center vertically on the screen" aria-label="Center vertically on the screen">⇳ Center V</button>
+      </div>
+      <div class="frow" style="gap:6px">
+        <button class="stbtn" style="flex:1;justify-content:center" data-dup>Duplicate</button>
+        <button class="stbtn dangr" style="flex:1;justify-content:center" data-del>Delete</button>
+      </div>
+      <div class="frow" style="gap:6px">
+        <button class="stbtn" style="flex:1;justify-content:center" data-front>To front</button>
+        <button class="stbtn" style="flex:1;justify-content:center" data-back>To back</button>
+      </div></div>`;
+    fmt.querySelectorAll("[data-c]").forEach(inp=>inp.addEventListener("input",()=>{
+      pushOnce();
+      const k = inp.dataset.c;
+      c[k] = inp.type==="checkbox" ? inp.checked : ["x","y","w","h","size","radius","strokeW","opacity","rot","borderW","imgZoom","imgX","imgY","cr"].includes(k) ? +inp.value : inp.value;
+      if (inp.type==="range" && inp.nextElementSibling)
+        inp.nextElementSibling.textContent = k==="opacity" || k==="imgZoom" ? Math.round(inp.value*100)+"%" : k==="rot" ? inp.value+"°" : ["imgX","imgY"].includes(k) ? inp.value+"%" : inp.value;
+      if (k === "corner" && c.corner !== "none" && c.cr === undefined) c.cr = 12;
+      renderScreens(); save();
+      if (k==="bg" || k==="corner") renderPanel(); // reveal dependent rows
+    }));
+    const cornerCountOf = comp => {
+      try {
+        const m = shapePath(comp.kind, comp.w, comp.h, comp.radius ?? 10, { ...comp, corners:null, corner:"none" });
+        const pts = (m.match(/points="([^"]*)"/) || [])[1];
+        if (pts) return pts.trim().split(/\s+/).length;
+      } catch(e){}
+      return 4;
+    };
+    fmt.querySelector("[data-corner-split]")?.addEventListener("click", ()=>{
+      pushOnce();
+      const n = cornerCountOf(c);
+      c.corners = Array.from({length:n}, ()=>({ s: c.corner || "none", r: c.cr ?? 12 }));
+      renderScreens(); save(); renderPanel();
+    });
+    fmt.querySelector("[data-corner-join]")?.addEventListener("click", ()=>{
+      pushOnce();
+      const first = (c.corners && c.corners[0]) || {};
+      c.corner = first.s || "none"; c.cr = first.r ?? 12;
+      delete c.corners;
+      renderScreens(); save(); renderPanel();
+    });
+    fmt.querySelectorAll("[data-corner-s]").forEach(el=> el.addEventListener("change", ()=>{
+      pushOnce();
+      const i = +el.dataset.cornerS;
+      if (c.corners && c.corners[i]) c.corners[i].s = el.value;
+      renderScreens(); save();
+    }));
+    fmt.querySelectorAll("[data-corner-r]").forEach(el=> el.addEventListener("input", ()=>{
+      const i = +el.dataset.cornerR;
+      if (c.corners && c.corners[i]) c.corners[i].r = +el.value || 0;
+      renderScreens(); save();
+    }));
+    fmt.querySelectorAll("[data-cflip]").forEach(b=> b.addEventListener("click", ()=>{
+      pushOnce();
+      const k = b.dataset.cflip;
+      c[k] = !c[k];
+      renderScreens(); save(); renderPanel();
+    }));
+    fmt.querySelector("[data-c-nofill]")?.addEventListener("input", e=>{
+      pushOnce();
+      c.fill = e.target.checked ? "none" : (fmt.querySelector('[data-c="fill"]')?.value || "#EAF0FF");
+      renderScreens(); save();
+    });
+    fmt.querySelector("[data-c-noborder]")?.addEventListener("input", e=>{
+      pushOnce();
+      if (e.target.checked){ delete c.border; } else { c.border = fmt.querySelector('[data-c="border"]')?.value || "#D3D8E3"; c.borderW = c.borderW ?? 1.5; }
+      renderScreens(); renderPanel(); save();
+    });
+    fmt.querySelector("[data-imgpick]")?.addEventListener("click", ()=>{
+      compImgTarget = c;
+      $("#compImgInput").click();
+    });
+    fmt.querySelector("[data-imgdel]")?.addEventListener("click", ()=>{
+      pushHistory(); delete c.img; delete c.fit; delete c.imgZoom; delete c.imgX; delete c.imgY; renderScreens(); renderPanel(); save();
+    });
+    fmt.querySelector("[data-imgreset]")?.addEventListener("click", ()=>{
+      pushHistory(); delete c.imgZoom; delete c.imgX; delete c.imgY; renderScreens(); renderPanel(); save();
+    });
+    fmt.querySelectorAll("[data-ctr]").forEach(b=>b.onclick=()=>alignToScreen([c], b.dataset.ctr));
+    fmt.querySelector("[data-dup]").onclick = ()=>{ pushHistory(); const n = JSON.parse(JSON.stringify(c)); n.id=nid(); n.x+=16; n.y+=16; s.comps.push(n); selectOnly(s.id, n.id); renderAll(); };
+    fmt.querySelector("[data-del]").onclick = ()=> delComp(s, c);
+    fmt.querySelector("[data-front]").onclick = ()=>{ pushHistory(); s.comps = s.comps.filter(x=>x!==c).concat([c]); renderAll(); };
+    fmt.querySelector("[data-back]").onclick = ()=>{ pushHistory(); s.comps = [c].concat(s.comps.filter(x=>x!==c)); renderAll(); };
+    return;
+  }
+  if (s){
+    fmt.innerHTML = `<div class="fsec"><h4>Screen</h4>
+      <div class="frow"><label>Name</label><input class="ftext" data-s="name" value="${esc(s.name)}"></div>
+      <div class="frow"><label>W</label><input class="fnum" type="number" min="120" data-s="w" value="${s.w}"><label style="flex:0 0 auto">H</label><input class="fnum" type="number" min="120" data-s="h" value="${s.h}"></div>
+      <div class="frow"><label>Background</label><input type="color" data-s="bg" value="${s.bg}"></div>
+      <div class="frow"><label class="checkline"><input type="checkbox" id="startChk" ${doc.startId===s.id?"checked":""}> Start screen (⌂)</label></div>
+      <div class="frow" style="gap:6px">
+        <button class="stbtn" style="flex:1;justify-content:center" data-dupscr>Duplicate</button>
+        <button class="stbtn dangr" style="flex:1;justify-content:center" data-delscr>Delete</button>
+      </div></div>`;
+    fmt.querySelectorAll("[data-s]").forEach(inp=>inp.addEventListener("input",()=>{
+      pushOnce();
+      const k = inp.dataset.s;
+      s[k] = ["w","h"].includes(k) ? +inp.value : inp.value;
+      renderScreens(); renderList(); renderWires(); save();
+    }));
+    $("#startChk").onchange = e => { pushHistory(); if (e.target.checked) doc.startId = s.id; renderAll(); };
+    fmt.querySelector("[data-dupscr]").onclick = ()=>{
+      pushHistory();
+      const n = JSON.parse(JSON.stringify(s)); n.id=nid(); n.name = s.name+" copy"; n.x += s.w+120;
+      n.comps.forEach(cc=>cc.id=nid());
+      doc.screens.push(n); selScr=n.id; clearComps(); renderAll();
+    };
+    fmt.querySelector("[data-delscr]").onclick = ()=>{
+      if (doc.screens.length<=1){ toast("Keep at least one screen"); return; }
+      if (!confirm(`Delete screen “${s.name}”?`)) return;
+      pushHistory();
+      doc.screens = doc.screens.filter(x=>x.id!==s.id);
+      doc.links = doc.links.filter(L=>L.from.screen!==s.id && L.to!==s.id);
+      if (doc.startId===s.id) doc.startId = doc.screens[0].id;
+      selScr = doc.screens[0].id; clearComps(); renderAll();
+    };
+    return;
+  }
+  fmt.innerHTML = `<div class="empty">Select a screen or component to edit it.<br><br>Tip: drag components from the left palette onto a screen.</div>`;
+}
+let panelPushed = false;
+function pushOnce(){ if(!panelPushed){ pushHistory(); panelPushed=true; setTimeout(()=>panelPushed=false, 800); } }
+function delComp(s, c){
+  pushHistory();
+  s.comps = s.comps.filter(x=>x!==c);
+  doc.links = doc.links.filter(L=>!(L.from.screen===s.id && L.from.comp===c.id));
+  clearComps(); renderAll();
+}
+
+/* ================= interactions ================= */
+/* ---------- alignment guides (Pro-style red dashed markers + snapping) ---------- */
+let alignGuides = [];
+function snapComp(scr, c, x, y, exclude){
+  // snap the moving component's left/center/right (and top/middle/bottom) to
+  // siblings on the same screen and to the screen's own edges & center
+  const TOL = 5 / Math.min(1, view.z*1.4); // a touch more forgiving when zoomed out
+  const vt = [ {t:0, a:0, b:scr.h}, {t:scr.w/2, a:0, b:scr.h}, {t:scr.w, a:0, b:scr.h} ];
+  const ht = [ {t:0, a:0, b:scr.w}, {t:scr.h/2, a:0, b:scr.w}, {t:scr.h, a:0, b:scr.w} ];
+  for (const o of scr.comps){
+    if (o === c || (exclude && exclude.has(o.id))) continue;
+    for (const t of [o.x, o.x+o.w/2, o.x+o.w]) vt.push({ t, a:o.y, b:o.y+o.h });
+    for (const t of [o.y, o.y+o.h/2, o.y+o.h]) ht.push({ t, a:o.x, b:o.x+o.w });
+  }
+  const guides = [];
+  const solve = (pos, size, targets) => {
+    let best = null, bd = TOL;
+    for (const off of [0, size/2, size])
+      for (const tg of targets){
+        const d = Math.abs(pos + off - tg.t);
+        if (d < bd){ bd = d; best = { val: tg.t - off, t: tg.t, a: tg.a, b: tg.b }; }
+      }
+    return best;
+  };
+  const sx = solve(x, c.w, vt), sy = solve(y, c.h, ht);
+  if (sx){
+    x = sx.val;
+    const a = Math.min(sx.a, y), b = Math.max(sx.b, y + c.h);
+    guides.push({ x1:scr.x+sx.t, y1:scr.y+a, x2:scr.x+sx.t, y2:scr.y+b });
+  }
+  if (sy){
+    y = sy.val;
+    const a = Math.min(sy.a, x), b = Math.max(sy.b, x + c.w);
+    guides.push({ x1:scr.x+a, y1:scr.y+sy.t, x2:scr.x+b, y2:scr.y+sy.t });
+  }
+  return { x: Math.round(x), y: Math.round(y), guides };
+}
+function renderGuides(){
+  const gsvg = $("#guides");
+  const boxes = [];
+  if (marqueeRect) boxes.push({ ...marqueeRect, kind:"marquee" });
+  const selCs = selectedComps();
+  if (selCs.length > 1){
+    const s = scrById(selScr);
+    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+    for (const c of selCs){ x1=Math.min(x1,c.x); y1=Math.min(y1,c.y); x2=Math.max(x2,c.x+c.w); y2=Math.max(y2,c.y+c.h); }
+    boxes.push({ x:s.x+x1, y:s.y+y1, w:x2-x1, h:y2-y1, kind:"bbox" });
+  }
+  if (!alignGuides.length && !boxes.length){ gsvg.innerHTML = ""; return; }
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  for (const g of alignGuides){
+    x1=Math.min(x1,g.x1,g.x2); y1=Math.min(y1,g.y1,g.y2);
+    x2=Math.max(x2,g.x1,g.x2); y2=Math.max(y2,g.y1,g.y2);
+  }
+  for (const b of boxes){
+    x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.w); y2=Math.max(y2,b.y+b.h);
+  }
+  x1-=20; y1-=20; x2+=20; y2+=20;
+  gsvg.setAttribute("viewBox", `${x1} ${y1} ${x2-x1} ${y2-y1}`);
+  gsvg.style.left=x1+"px"; gsvg.style.top=y1+"px"; gsvg.style.width=(x2-x1)+"px"; gsvg.style.height=(y2-y1)+"px";
+  const w = 1.4/Math.max(.3, view.z);
+  let m = alignGuides.map(g=>
+    `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="#E5484D" stroke-width="${w}" stroke-dasharray="${5/view.z} ${4/view.z}"/>`+
+    `<circle cx="${g.x1}" cy="${g.y1}" r="${2.2/view.z}" fill="#E5484D"/><circle cx="${g.x2}" cy="${g.y2}" r="${2.2/view.z}" fill="#E5484D"/>`
+  ).join("");
+  for (const b of boxes){
+    m += b.kind === "marquee"
+      ? `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="rgba(61,107,255,.08)" stroke="#3D6BFF" stroke-width="${w}" stroke-dasharray="${4/view.z} ${3/view.z}"/>`
+      : `<rect x="${b.x-2}" y="${b.y-2}" width="${b.w+4}" height="${b.h+4}" fill="none" stroke="#3D6BFF" stroke-width="${w}" stroke-dasharray="${6/view.z} ${4/view.z}" opacity=".8"/>`;
+  }
+  gsvg.innerHTML = m;
+}
+
+stage.addEventListener("pointerdown", e => {
+  if (mode==="play") return;
+  const t = e.target;
+  const w = toWorld(e);
+  if (e.altKey && e.button===0 && mode==="design"){ // Alt-drag a component with an image: pan the image inside it
+    const ce = t.closest(".comp");
+    if (ce){
+      const scr = scrById(ce.dataset.scr), c = compById(scr, ce.dataset.comp);
+      if (c && c.img){
+        pushHistory();
+        selectOnly(scr.id, c.id); selLink = null;
+        drag = { kind:"imgpan", c, x0:c.imgX ?? 50, y0:c.imgY ?? 50, wx:w.x, wy:w.y };
+        renderScreens(); renderPanel();
+        return;
+      }
+    }
+  }
+  if (e.button===1 || e.button===0 && (e.altKey||spaceDown) || (e.button===0 && !t.closest(".screen") && !t.closest(".wire-hit"))){
+    // pan on empty canvas / middle button / space
+    if (!t.closest(".screen") && !t.closest(".wire-hit")){ clearComps(); selLink=null; if (e.button===0 && !spaceDown){ selScr=null; } renderAll(); }
+    drag = { kind:"pan", sx:e.clientX, sy:e.clientY, vx:view.x, vy:view.y };
+    return;
+  }
+  const wire = t.closest(".wire-hit");
+  if (wire && mode==="proto"){ selLink = wire.dataset.link; clearComps(); renderWires(); renderPanel(); return; }
+  const ld = t.closest("[data-linkdot]");
+  if (ld && mode==="proto"){
+    const compEl = ld.closest(".comp");
+    const scr = scrById(compEl.dataset.scr), c = compById(scr, compEl.dataset.comp);
+    linkDrag = { fromScreen:scr.id, fromComp:c.id, ax:scr.x+c.x+c.w, ay:scr.y+c.y+c.h/2, bx:w.x, by:w.y };
+    drag = { kind:"link" };
+    return;
+  }
+  const rz = t.closest("[data-rz]");
+  if (rz && mode==="design"){
+    const compEl = rz.closest(".comp");
+    const scr = scrById(compEl.dataset.scr), c = compById(scr, compEl.dataset.comp);
+    pushHistory();
+    drag = { kind:"resize", c, ow:c.w, oh:c.h, wx:w.x, wy:w.y };
+    return;
+  }
+  const compEl = t.closest(".comp");
+  if (compEl){
+    const scr = scrById(compEl.dataset.scr), c = compById(scr, compEl.dataset.comp);
+    selLink = null;
+    if (mode==="proto"){
+      selectOnly(scr.id, c.id);
+      // drag from anywhere on the component to link
+      linkDrag = { fromScreen:scr.id, fromComp:c.id, ax:scr.x+c.x+c.w, ay:scr.y+c.y+c.h/2, bx:w.x, by:w.y, pending:true, sx:e.clientX, sy:e.clientY };
+      drag = { kind:"link" };
+      renderScreens(); renderPanel();
+      return;
+    }
+    if (e.shiftKey){ // shift-click: add/remove from the multi-selection, no drag
+      toggleSel(scr.id, c.id);
+      renderScreens(); renderPanel();
+      return;
+    }
+    if (!(selScr === scr.id && selComps.has(c.id))) selectOnly(scr.id, c.id);
+    else selComp = c.id; // clicked inside the existing group → keep it, update the key object
+    const items = scr.comps.filter(x => selComps.has(x.id)).map(x => ({ c:x, ox:x.x, oy:x.y }));
+    drag = { kind:"moveComp", c, scr, items, wx:w.x, wy:w.y, moved:false };
+    renderScreens(); renderPanel();
+    return;
+  }
+  const title = t.closest("[data-drag-scr]");
+  const scrEl = t.closest(".screen");
+  if (scrEl){
+    const scr = scrById(scrEl.dataset.scr);
+    selScr = scr.id; selLink = null;
+    if (mode==="proto" && title){
+      clearComps();
+      linkDrag = { fromScreen:scr.id, fromComp:null, ax:scr.x+scr.w, ay:scr.y+40, bx:w.x, by:w.y };
+      drag = { kind:"link" };
+      renderScreens(); renderList(); renderPanel();
+      return;
+    }
+    if (mode==="design" && !title){ // rubber-band select components on this screen
+      const base = e.shiftKey ? new Set(selComps) : new Set();
+      if (!e.shiftKey) clearComps();
+      drag = { kind:"marquee", scr, x0:w.x-scr.x, y0:w.y-scr.y, base };
+      renderScreens(); renderList(); renderPanel();
+      return;
+    }
+    clearComps();
+    drag = { kind:"moveScr", scr, ox:scr.x, oy:scr.y, wx:w.x, wy:w.y, moved:false, fromTitle:!!title };
+    renderScreens(); renderList(); renderPanel();
+  }
+});
+window.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const w = toWorld(e);
+  if (drag.kind==="pan"){ view.x = drag.vx + e.clientX-drag.sx; view.y = drag.vy + e.clientY-drag.sy; applyView(); return; }
+  if (drag.kind==="link" && linkDrag){
+    if (linkDrag.pending && Math.hypot(e.clientX-linkDrag.sx, e.clientY-linkDrag.sy) < 6) return;
+    linkDrag.pending = false;
+    linkDrag.bx = w.x; linkDrag.by = w.y;
+    renderWires(); return;
+  }
+  if (drag.kind==="imgpan"){
+    const z = drag.c.imgZoom ?? 1;
+    const sens = 100 / Math.max(1, z); // finer control when zoomed in
+    drag.c.imgX = Math.round(Math.max(0, Math.min(100, drag.x0 - (w.x-drag.wx)/drag.c.w*sens)));
+    drag.c.imgY = Math.round(Math.max(0, Math.min(100, drag.y0 - (w.y-drag.wy)/drag.c.h*sens)));
+    renderScreens();
+    return;
+  }
+  if (drag.kind==="marquee"){
+    const lx = w.x - drag.scr.x, ly = w.y - drag.scr.y;
+    const x1 = Math.min(drag.x0, lx), y1 = Math.min(drag.y0, ly);
+    const x2 = Math.max(drag.x0, lx), y2 = Math.max(drag.y0, ly);
+    marqueeRect = { x:drag.scr.x+x1, y:drag.scr.y+y1, w:x2-x1, h:y2-y1 };
+    selComps = new Set(drag.base);
+    for (const c of drag.scr.comps)
+      if (c.x < x2 && c.x+c.w > x1 && c.y < y2 && c.y+c.h > y1) selComps.add(c.id);
+    selComp = [...selComps].pop() ?? null;
+    renderScreens(); renderGuides();
+    return;
+  }
+  if (drag.kind==="moveComp"){
+    if (!drag.moved && Math.hypot(w.x-drag.wx, w.y-drag.wy)>2){ drag.moved=true; pushHistory(); }
+    if (!drag.moved) return;
+    const dx = w.x-drag.wx, dy = w.y-drag.wy;
+    // group bounding box at the raw (unsnapped) position
+    let bx1=Infinity, by1=Infinity, bx2=-Infinity, by2=-Infinity;
+    for (const it of drag.items){
+      bx1=Math.min(bx1, it.ox+dx); by1=Math.min(by1, it.oy+dy);
+      bx2=Math.max(bx2, it.ox+dx+it.c.w); by2=Math.max(by2, it.oy+dy+it.c.h);
+    }
+    let ax = bx1, ay = by1;
+    if (e.ctrlKey || e.metaKey){ alignGuides = []; } // hold Ctrl/⌘ to move freely without snapping
+    else {
+      const virtual = { id:"__group", x:bx1, y:by1, w:bx2-bx1, h:by2-by1 };
+      const res = snapComp(drag.scr, virtual, bx1, by1, selComps);
+      ax = res.x; ay = res.y; alignGuides = res.guides;
+    }
+    const adx = ax-bx1, ady = ay-by1;
+    for (const it of drag.items){
+      it.c.x = Math.round(it.ox + dx + adx);
+      it.c.y = Math.round(it.oy + dy + ady);
+    }
+    renderScreens(); renderGuides(); return;
+  }
+  if (drag.kind==="resize"){
+    drag.c.w = Math.max(8, Math.round(drag.ow + (w.x-drag.wx)));
+    if (e.shiftKey) drag.c.h = Math.max(8, Math.round(drag.c.w * drag.oh / drag.ow)); // Shift = keep aspect
+    else drag.c.h = Math.max(8, Math.round(drag.oh + (w.y-drag.wy)));
+    renderScreens(); return;
+  }
+  if (drag.kind==="moveScr"){
+    if (!drag.moved && Math.hypot(w.x-drag.wx, w.y-drag.wy)>2){ drag.moved=true; pushHistory(); }
+    if (!drag.moved) return;
+    drag.scr.x = Math.round(drag.ox + (w.x-drag.wx));
+    drag.scr.y = Math.round(drag.oy + (w.y-drag.wy));
+    renderScreens(); renderWires(); return;
+  }
+});
+window.addEventListener("pointerup", e => {
+  const d = drag; drag = null;
+  if (alignGuides.length){ alignGuides = []; renderGuides(); }
+  if (!d) return;
+  if (d.kind==="marquee"){
+    marqueeRect = null;
+    renderGuides(); renderPanel();
+    return;
+  }
+  if (d.kind==="link" && linkDrag){
+    const ld = linkDrag; linkDrag = null;
+    if (ld.pending){ renderWires(); return; } // was just a click-select
+    const w = toWorld(e);
+    const target = doc.screens.find(s => w.x>=s.x && w.x<=s.x+s.w && w.y>=s.y && w.y<=s.y+s.h && s.id!==ld.fromScreen);
+    if (target){
+      pushHistory();
+      // one link per source; replace existing
+      doc.links = doc.links.filter(L => !(L.from.screen===ld.fromScreen && L.from.comp===ld.fromComp));
+      const L = { id:nid(), from:{screen:ld.fromScreen, comp:ld.fromComp}, to:target.id, transition:"left" };
+      doc.links.push(L);
+      selLink = L.id;
+      toast(`Linked → ${target.name}`);
+    }
+    renderAll();
+    return;
+  }
+  if (d.kind==="resize" || d.kind==="imgpan" || (d.moved)) { renderPanel(); save(); }
+});
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, e.deltaY<0?1.1:1/1.1);
+  else { view.x -= e.deltaX; view.y -= e.deltaY; applyView(); }
+}, { passive:false });
+
+/* pinch zoom (two-finger) */
+const tp = new Map(); let pinch = null;
+const pinfo = () => { const [a,b]=[...tp.values()]; return {cx:(a.x+b.x)/2, cy:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y)}; };
+stage.addEventListener("pointerdown", e=>{
+  if (e.pointerType!=="touch") return;
+  tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (tp.size===2){ drag=null; linkDrag=null; pinch=pinfo(); e.stopImmediatePropagation(); e.preventDefault(); }
+},{capture:true});
+window.addEventListener("pointermove", e=>{
+  if (e.pointerType!=="touch"||!tp.has(e.pointerId)) return;
+  tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (pinch && tp.size>=2){
+    const n=pinfo();
+    if (n.d>8&&pinch.d>8) zoomAt(n.cx,n.cy,n.d/pinch.d);
+    view.x+=n.cx-pinch.cx; view.y+=n.cy-pinch.cy; applyView();
+    pinch=n; e.stopImmediatePropagation(); e.preventDefault();
+  }
+},{capture:true, passive:false});
+const endT = e => { if (e.pointerType!=="touch") return; const wp=!!pinch; tp.delete(e.pointerId); if (pinch) pinch = tp.size>=2?pinfo():null; if (wp) e.stopImmediatePropagation(); };
+window.addEventListener("pointerup", endT, {capture:true});
+window.addEventListener("pointercancel", endT, {capture:true});
+
+/* double-click screen title to rename */
+stage.addEventListener("dblclick", e => {
+  const title = e.target.closest("[data-drag-scr]");
+  if (title){
+    const s = scrById(title.dataset.dragScr);
+    const n = prompt("Screen name:", s.name);
+    if (n){ pushHistory(); s.name = n; renderAll(); }
+  }
+});
+
+/* keyboard */
+let spaceDown = false;
+window.addEventListener("keydown", e => {
+  const tag = e.target.tagName;
+  if (tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA"||e.target.isContentEditable) return;
+  const meta = e.ctrlKey||e.metaKey;
+  if (e.code==="Space"){ spaceDown=true; e.preventDefault(); }
+  if (meta && e.key.toLowerCase()==="z" && !e.shiftKey){ undo(); e.preventDefault(); }
+  else if (meta && (e.key.toLowerCase()==="y" || (e.shiftKey && e.key.toLowerCase()==="z"))){ redo(); e.preventDefault(); }
+  else if ((e.key==="Delete"||e.key==="Backspace") && mode!=="play"){
+    if (selComps.size){ deleteSelComps(); }
+    else if (selLink){ pushHistory(); doc.links=doc.links.filter(l=>l.id!==selLink); selLink=null; renderAll(); }
+    e.preventDefault();
+  }
+  else if (e.key.startsWith("Arrow") && mode==="design" && selComps.size){
+    const st = e.shiftKey ? 10 : 1;
+    nudgeSel(e.key==="ArrowLeft"?-st:e.key==="ArrowRight"?st:0, e.key==="ArrowUp"?-st:e.key==="ArrowDown"?st:0);
+    e.preventDefault();
+  }
+  else if (meta && e.key.toLowerCase()==="a" && mode==="design"){
+    const s = scrById(selScr) || doc.screens[0];
+    if (s){ selScr = s.id; selComps = new Set(s.comps.map(c=>c.id)); selComp = [...selComps].pop() ?? null; renderAll(); }
+    e.preventDefault();
+  }
+  else if (meta && e.key.toLowerCase()==="d" && mode==="design"){ duplicateSel(); e.preventDefault(); }
+  else if (meta && e.key.toLowerCase()==="c" && mode==="design" && selComps.size){ copySel(); e.preventDefault(); }
+  else if (meta && e.key.toLowerCase()==="v" && mode==="design" && protoClipboard){ pasteSel(); e.preventDefault(); }
+  else if (e.key==="Escape"){
+    if (mode==="play"){ setMode("design"); return; }
+    if (selComps.size > 1){ selectOnly(selScr, selComp); renderAll(); return; } // collapse to key object first
+    clearComps(); selLink=null; renderAll();
+  }
+  else if (!meta && e.key==="1") setMode("design");
+  else if (!meta && e.key==="2") setMode("proto");
+  else if (!meta && e.key==="3") setMode("play");
+});
+window.addEventListener("keyup", e => { if (e.code==="Space") spaceDown=false; });
+
+/* palette: drag & click */
+$("#palette").addEventListener("dragstart", e => {
+  const it = e.target.closest("[data-pal]"); if (!it) return;
+  e.dataTransfer.setData("text/proto-comp", it.dataset.pal);
+});
+for (const id of ["#shapePal","#customPal","#iconPal","#emojiPal","#onlinePal","#myImgPal"]){
+  const SEL = "[data-shape],[data-customshape],[data-picon],[data-emoji],[data-onlineicon],[data-myimg]";
+  $(id).addEventListener("dragstart", e => {
+    const it = e.target.closest(SEL); if (!it) return;
+    const spec = shapeSpecFromEl(it);
+    if (spec) e.dataTransfer.setData("text/proto-comp", JSON.stringify(spec));
+  });
+  $(id).addEventListener("click", e => {
+    const it = e.target.closest(SEL); if (!it) return;
+    const spec = shapeSpecFromEl(it); if (!spec) return;
+    const scr = scrById(selScr) || doc.screens[0];
+    if (!scr){ toast("Add a screen first"); return; }
+    placeSpec(scr, spec, scr.w/2, scr.h/3);
+  });
+}
+$("#reloadPro").onclick = () => refreshProShapes(true);
+$("#reloadImgs").onclick = () => refreshMyImgs(true);
+window.addEventListener("focus", () => { refreshProShapes(false); refreshMyImgs(false); }); // pick up assets saved in other tabs
+$("#iconGo").onclick = () => runIconSearch($("#iconQ").value);
+$("#iconQ").addEventListener("keydown", e => { if (e.key === "Enter") runIconSearch(e.target.value); });
+
+async function placeSpec(scr, spec, cx, cy){
+  if (spec.online && !spec.props.svgBody){
+    toast("Fetching icon…");
+    try {
+      const { vb, body } = await fetchIconBody(spec.online);
+      spec.props.svgBody = body; spec.props.vb = vb;
+    } catch { toast("Couldn't fetch that icon — check your connection"); return; }
+  }
+  pushHistory();
+  const c = mkComp(spec.comp, Math.round(cx - spec.w/2), Math.round(cy - spec.h/2), spec.w, spec.h, spec.props);
+  scr.comps.push(c);
+  selectOnly(scr.id, c.id);
+  if (mode !== "design") setMode("design"); else renderAll();
+}
+stage.addEventListener("dragover", e => e.preventDefault());
+stage.addEventListener("drop", e => {
+  e.preventDefault();
+  const data = e.dataTransfer.getData("text/proto-comp");
+  if (!data) return;
+  const w = toWorld(e);
+  const scr = doc.screens.find(s => w.x>=s.x && w.x<=s.x+s.w && w.y>=s.y && w.y<=s.y+s.h);
+  if (!scr){ toast("Drop it onto a screen"); return; }
+  if (data.startsWith("{")){
+    try { const spec = JSON.parse(data); if (spec.comp) placeSpec(scr, spec, w.x-scr.x, w.y-scr.y); } catch {}
+    return;
+  }
+  addComp(scr, data, w.x-scr.x, w.y-scr.y);
+});
+$("#palette").addEventListener("click", e => {
+  const it = e.target.closest("[data-pal]"); if (!it) return;
+  const scr = scrById(selScr) || doc.screens[0];
+  if (!scr){ toast("Add a screen first"); return; }
+  addComp(scr, it.dataset.pal, scr.w/2, scr.h/3);
+});
+function addComp(scr, type, cx, cy){
+  const K = COMPS[type];
+  pushHistory();
+  const w = ["navbar","tabbar"].includes(type) ? scr.w : K.w;
+  const c = mkComp(type, Math.round(cx - w/2), Math.round(cy - K.h/2), w, K.h, JSON.parse(JSON.stringify(K.def)));
+  if (type==="navbar") { c.x = 0; c.y = 0; }
+  if (type==="tabbar") { c.x = 0; c.y = scr.h - K.h; }
+  scr.comps.push(c);
+  selectOnly(scr.id, c.id);
+  if (mode!=="design") setMode("design"); else renderAll();
+}
+
+/* insert & fit an image into a component */
+let compImgTarget = null;
+$("#compImgInput").addEventListener("change", e => {
+  const f = e.target.files[0]; e.target.value = "";
+  const c = compImgTarget; compImgTarget = null;
+  if (!f || !c) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // downscale big photos so localStorage doesn't fill up
+      const MAX = 1024;
+      let url = r.result;
+      if (img.width > MAX || img.height > MAX){
+        const k = Math.min(MAX/img.width, MAX/img.height);
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        url = cv.toDataURL("image/jpeg", .85);
+      }
+      pushHistory();
+      c.img = url; c.fit = c.fit || "cover";
+      renderScreens(); renderPanel();
+      try { save(); } catch { toast("Image too large to save — it will show but won't persist"); }
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+/* screens sidebar */
+$("#scrList").addEventListener("click", e => {
+  const row = e.target.closest("[data-scrrow]"); if (!row) return;
+  selScr = row.dataset.scrrow; clearComps(); selLink=null;
+  const s = scrById(selScr);
+  renderAll();
+  // center the screen
+  const r = stage.getBoundingClientRect();
+  view.x = r.width/2 - (s.x+s.w/2)*view.z;
+  view.y = r.height/2 - (s.y+s.h/2)*view.z;
+  applyView();
+});
+$("#addScreenBtn").onclick = () => {
+  pushHistory();
+  const kind = $("#newScreenKind").value;
+  const maxX = doc.screens.reduce((m,s)=>Math.max(m, s.x+s.w), 0);
+  const s = mkScreen("Screen "+(doc.screens.length+1), kind, maxX+140, 0);
+  doc.screens.push(s);
+  selScr = s.id; clearComps();
+  renderAll(); fitAll();
+};
+
+/* ================= modes ================= */
+function setMode(m){
+  mode = m;
+  document.body.className = "mode-"+m;
+  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
+  $("#sideNote").textContent = m==="design"
+    ? "Drag a component onto a screen, or click it to add to the selected screen."
+    : m==="proto" ? "Drag from a component (purple dot) to another screen to create a tap link."
+    : "Playing the prototype.";
+  selLink = null;
+  if (m==="play") startPlay(); else renderAll();
+}
+document.querySelectorAll("#modes button").forEach(b=> b.onclick = ()=> setMode(b.dataset.mode));
+
+/* ================= play mode ================= */
+let playStack = [];
+function startPlay(){
+  playStack = [doc.startId && scrById(doc.startId) ? doc.startId : doc.screens[0]?.id].filter(Boolean);
+  if (!playStack.length){ toast("Add a screen first"); setMode("design"); return; }
+  renderPlay(null);
+}
+function renderPlay(transition){
+  const s = scrById(playStack[playStack.length-1]);
+  if (!s) return;
+  $("#playTitle").textContent = s.name;
+  $("#playBack").disabled = playStack.length<2;
+  const dev = $("#device"), ds = $("#deviceScreen");
+  dev.className = s.kind==="web" ? "web" : "";
+  const avail = { w: innerWidth-120, h: innerHeight-160 };
+  const k = Math.min(1, avail.w/s.w, avail.h/s.h);
+  ds.style.width = s.w*k+"px"; ds.style.height = s.h*k+"px";
+  const cls = transition==="fade"?"enter-fade":transition==="left"?"enter-left":transition==="up"?"enter-up":"";
+  ds.innerHTML = `<div class="frame ${cls}"><div style="position:absolute;left:0;top:0;width:${s.w}px;height:${s.h}px;background:${s.bg};transform:scale(${k});transform-origin:0 0">
+    ${s.comps.map(c=>{
+      const linked = doc.links.some(L=>L.from.screen===s.id && L.from.comp===c.id);
+      return `<div class="comp ${linked?"haslink":""}" data-play="${c.id}" style="${compStyle(c)}${linked?"cursor:pointer":""}">${compHTML(c)}</div>`;
+    }).join("")}
+  </div></div>`;
+}
+$("#deviceScreen").addEventListener("click", e => {
+  const s = scrById(playStack[playStack.length-1]);
+  const el = e.target.closest("[data-play]");
+  let L = null;
+  if (el) L = doc.links.find(x=>x.from.screen===s.id && x.from.comp===el.dataset.play);
+  if (!L) L = doc.links.find(x=>x.from.screen===s.id && !x.from.comp); // whole-screen link
+  if (L && scrById(L.to)){
+    playStack.push(L.to);
+    renderPlay(L.transition);
+  } else {
+    // flash hotspots so people can discover what's tappable
+    const fr = $("#deviceScreen .frame");
+    if (fr){ fr.classList.remove("hotflash"); void fr.offsetWidth; fr.classList.add("hotflash"); }
+  }
+});
+$("#playBack").onclick = () => { if (playStack.length>1){ playStack.pop(); renderPlay("fade"); } };
+$("#playRestart").onclick = () => startPlay();
+$("#playExit").onclick = () => setMode("design");
+window.addEventListener("resize", ()=>{ if (mode==="play") renderPlay(null); });
+
+/* ================= toolbar ================= */
+$("#undoBtn").onclick = undo; $("#redoBtn").onclick = redo;
+$("#zoomIn").onclick = ()=>{ const r=stage.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1.2); };
+$("#zoomOut").onclick = ()=>{ const r=stage.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, 1/1.2); };
+$("#zoomLabel").onclick = ()=>{ view.z=1; applyView(); };
+$("#fitBtn").onclick = fitAll;
+$("#exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(doc, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "prototype.json"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("#importBtn").onclick = () => $("#jsonInput").click();
+$("#jsonInput").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.screens)) throw 0;
+      migrateDoc(d);
+      pushHistory(); doc = d; selScr = doc.screens[0]?.id; clearComps();
+      renderAll(); fitAll(); toast("Prototype loaded");
+    } catch { toast("That file isn't a FlowCraft Proto JSON"); }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+});
+
+/* ================= init ================= */
+(function init(){
+  try {
+    const saved = localStorage.getItem(LS);
+    if (saved){ doc = JSON.parse(saved); if (!Array.isArray(doc.screens) || !doc.screens.length) doc = null; }
+  } catch {}
+  if (!doc) doc = newDoc();
+  const fixed = migrateDoc(doc);
+  if (fixed) toast(`Repaired ${fixed} duplicated component id${fixed>1?"s":""} in the saved prototype`);
+  selScr = doc.screens[0]?.id;
+  renderPalette();
+  renderIconPals();
+  renderShapePals();
+  refreshProShapes(false);
+  refreshMyImgs(false);
+  renderAll();
+  fitAll();
+  updHist();
+})();
+
+/* ---- shared app switcher ---- */
+(function(){
+  const b = document.getElementById("appsBtnX"), m = document.getElementById("appsMenuX");
+  if (!b || !m) return;
+  b.addEventListener("click", e => {
+    e.stopPropagation();
+    if (m.classList.contains("open")){ m.classList.remove("open"); return; }
+    const r = b.getBoundingClientRect();
+    m.style.top = (r.bottom + 6) + "px";
+    m.style.left = Math.min(r.left, innerWidth - 210) + "px";
+    m.classList.add("open");
+  });
+  document.addEventListener("pointerdown", e => { if (!m.contains(e.target) && e.target !== b) m.classList.remove("open"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("open"); });
+})();
+
+/* ---- cloud bridge ---- */
+try{ Object.defineProperty(window, "doc", { get:()=>doc, set:v=>{ doc=v; }, configurable:true }); }catch(e){}
+window.renderAll = (typeof renderAll!=="undefined")?renderAll:window.renderAll;
+window.fitAll = (typeof fitAll!=="undefined")?fitAll:window.fitAll;
+/* ---- collaboration adapter: elements are screens ---- */
+/* ---- export source: draw a clean board of screens + tap-links ---- */
+/* ---- graph view for Mermaid / DOT export ---- */
+window.FC_GRAPH = () => ({
+  nodes: (doc.screens||[]).map(s=>({ id:s.id, label:s.name||"Screen" })),
+  edges: (doc.links||[]).map(L => {
+    const s = (doc.screens||[]).find(z=>z.id===L.from?.screen), c = s && (s.comps||[]).find(z=>z.id===L.from.comp);
+    return { from:L.from?.screen, to:L.to, label:(c && c.text)||"" };
+  })
+});
+
+/* ---- helpers for find-in-document ---- */
+window.fcCenterOn = (b) => {
+  try{
+    const r = stage.getBoundingClientRect();
+    view.x = r.width/2  - (b.x + b.w/2) * view.z;
+    view.y = r.height/2 - (b.y + b.h/2) * view.z;
+    applyView();
+  }catch(e){}
+};
+window.fcSelectElement = (id) => {
+  try{ selScr = id; renderAll(); }catch(e){}
+};
+
+window.FC_EXPORT_SOURCE = {
+  title: () => (doc && doc.title) || "prototype",
+  hasSelection: () => false,
+  svgString: ({ transparent = false } = {}) => {
+    const ss = doc.screens || [];
+    if (!ss.length) return null;
+    const PAD = 60, LBL = 26;
+    const box = s => ({ x:s.x||0, y:s.y||0, w:s.w||320, h:s.h||640 });
+    const bs = ss.map(box);
+    const x1 = Math.min(...bs.map(b=>b.x)) - PAD;
+    const y1 = Math.min(...bs.map(b=>b.y)) - PAD - LBL;
+    const x2 = Math.max(...bs.map(b=>b.x+b.w)) + PAD;
+    const y2 = Math.max(...bs.map(b=>b.y+b.h)) + PAD;
+    const W = x2-x1, H = y2-y1;
+    const e2 = t => String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+    const wires = (doc.links||[]).map(L => {
+      const s = ss.find(z=>z.id===L.from?.screen), t = ss.find(z=>z.id===L.to);
+      if (!s || !t) return "";
+      const a = box(s);
+      const b = box(t);
+      const ax = a.x+a.w, ay = a.y+a.h/2, bx = b.x, by = b.y+b.h/2;
+      const mx = (ax+bx)/2;
+      return `<path d="M${ax} ${ay} C${mx} ${ay} ${mx} ${by} ${bx} ${by}" fill="none"
+                stroke="#7A5CFF" stroke-width="2" stroke-dasharray="6 4"/>
+              <circle cx="${bx}" cy="${by}" r="4" fill="#7A5CFF"/>`;
+    }).join("");
+
+    const frames = ss.map(s => {
+      const b = box(s);
+      return `<g>
+        <text x="${b.x}" y="${b.y-9}" font-family="Inter,sans-serif" font-size="14"
+          font-weight="600" fill="#171A21">${e2(s.name||"Screen")}</text>
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="20"
+          fill="#FFFFFF" stroke="#D3D8E3" stroke-width="1.5"/>
+        <rect x="${b.x+b.w/2-38}" y="${b.y+10}" width="76" height="6" rx="3" fill="#E3E6EE"/>
+      </g>`;
+    }).join("");
+
+    const bg = transparent ? "" : `<rect x="${x1}" y="${y1}" width="${W}" height="${H}" fill="#F5F6F9"/>`;
+    return { w:W, h:H, str:
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${W} ${H}" width="${Math.ceil(W)}" height="${Math.ceil(H)}">${bg}${wires}${frames}</svg>` };
+  }
+};
+
+window.FC_COLLAB_ADAPTER = {
+  list: () => (window.doc && window.doc.screens) || [],
+  idOf: s => s.id,
+  replaceAll: els => { window.doc.screens = els; },
+  upsert: el => {
+    const a = window.doc.screens, i = a.findIndex(s => s.id === el.id);
+    if (i >= 0) a[i] = el; else a.push(el);
+  },
+  remove: id => { window.doc.screens = window.doc.screens.filter(s => s.id !== id); },
+  render: () => window.renderAll && window.renderAll(),
+  selection: () => (typeof selScr !== "undefined" && selScr) ? [selScr] : [],
+  // Screen <-> document mapping, so comment pins and remote cursors stay
+  // glued to the artwork through pan and zoom.
+  elementBox: (id) => { const s = (doc.screens||[]).find(s=>s.id===id);
+    return s ? { x:s.x||0, y:s.y||0, w:s.w||320, h:s.h||640 } : null; },
+  elementAt: (x, y) => {
+    const ss = doc.screens || [];
+    for (let i = ss.length - 1; i >= 0; i--){
+      const s = ss[i], bx=s.x||0, by=s.y||0, bw=s.w||320, bh=s.h||640;
+      if (x >= bx && x <= bx+bw && y >= by && y <= by+bh)
+        return { id: s.id, box: { x:bx, y:by, w:bw, h:bh } };
+    }
+    return null;
+  },
+  canvasPoint: (ev) => { try { return toWorld(ev); } catch(e){ return null; } },
+  docToScreen: (x, y) => {
+    try {
+      const r = stage.getBoundingClientRect();
+      return { x: r.left + x * view.z + view.x, y: r.top + y * view.z + view.y };
+    } catch(e){ return null; }
+  },
+
+};
+window.fcImportPayload = (p, from, fresh) => {
+  if (!p || !Array.isArray(p.screens) || !p.screens.length) return;
+  if (fresh){ doc.screens = []; doc.links = []; }      // a new project: without the sample screens
+  const right = doc.screens.reduce((m,s)=>Math.max(m, s.x+s.w), -80);
+  p.screens.forEach((s,i) => {
+    const n = mkScreen(s.name || "Screen", "phone", right + 80 + (i%5)*470, Math.floor(i/5)*940);
+    n.comps.push(mkComp("navbar", 0, 0, n.w, 56, { text: n.name }));
+    doc.screens.push(n);
+  });
+  if (fresh){ doc.startId = doc.screens[0].id; selScr = doc.screens[0].id; }
+};
+/* starters registered by the module below */
+window.FC_TOOL = { tool:"proto", label:"prototype", valid:d=>Array.isArray(d.screens), titleOf:()=> (window.doc&&window.doc.title) || "Untitled prototype", newDoc:()=>{ const d=newDoc(); selScr = d.screens[0] && d.screens[0].id; return d; } };
+</script>
+
+<script type="module" src="./flowcraft-cloud-ui.js"></script>
+<script type="module">
+import { FCStarters } from "./flowcraft-starters.js";
+
+/* ---- Prototyper starters ---- */
+FCStarters.register("proto", [
+  { id:"onboarding", name:"Onboarding flow", note:"Splash → sign up → home",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="20" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="31" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="78" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="89" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="136" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="147" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><line x1="54" y1="48" x2="78" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="112" y1="48" x2="136" y2="48" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
+    build(){
+      doc.links=[]; doc.startId="s1"; doc.screens=[
+        {id:"s1",name:"Splash",x:60,y:60,w:320,h:640,comps:[]},
+        {id:"s2",name:"Sign up",x:460,y:60,w:320,h:640,comps:[]},
+        {id:"s3",name:"Home",x:860,y:60,w:320,h:640,comps:[]},
+      ];
+      renderAll(); fitAll();
+    } },
+  { id:"tabs", name:"Tab bar app", note:"Home, Search, Profile",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="19" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="56" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="67" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="104" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="115" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="152" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="163" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/></svg>`,
+    build(){
+      doc.links=[]; doc.startId="s1"; doc.screens=[
+        {id:"s1",name:"Home",x:60,y:60,w:320,h:640,comps:[]},
+        {id:"s2",name:"Search",x:460,y:60,w:320,h:640,comps:[]},
+        {id:"s3",name:"Profile",x:860,y:60,w:320,h:640,comps:[]},
+        {id:"s4",name:"Settings",x:1260,y:60,w:320,h:640,comps:[]},
+      ];
+      renderAll(); fitAll();
+    } },
+  { id:"checkout", name:"Checkout", note:"Cart → payment → confirm",
+    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="19" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="56" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="67" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="104" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="115" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="152" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="163" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><line x1="42" y1="48" x2="56" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="90" y1="48" x2="104" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="138" y1="48" x2="152" y2="48" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
+    build(){
+      doc.links=[]; doc.startId="s1"; doc.screens=[
+        {id:"s1",name:"Cart",x:60,y:60,w:320,h:640,comps:[]},
+        {id:"s2",name:"Shipping",x:460,y:60,w:320,h:640,comps:[]},
+        {id:"s3",name:"Payment",x:860,y:60,w:320,h:640,comps:[]},
+        {id:"s4",name:"Confirmed",x:1260,y:60,w:320,h:640,comps:[]},
+      ];
+      renderAll(); fitAll();
+    } },
+]);
+
+</script>
+</body>
+</html>
