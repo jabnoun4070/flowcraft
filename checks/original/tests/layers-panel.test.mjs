@@ -196,7 +196,7 @@ t("the panel repaints with everything else", () => {
 t("the panel sits beside the format controls, not inside them", () => {
   /* `#format` is rewritten wholesale by renderFormatBody, so a list nested in
      it would be destroyed on the next selection change. */
-  const rightAt = pro.indexOf('<div id="right">');
+  const rightAt = pro.indexOf('<div id="right"');
   const layersAt = pro.indexOf('id="layersPanel"');
   const formatAt = pro.indexOf('<div id="format">');
   a(rightAt > 0 && layersAt > rightAt && formatAt > layersAt,

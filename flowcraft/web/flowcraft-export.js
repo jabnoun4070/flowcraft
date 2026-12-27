@@ -23,7 +23,7 @@ export const PRESETS = [
        it. Rule 103: name what you can, never what you cannot. */
     note: "Infinitely scalable; opens in Illustrator, Inkscape and Figma" },
   { id: "pdf",     name: "PDF",               fmt: "pdf", bg: "#FFFFFF",
-    note: "Single page, vector where possible" },
+    note: "Sharp at any size, and the text can be selected" },
   { id: "transparent", name: "Transparent PNG", w: 1600, dpi: 96, fmt: "png", bg: null,
     note: "No background — for overlaying" },
 ];
@@ -37,7 +37,22 @@ const dl = (blob, name) => {
 };
 
 const safeName = t => (String(t || "flowcraft").trim()
-  .replace(/[^\w\d\-. ]+/g, "").replace(/\s+/g, "-").slice(0, 60) || "flowcraft");
+  .replace(/[^\p{L}\p{M}\p{N}_\-. ]+/gu, "").replace(/\s+/g, "-").slice(0, 60) || "flowcraft");
+
+/** For a PDF: what carries a shadow is printed as a picture, its text too. So the shadow gets a copy of its own, below, and the shape stays drawn. */
+function apartShadows(str) {
+  const d = new DOMParser().parseFromString(str, "image/svg+xml");
+  if (d.querySelector("parsererror")) return str;
+  // only what is a plain shadow: a glow or a bevel changes the shape itself
+  const plain = id => { const f = d.getElementById(id), k = f ? [...f.children] : []; return k.some(e => e.localName === "feDropShadow") && k.every(e => e.localName === "feDropShadow" || e.localName === "feMerge" && e.children.length === 1 && e.children[0].getAttribute("in") === "SourceGraphic"); };
+  for (const g of [...d.querySelectorAll("[filter]")]) {
+    const id = /^url\(#([\w-]+)\)$/.exec(g.getAttribute("filter"))?.[1]; if (!id || !plain(id)) continue;
+    const below = g.cloneNode(true), words = [...below.querySelectorAll("text,foreignObject")];
+    if (below.querySelector("path,rect,ellipse,circle,polygon,image,line,polyline")) words.forEach(t => t.remove());
+    g.removeAttribute("filter"); g.before(below);
+  }
+  return new XMLSerializer().serializeToString(d);
+}
 
 export const FCExport = {
   _src: null,
@@ -154,6 +169,12 @@ export const FCExport = {
     }
 
     if (p.fmt === "pdf") {
+      /* A real one first: the program lets the browser print the drawing. As a picture only where that is not possible. */
+      try {
+        const real = apartShadows(str);
+        const a = await fetch("/api/pdf", { method: "POST", headers: { "Content-Type": "application/json", "X-FlowCraft": "1" }, body: JSON.stringify({ svg: real, w, h }) });
+        if (a.ok && (a.headers.get("Content-Type") || "").includes("pdf")) { dl(await a.blob(), `${name}.pdf`); return "real"; }
+      } catch (e) { /* the page is open without the program */ }
       // Rasterise at 150 DPI, then wrap. JPEG keeps the PDF small and is
       // what /DCTDecode expects.
       const scale = 150 / 96;
@@ -163,6 +184,7 @@ export const FCExport = {
       // 96 px per CSS inch -> 72 pt per inch
       const pdf = await this.toPDF(jpg, w * 72 / 96, h * 72 / 96);
       dl(pdf, `${name}.pdf`);
+      return "picture";
     }
   },
 
@@ -191,7 +213,7 @@ export const FCExport = {
       </label>` : ""}
       ${PRESETS.map(p => `
         <button class="tbtn fcExpGo" data-p="${p.id}"
-          style="display:block;width:100%;text-align:left;padding:11px;margin-bottom:7px;
+          style="display:block;width:100%;height:auto;text-align:left;padding:11px;margin-bottom:7px;
                  border:1px solid #E3E6EE;border-radius:10px;background:#fff">
           <div style="font-size:13.5px;font-weight:600;color:#171A21">${p.name}</div>
           <div style="font-size:11.5px;color:#8B93A5;margin-top:2px">${p.note}</div>
@@ -205,9 +227,9 @@ export const FCExport = {
       msg.style.background = "#EAF0FF"; msg.style.color = "#2C50CC";
       msg.textContent = "Rendering…";
       try {
-        await this.run(b.dataset.p, { selectionOnly: selOnly });
+        const how = await this.run(b.dataset.p, { selectionOnly: selOnly });
         msg.style.background = "#E7F6EE"; msg.style.color = "#1B7A48";
-        msg.textContent = "Exported ✓";
+        msg.textContent = how === "picture" ? "Exported, but as a picture: a real PDF could not be made on this computer." : "Exported ✓";
       } catch (e) {
         msg.style.background = "#FEECEC"; msg.style.color = "#B42318";
         msg.textContent = e.message || "Export failed.";

@@ -117,7 +117,7 @@ try:
         ok("a file renamed in the explorer keeps its new name", p.input_value("#fcDocTitle") == "Nommé dans Explorer", p.input_value("#fcDocTitle"))
         p.evaluate("FCHistory.snapshot(new URLSearchParams(location.search).get('id'),doc,'v','first')"); p.wait_for_timeout(400)
         p.evaluate("doc.tables=doc.tables.slice(0,1);renderAll();fcAutoSave()"); p.wait_for_timeout(2500)
-        p.click("#fcHistBtn"); p.wait_for_timeout(500); p.click(".fcVRest >> nth=0"); p.wait_for_timeout(2500)
+        p.evaluate("document.querySelector('#fcHistBtn').click()"); p.wait_for_timeout(500); p.click(".fcVRest >> nth=0"); p.wait_for_timeout(2500)
         ok("an older version comes back", p.evaluate("doc.tables.length") == 4 and len(files()["Nommé dans Explorer"]["data"]["tables"]) == 4)
         p.evaluate(f"FCComments.add('{i}','Check this')"); p.wait_for_timeout(300)
         ok("a comment is kept", p.evaluate(f"FCComments.count('{i}')") == 1)

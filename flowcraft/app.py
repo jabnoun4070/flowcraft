@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -277,6 +278,14 @@ class Handler(SimpleHTTPRequestHandler):
                 if base64.b64decode(png[:16]).startswith(b"\x89PNG") and len(png) < 4 << 20:
                     st.save(q["id"], {"preview": png})
                 return self._json({"ok": True})
+            if path == "/api/pdf":
+                b = pdf(str(q["svg"]), q["w"], q["h"])
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+                return None
             if path == "/api/reveal":
                 p = st.path(str(q.get("id"))) if q.get("id") else None
                 reveal(p or st.folder)
@@ -354,6 +363,38 @@ def browser() -> str | None:
             if r and (p := Path(r) / t).is_file():
                 return str(p)
     return None
+
+
+def pdf(svg: str, w: float, h: float) -> bytes:
+    """A drawing as a real PDF: lines stay lines and text can be selected. The browser that is already here does it, without a window."""
+    b = browser()
+    if not b or not re.match(r"\s*(<\?xml[^>]*>\s*)?<svg[\s>]", svg):
+        raise ValueError("No PDF can be made here.")
+    w, h = float(w), float(h)
+    if not (1 <= w <= 19000 and 1 <= h <= 19000):                                  # 5 metres, the largest sheet a PDF may have
+        raise ValueError("This drawing is too large for one sheet.")
+    mm = 25.4 / 96
+    # nothing of the drawing may run or load anything
+    page = f"""<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
+<style>@page{{size:{w * mm:.3f}mm {h * mm:.3f}mm;margin:0}}html,body{{margin:0;padding:0;overflow:hidden;height:{h - 0.6:.2f}px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}svg{{display:block;width:{w:.2f}px;height:{h:.2f}px}}</style>{re.sub(r"^\s*<[?]xml[^>]*>", "", svg)}"""
+    with tempfile.TemporaryDirectory(prefix="flowcraft-", ignore_cleanup_errors=True) as t:
+        src, out = Path(t) / "page.html", Path(t) / "page.pdf"
+        src.write_text(page, "utf-8")
+        cmd = [b, "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", f"--user-data-dir={Path(t) / 'p'}", "--no-pdf-header-footer", "--print-to-pdf-no-header", f"--print-to-pdf={out}"]
+        if not WIN and os.geteuid() == 0:
+            cmd.append("--no-sandbox")
+        try:
+            subprocess.run([*cmd, src.as_uri()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=60, creationflags=0x08000000 if WIN else 0)
+        except (OSError, subprocess.TimeoutExpired):
+            raise ValueError("The PDF could not be made.") from None
+        end = time.monotonic() + 15                                               # Edge can hand the work on and come back early
+        while True:
+            data = out.read_bytes() if out.is_file() else b""
+            if data.startswith(b"%PDF") and b"%%EOF" in data[-1024:]:
+                return data
+            if time.monotonic() > end:
+                raise ValueError("The PDF could not be made.")
+            time.sleep(0.2)
 
 
 def window(url: str) -> None:
