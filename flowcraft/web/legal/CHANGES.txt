@@ -1,3 +1,21 @@
+# 1.2.0
+
+**New in Pro**
+- A new screen. One line at the top with the menus File, Edit, Arrange, View, Tools and Help. At the left, every tool with its name. A small bar beside the selected object: colours, text, duplicate, align, group, delete, and for a picture *Remove background* and *To shapes*. At the right, two tabs: Design and Layers. The zoom is at the bottom, and the map no longer covers the drawing.
+- **Arrows find their way.** They go around shapes, keep apart from each other, put their label on free ground and turn with soft corners. Drag any part of a line to place it yourself, and the others make room. *Find the way again* gives it back to the program. Drawings made before get this too; for one arrow it can be switched off in the Design tab.
+- **Arrow tool** (A): press on a shape and drag to another one.
+- **A real page**: A5, A4, A3, Letter, slides, square, a figure of one or two columns of a paper, or your own size in millimetres. The export has exactly that size, the panel tells you when something reaches over the edge, and shapes stick to the edges and the middle. *Align to: Page* works with a single shape. Without a page everything is as before.
+
+- **PDF is a real PDF** in Pro, Schema and Data: sharp at any size, and its text can be selected and searched. It was a picture inside a PDF before. It is now the first line of the Export menu of Pro. (Poster keeps its print PDF with bleed and CMYK, which is a picture.)
+
+**Repaired**
+- The rows of the Export window lay over each other.
+- File names keep their accents and Arabic letters.
+
+**Changed**
+- `1` and *Fit* show the whole page when there is one.
+- The map is closed at first. It opens from the zoom bar.
+
 # 1.1.1
 
 **New**

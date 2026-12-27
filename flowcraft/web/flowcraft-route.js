@@ -173,17 +173,20 @@ function routeAll(nodes, all, port) {
     const step = Math.min(26, size / (S.length + 1));
     S.forEach((s, i) => s.list.forEach(q => { places.get(q.l)[q.w === "a" ? 0 : 1] = { side: g.side, t: Math.max(0.06, Math.min(0.94, 0.5 + (i - (S.length - 1) / 2) * step / Math.max(1, size))) }; trunk.set(q.l.id + q.w, g.id + g.side + s.k); }));
   }
-  /* two boxes nearly in line: a straight arrow is better than a small step */
-  for (const l of links) { const [p, q] = places.get(l), a = N.get(l.a.id), b = N.get(l.b.id); if (!p || !q || !a || !b || p.side !== BACK[q.side] || a.diamond || b.diamond) continue;
+  /* two boxes nearly in line: a straight arrow is better than a small step. The end at a box moves, the point of a diamond stays */
+  for (const l of links) { const [p, q] = places.get(l), a = N.get(l.a.id), b = N.get(l.b.id); if (!p || !q || !a || !b || p.side !== BACK[q.side] || a.diamond && b.diamond) continue;
     const up = p.side === "n" || p.side === "s", A = port(l.a.id, p.side, p.t), B = port(l.b.id, q.side, q.t), k = up ? "x" : "y", off = B[k] - A[k]; if (!off || Math.abs(off) > 22) continue;
-    const [n, w, m, flip] = [a, "b", b, 1], lo = up ? m.x0 : m.y0, size = up ? m.x1 - m.x0 : m.y1 - m.y0, t = (A[k] - lo) / size, alone = [...places.values()].filter(e => e[1] === q).length;
-    if (t > 0.12 && t < 0.88 && size > 0 && links.filter(o => o !== l && trunk.get(o.id + "b") === trunk.get(l.id + "b")).length === 0) places.get(l)[1] = { side: q.side, t }; }
+    const e = b.diamond ? 0 : 1, m = e ? b : a, w = e ? "b" : "a", to = (e ? A : B)[k], lo = up ? m.x0 : m.y0, size = up ? m.x1 - m.x0 : m.y1 - m.y0, t = (to - lo) / size;
+    if (t > 0.12 && t < 0.88 && size > 0 && links.filter(o => o !== l && trunk.get(o.id + w) === trunk.get(l.id + w)).length === 0) places.get(l)[e] = { side: (e ? q : p).side, t }; }
 
   const R = links.map(l => { const r = plan.has(l) ? find(l, places.get(l)) || plan.get(l) : null; return r && { l, P: lean([r.a.tip, ...r.P, r.b.tip]), sides: [r.a.side, r.b.side] }; }).filter(Boolean);
   for (const l of still) R.push({ l, P: l.pts.map(p => [p[0], p[1]]), sides: [l.a.side || null, l.b.side || null], still: true });
 
   /* the lanes: inner parts of different arrows that lie on each other are moved apart */
   const clear = (x0, y0, x1, y1, l) => nodes.every(n => n.id === l.a.id || n.id === l.b.id ? !(x1 > n.x0 + 1 && x0 < n.x1 - 1 && y1 > n.y0 + 1 && y0 < n.y1 - 1) || holds(n, { x0, y0, x1, y1 }) : holds(n, { x0, y0, x1, y1 }) || !(x1 > n.x0 - 3 && x0 < n.x1 + 3 && y1 > n.y0 - 3 && y0 < n.y1 + 3));
+  /* Two arrows may lie on one line only if every way a reader could follow there is really an arrow: with 1→3 and 2→4 on one line, 1→4 and 2→3 must exist too. */
+  const pairOf = l => l.a.id + '>' + l.b.id + '|' + (l.look || ''), ways = new Set(links.map(pairOf));
+  const fair = (l, m) => l === m || l.a.id != null && l.a.id === m.a.id || l.b.id != null && l.b.id === m.b.id || ways.has(pairOf({ a: l.a, b: m.b, look: l.look })) && ways.has(pairOf({ a: m.a, b: l.b, look: l.look }));
   for (const ax of [0, 1]) {                                          // 0: upright parts (they share x), 1: level parts (they share y)
     const parts = []; for (const r of R) for (let i = 0; i < r.P.length - 1; i++) { const p = r.P[i], q = r.P[i + 1]; if (Math.abs(p[ax] - q[ax]) > 0.05 || Math.abs(p[1 - ax] - q[1 - ax]) < 0.05) continue; const lo = Math.min(p[1 - ax], q[1 - ax]), hi = Math.max(p[1 - ax], q[1 - ax]); parts.push({ r, i, v: p[ax], lo, hi, free: !r.still && i > 0 && i < r.P.length - 2, kin: [trunk.get(r.l.id + "a"), trunk.get(r.l.id + "b")].filter(Boolean) }); }
     parts.sort((a, b) => a.v - b.v || a.lo - b.lo); const seen = new Set();
@@ -192,7 +195,7 @@ function routeAll(nodes, all, port) {
       for (let k = 0; k < set.length; k++) for (const o of parts) if (!seen.has(o) && Math.abs(o.v - set[k].v) < LANE - 3 && o.lo < set[k].hi - 2 && o.hi > set[k].lo + 2) { seen.add(o); set.push(o); }
       if (set.length < 2) continue;
       // arrows of one trunk move as one
-      const teams = []; for (const o of set) { const t = teams.find(t => t.some(e => e.r === o.r || e.kin.some(k => o.kin.includes(k)) && Math.abs(e.v - o.v) < 0.1)); t ? t.push(o) : teams.push([o]); }
+      const teams = []; for (const o of set) { const t = teams.find(t => t.every(e => fair(e.r.l, o.r.l)) && t.some(e => e.r === o.r || e.kin.some(k => o.kin.includes(k)) && Math.abs(e.v - o.v) < 0.1)); t ? t.push(o) : teams.push([o]); }
       if (teams.length < 2) continue;
       const lead = t => { let v = 0, n = 0; for (const o of t) { const P = o.r.P, a = P[o.i - 1], b = P[o.i + 2]; for (const e of [a, b]) if (e) { v += Math.max(-1, Math.min(1, (e[ax] - o.v) / 4)); n++; } } return n ? v / n : 0; };
       teams.sort((a, b) => lead(a) - lead(b) || a[0].lo - b[0].lo);

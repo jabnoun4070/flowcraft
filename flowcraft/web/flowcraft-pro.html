@@ -44,11 +44,10 @@ input,select{font:inherit; color:inherit}
 #topbar::-webkit-scrollbar-track{ background:transparent }
 /* Never let a control collapse to nothing when space runs short. */
 #topbar .tbtn, #topbar .tb-group{ flex:0 0 auto }
-#brand{display:flex; align-items:center; gap:9px; margin-right:10px; user-select:none}
+#brand{display:flex; align-items:center; margin-right:4px; padding:4px; border-radius:10px; user-select:none; flex:0 0 auto}
+#brand:hover{background:var(--hover)}
 #brand .logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#3D6BFF,#7A5CFF);
   display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
-#brand .name{font-weight:700; letter-spacing:-.01em}
-#brand .name span{color:var(--ink-3); font-weight:500}
 .tb-group{display:flex; align-items:center; gap:2px; padding:0 8px; border-left:1px solid var(--border)}
 .tb-group:first-of-type{border-left:none}
 .tbtn{
@@ -76,6 +75,7 @@ input,select{font:inherit; color:inherit}
 .menu.open{display:block}
 .menu .mi{display:flex; width:100%; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; font-size:13px; text-align:left}
 .menu .mi:hover{background:var(--hover)}
+.menu .mi.on{background:var(--accent-soft); color:var(--accent-2); font-weight:600}
 .menu .mi .hint{margin-left:auto; color:var(--ink-3); font-size:11.5px}
 .menu .sep{height:1px; background:var(--border); margin:6px 4px}
 .menu .mtitle{font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-3); padding:6px 10px 4px}
@@ -83,6 +83,22 @@ input,select{font:inherit; color:inherit}
 /* ---------- Layout ---------- */
 #main{flex:1; display:flex; min-height:0}
 
+/* ---------- The tools, each with its name ---------- */
+#rail{width:64px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--border); z-index:21;
+  display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; overflow-y:auto; scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+#rail .rt{flex:0 0 auto; flex-direction:column; width:56px; height:46px; padding:0; gap:3px; border-radius:9px}
+#rail .rt svg{width:19px; height:19px}
+#rail .rl{font-size:10.5px; font-weight:600; line-height:1}
+#rail .rt.on{background:var(--accent-soft); color:var(--accent-2)}
+#rail .rs{flex:0 0 auto; width:36px; height:1px; background:var(--border); margin:3px 0}
+@media (max-height:690px){ #rail .rt{height:41px; gap:2px} #rail .rt svg{width:17px; height:17px} }
+.tbtn.word{font-size:13px; font-weight:500; padding:0 10px}
+.tbtn.word.open{background:var(--hover); color:var(--ink)}
+#wordMenu{min-width:252px}
+#wordMenu .mi .ck{width:14px; margin-right:-2px; color:var(--accent-2); font-weight:700; flex:0 0 auto}
+#wordMenu .mi:focus-visible{background:var(--hover); outline:none}
+#wordMenu .mi:disabled{opacity:.4; background:none; cursor:default}
 /* ---------- Left sidebar ---------- */
 #sidebar{
   width:232px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--border);
@@ -228,6 +244,7 @@ input,select{font:inherit; color:inherit}
 }
 .frow{display:flex; align-items:center; gap:8px; margin-bottom:8px}
 .frow:last-child{margin-bottom:0}
+.frow input[type=range]{min-width:0}
 .frow label{font-size:12px; color:var(--ink-2); flex:1}
 .frow .val{font-size:11.5px; color:var(--ink-3); min-width:30px; text-align:right}
 input[type=range]{flex:1.4; accent-color:var(--accent); height:20px}
@@ -354,7 +371,30 @@ body.dark #toast{background:#E7EAF2; color:#171A21}
 .pchip.on{background:var(--accent-soft); border-color:var(--accent); color:var(--accent-2)}
 .pchip .px{color:var(--ink-3); font-weight:400; padding:0 2px; border-radius:4px; font-size:11px}
 .pchip .px:hover{color:var(--danger)}
-#minimap{position:absolute; right:14px; bottom:14px; width:200px; height:140px; background:rgba(255,255,255,.92); border:1px solid var(--border-2); border-radius:10px; box-shadow:0 2px 10px rgba(23,26,33,.10); z-index:20; cursor:crosshair}
+#zoomBar{position:absolute; right:12px; bottom:12px; z-index:21; display:flex; align-items:center; background:var(--panel); border:1px solid var(--border-2); border-radius:10px; padding:2px; box-shadow:0 1px 3px rgba(23,26,33,.07)}
+#zoomBar .tbtn{height:28px; min-width:28px; padding:0 5px}
+#zoomBar #zoomLabel{min-width:46px}
+#selBar{position:absolute; z-index:22; display:none; align-items:center; gap:2px; white-space:nowrap; background:var(--panel); border:1px solid var(--border-2); border-radius:11px; padding:4px; box-shadow:0 4px 16px rgba(23,26,33,.14)}
+#selBar.show{display:flex}
+#selBar .tbtn{height:30px; min-width:30px; padding:0 7px; font-size:12.5px; font-weight:600}
+#selBar .bs{width:1px; height:20px; background:var(--border); margin:0 3px}
+#selBar .sw2{position:relative; width:30px; height:30px; display:grid; place-items:center; border-radius:8px; cursor:pointer}
+#selBar .sw2:hover{background:var(--hover)}
+#selBar .sw2 input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
+#selBar .sw2:focus-within{outline:2px solid var(--accent)}
+#selBar .sw2 i{width:18px; height:18px; border-radius:50%; border:1px solid rgba(90,98,112,.45); pointer-events:none}
+#selBar .sw2 i.ring{background:none!important; border:4px solid}
+#selBar .sw2 i.none{background:linear-gradient(135deg,transparent 46%,#D83A3A 46% 54%,transparent 54%)!important; border:1px solid rgba(90,98,112,.6)!important}
+#selBar .sw2 b{font-size:14px; line-height:1; padding:0 2px 2px; border-bottom:3px solid; pointer-events:none; color:var(--ink)}
+#rtabs{display:flex; flex:0 0 auto; border-bottom:1px solid var(--border)}
+#rtabs button{flex:1; height:38px; font-size:12.5px; font-weight:600; color:var(--ink-3); border-bottom:2px solid transparent}
+#rtabs button:hover{color:var(--ink)}
+#rtabs button[aria-selected=true]{color:var(--accent-2); border-bottom-color:var(--accent)}
+#right[data-tab=design] #layersPanel{display:none}
+#right[data-tab=layers] #format{display:none}
+#right[data-tab=layers] #layersPanel{max-height:none; flex:1 1 auto; border-bottom:none}
+#layersPanel #lyrHide{display:none}
+#minimap{position:absolute; right:12px; bottom:54px; width:200px; height:140px; background:rgba(255,255,255,.92); border:1px solid var(--border-2); border-radius:10px; box-shadow:0 2px 10px rgba(23,26,33,.10); z-index:20; cursor:crosshair}
 body.dark #minimap{background:rgba(24,27,35,.92); border-color:#333A4B}
 #findBar{position:fixed; top:60px; left:50%; transform:translateX(-50%); display:none; align-items:center; gap:8px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:6px 10px; box-shadow:var(--shadow); z-index:180}
 #findBar svg{width:15px; height:15px; color:var(--ink-3); flex:0 0 auto}
@@ -625,62 +665,54 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
 <body>
 
 <div id="topbar">
-  <div id="brand"><div class="logo">F</div><div class="name">FlowCraft <span>· Pro</span></div></div>
-
+  <button id="brand" title="All FlowCraft tools" aria-label="All FlowCraft tools"><span class="logo">F</span></button>
+  <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:170px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
+  <span id="fcStatus" style="font-size:12px;color:#8B93A5;margin:0 6px;white-space:nowrap"></span>
+  <div class="tb-group" id="words" role="menubar" aria-label="Menus">
+    <button class="tbtn word" data-word="file" aria-haspopup="menu">File</button>
+    <button class="tbtn word" data-word="edit" aria-haspopup="menu">Edit</button>
+    <button class="tbtn word" data-word="arrange" aria-haspopup="menu">Arrange</button>
+    <button class="tbtn word" data-word="view" aria-haspopup="menu">View</button>
+    <button class="tbtn word" data-word="tools" aria-haspopup="menu">Tools</button>
+    <button class="tbtn word" data-word="help" aria-haspopup="menu">Help</button>
+  </div>
   <div class="tb-group">
     <button class="tbtn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="tbtn" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   </div>
-
-  <div class="tb-group">
-    <button class="tbtn" id="handBtn" title="Hand tool — drag to pan (H, or hold Space)" aria-label="Hand tool — drag to pan (H, or hold Space)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></button>
-    <button class="tbtn active" id="linkBtn" title="Connector ports (L) — show the four blue ports and the link band on the shape under the pointer. Turn them off when you are editing anchors and the outline is getting crowded; existing connectors keep working either way." aria-label="Toggle connector ports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M13 6.5 14.8 4.7a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/><path d="M11 17.5 9.2 19.3a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/></svg></button>
-    <button class="tbtn" id="knifeBtn" title="Knife (K) — drag to slice freehand · hold Shift for a straight cut · click twice for a straight cut between two points. A filled shape is cut into pieces; a shape that is only a stroke is SPLIT into open paths instead, keeping its anchors, corners and width profile." aria-label="Knife — slice a shape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 8.5 15.5"/><path d="M14.5 4.5 19.5 9.5"/><path d="M8.5 15.5c-1.7 1.7-4.4 1.9-5.5 3 2.8 1.3 6.1.9 8-1l.5-.5Z"/></svg></button>
-    <button class="tbtn" id="scissorsBtn" title="Scissors (Shift+S) — click one point on a path to cut it there, on a segment or on an anchor. A CLOSED path cut once becomes ONE OPEN path, not two shapes; an open path becomes two. Click near an anchor to cut exactly on it." aria-label="Scissors — cut a path at one point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/></svg></button>
-    <button class="tbtn" id="eraserBtn" title="Eraser (Shift+E) — drag to rub out · [ and ] change the brush size · a filled shape loses the area you cover (a dab in the middle leaves a hole); a stroke-only path loses just the part under the brush" aria-label="Eraser — rub out part of a shape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 20.5 3.9 15.9a2 2 0 0 1 0-2.8l8.8-8.8a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8l-8.8 8.8Z"/><path d="M9 10.5 15.5 17"/><path d="M8.5 20.5H21"/></svg></button>
-    <button class="tbtn" id="penBtn" title="Pen (P) — click to place a corner anchor · click-drag to pull a smooth curve out of it · Alt while dragging breaks the handle · Shift constrains to 45° · click the first anchor to close · Enter or Esc finishes an open path · Backspace removes the last anchor" aria-label="Pen — draw a path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg></button>
-    <button class="tbtn" id="sbuildBtn" title="Shape Builder (Shift+M) — select overlapping shapes, then click or sweep the regions you want · Alt removes · Enter builds" aria-label="Shape Builder — build one shape from overlapping regions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="15" r="5.5"/><path d="M12 10.5v3M10.5 12h3"/></svg></button>
-    <button class="tbtn" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
-    <div id="zoomLabel" title="Reset zoom">100%</div>
-    <button class="tbtn" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="tbtn" id="fitBtn" title="Fit to content" aria-label="Fit to content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
-  </div>
-
-  <div class="tb-group">
-    <button class="tbtn" id="gridBtn" title="Toggle grid" aria-label="Toggle grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
-    <button class="tbtn" id="snapBtn" title="Snap to grid" aria-label="Snap to grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v8a7 7 0 0 0 14 0V3"/><path d="M5 3h4M15 3h4"/></svg></button>
-  </div>
-
-  <div class="tb-group">
-    <button class="tbtn" id="dupBtn" title="Duplicate (Ctrl+D)" aria-label="Duplicate (Ctrl+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-    <button class="tbtn" id="delBtn" title="Delete (Del)" aria-label="Delete (Del)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
-    <button class="tbtn" id="frontBtn" title="Bring to front" aria-label="Bring to front"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2" fill="currentColor" opacity=".18"/><rect x="8" y="8" width="13" height="13" rx="2"/><rect x="3" y="3" width="10" height="10" rx="2"/></svg></button>
-    <button class="tbtn" id="backBtn" title="Send to back" aria-label="Send to back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="13" height="13" rx="2"/><rect x="11" y="11" width="10" height="10" rx="2" fill="currentColor" opacity=".18"/><rect x="11" y="11" width="10" height="10" rx="2"/></svg></button>
-    <button class="tbtn" id="alignBtn" title="Align & distribute" aria-label="Align & distribute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18"/><rect x="4" y="6" width="16" height="4" rx="1.5"/><rect x="7" y="14" width="10" height="4" rx="1.5"/></svg><span class="lbl">Align</span></button>
-    <button class="tbtn" id="cornerToolBtn" title="Corner tool (C) — drag the diamonds on a selected shape to round each corner; double-click one to change its style" aria-label="Corner tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a6 6 0 0 1 6-6h10"/><path d="M14 4h6v6" opacity=".35"/></svg></button>
-    <button class="tbtn" id="painterBtn" title="Format painter — select a shape, click this, then click targets (Shift = keep painting)" aria-label="Format painter — select a shape, click this, then click targets (Shift = keep painting)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 3 2 2-8.5 8.5-2-2Z"/><path d="M10.5 11.5c-1.6.4-2.7 1.5-3 3.1-.3 1.6-1.3 2.5-3.3 2.9 1.7 2.1 4.6 2.6 6.7 1.1 1.8-1.3 2.4-3.6 1.6-5.6"/></svg></button>
-    <button class="tbtn" id="toolsBtn" title="Tools — layout, Mermaid, versions" aria-label="Tools — layout, Mermaid, versions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-6M4 11V3M12 21v-8M12 9V3M20 21v-4M20 13V3"/><path d="M2 15h4M10 9h4M18 17h4"/></svg><span class="lbl">Tools</span></button>
-    <button class="tbtn" id="lintBtn" title="Check ML architecture" aria-label="Check ML architecture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5Z"/><path d="m8.5 11.7 2.5 2.5 4.7-4.9"/></svg><span class="lbl">Check</span></button>
-  </div>
-
   <div class="spacer"></div>
+  <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" aria-label="Save (Ctrl+S)"><span class="lbl">Save</span></button>
+  <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg><span class="lbl">Send to</span></button>
+  <button id="exportBtn">Export ▾</button>
+</div>
+
+<!-- Commands that live in the menus now. The buttons stay, because each one holds its own action. -->
+<div id="oldBar" hidden>
+  <button class="tbtn active" id="linkBtn" title="Connector ports (L) — show the four blue ports and the link band on the shape under the pointer. Turn them off when you are editing anchors and the outline is getting crowded; existing connectors keep working either way." aria-label="Toggle connector ports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5 14.5 9.5"/><path d="M13 6.5 14.8 4.7a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/><path d="M11 17.5 9.2 19.3a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/></svg></button>
+  <button class="tbtn" id="gridBtn" title="Toggle grid" aria-label="Toggle grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
+  <button class="tbtn" id="snapBtn" title="Snap to grid" aria-label="Snap to grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v8a7 7 0 0 0 14 0V3"/><path d="M5 3h4M15 3h4"/></svg></button>
+  <button class="tbtn" id="dupBtn" title="Duplicate (Ctrl+D)" aria-label="Duplicate (Ctrl+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+  <button class="tbtn" id="delBtn" title="Delete (Del)" aria-label="Delete (Del)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+  <button class="tbtn" id="frontBtn" title="Bring to front" aria-label="Bring to front"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2" fill="currentColor" opacity=".18"/><rect x="8" y="8" width="13" height="13" rx="2"/><rect x="3" y="3" width="10" height="10" rx="2"/></svg></button>
+  <button class="tbtn" id="backBtn" title="Send to back" aria-label="Send to back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="13" height="13" rx="2"/><rect x="11" y="11" width="10" height="10" rx="2" fill="currentColor" opacity=".18"/><rect x="11" y="11" width="10" height="10" rx="2"/></svg></button>
+  <button class="tbtn" id="alignBtn" title="Align & distribute" aria-label="Align & distribute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18"/><rect x="4" y="6" width="16" height="4" rx="1.5"/><rect x="7" y="14" width="10" height="4" rx="1.5"/></svg><span class="lbl">Align</span></button>
+  <button class="tbtn" id="painterBtn" title="Format painter — select a shape, click this, then click targets (Shift = keep painting)" aria-label="Format painter — select a shape, click this, then click targets (Shift = keep painting)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 3 2 2-8.5 8.5-2-2Z"/><path d="M10.5 11.5c-1.6.4-2.7 1.5-3 3.1-.3 1.6-1.3 2.5-3.3 2.9 1.7 2.1 4.6 2.6 6.7 1.1 1.8-1.3 2.4-3.6 1.6-5.6"/></svg></button>
+  <button class="tbtn" id="toolsBtn" title="Tools — layout, Mermaid, versions" aria-label="Tools — layout, Mermaid, versions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-6M4 11V3M12 21v-8M12 9V3M20 21v-4M20 13V3"/><path d="M2 15h4M10 9h4M18 17h4"/></svg><span class="lbl">Tools</span></button>
+  <button class="tbtn" id="lintBtn" title="Check ML architecture" aria-label="Check ML architecture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5Z"/><path d="m8.5 11.7 2.5 2.5 4.7-4.9"/></svg><span class="lbl">Check</span></button>
   <button class="tbtn" id="themeBtn" title="Toggle dark mode" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></button>
   <button class="tbtn" id="fcFontsBtn" title="Fonts — add your own fonts" aria-label="Fonts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M9 19h6"/><path d="M12 5v14"/></svg></button>
   <button class="tbtn" id="appsBtn" title="FlowCraft apps — prototyper, poster, schema, data explorer" aria-label="FlowCraft apps — prototyper, poster, schema, data explorer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.6"/></svg></button>
   <button class="tbtn" id="helpBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.33c-.7.28-.9.8-.9 1.67"/><circle cx="12" cy="16.8" r=".5" fill="currentColor"/></svg></button>
   <button class="tbtn" id="clearBtn" title="Clear canvas" aria-label="Clear canvas"><span class="lbl">Clear</span></button>
   <button class="tbtn" id="fcCopyBtn" title="Copy: picture, SVG, Mermaid" aria-label="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-  <input id="fcDocTitle" aria-label="Project name" title="Click to rename" style="width:150px;height:28px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;font-size:13px;font-weight:600;color:inherit;font-family:inherit;text-overflow:ellipsis;min-width:60px">
-  <button class="tbtn" id="fcSendBtn" title="Send to another FlowCraft tool" aria-label="Send to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>
   <button class="tbtn" id="fcHistBtn" title="Version history" aria-label="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></button>
   <button class="tbtn" id="fcCmtBtn" title="Notes" aria-label="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></button>
   <button class="tbtn" id="fcProjectsBtn" title="Your projects" aria-label="Your projects">Projects</button>
-  <button class="tbtn" id="fcSaveBtn" title="Save (Ctrl+S)" style="background:var(--accent);color:#fff" aria-label="Save (Ctrl+S)">Save</button>
   <button class="tbtn" id="fcShareBtn" title="Show the file of this project in its folder" aria-label="Show the file of this project in its folder">Show file</button>
-  <span id="fcStatus" style="font-size:12px;color:#8B93A5;margin:0 6px;white-space:nowrap"></span>
   <button class="tbtn" id="fcSignOut" title="Open the folder of my projects" aria-label="Open the folder of my projects">Folder</button>
-  <button id="exportBtn">Export ▾</button>
+  <div id="sideToggle"></div>
 </div>
+<div class="menu" id="wordMenu" role="menu"></div>
 
 <div id="fcModal" style="display:none;position:fixed;inset:0;background:rgba(23,26,33,.42);z-index:99999;place-items:center">
   <div style="width:440px;max-width:92vw;max-height:80vh;overflow:auto;background:#fff;border:1px solid #E3E6EE;border-radius:16px;box-shadow:0 12px 40px rgba(23,26,33,.22);padding:20px">
@@ -693,16 +725,28 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
 </div>
 
 <div id="main">
+  <div id="rail" role="toolbar" aria-label="Tools" aria-orientation="vertical">
+    <button class="tbtn rt active" id="selectBtn" title="Select and move (V)" aria-label="Select and move (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l6.5 17 2.4-7.1L21 10.5z"/></svg><span class="rl">Select</span></button>
+    <button class="tbtn rt" id="handBtn" title="Hand tool — drag to pan (H, or hold Space)" aria-label="Hand tool — drag to pan (H, or hold Space)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span class="rl">Hand</span></button>
+    <i class="rs"></i>
+    <button class="tbtn rt active" id="shapesBtn" title="Show or hide the shapes" aria-label="Show or hide the shapes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="16.5" r="4.5"/><path d="M17 3l4 7h-8z"/></svg><span class="rl">Shapes</span></button>
+    <button class="tbtn rt" id="addTextBtn" title="Add text" aria-label="Add text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg><span class="rl">Text</span></button>
+    <button class="tbtn rt" id="addImageBtn" title="Add a picture" aria-label="Add a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.35-4.35a1 1 0 0 0-1.42 0L5 21"/></svg><span class="rl">Image</span></button>
+    <button class="tbtn rt" id="arrowBtn" title="Arrow (A) — press on a shape and drag to another one" aria-label="Arrow (A)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="7" height="6" rx="1.2"/><path d="M6 9v7a2 2 0 0 0 2 2h12"/><path d="M16.5 14.5 20 18l-3.5 3.5"/></svg><span class="rl">Arrow</span></button>
+    <button class="tbtn rt" id="penBtn" title="Pen (P) — click to place a corner anchor · click-drag to pull a smooth curve out of it · Alt while dragging breaks the handle · Shift constrains to 45° · click the first anchor to close · Enter or Esc finishes an open path · Backspace removes the last anchor" aria-label="Pen — draw a path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg><span class="rl">Pen</span></button>
+    <i class="rs"></i>
+    <button class="tbtn rt" id="sbuildBtn" title="Shape Builder (Shift+M) — select overlapping shapes, then click or sweep the regions you want · Alt removes · Enter builds" aria-label="Shape Builder — build one shape from overlapping regions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><circle cx="15" cy="15" r="5.5"/><path d="M12 10.5v3M10.5 12h3"/></svg><span class="rl">Build</span></button>
+    <button class="tbtn rt" id="knifeBtn" title="Knife (K) — drag to slice freehand · hold Shift for a straight cut · click twice for a straight cut between two points. A filled shape is cut into pieces; a shape that is only a stroke is SPLIT into open paths instead, keeping its anchors, corners and width profile." aria-label="Knife — slice a shape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4 8.5 15.5"/><path d="M14.5 4.5 19.5 9.5"/><path d="M8.5 15.5c-1.7 1.7-4.4 1.9-5.5 3 2.8 1.3 6.1.9 8-1l.5-.5Z"/></svg><span class="rl">Knife</span></button>
+    <button class="tbtn rt" id="scissorsBtn" title="Scissors (Shift+S) — click one point on a path to cut it there, on a segment or on an anchor. A CLOSED path cut once becomes ONE OPEN path, not two shapes; an open path becomes two. Click near an anchor to cut exactly on it." aria-label="Scissors — cut a path at one point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="M8.12 8.12 12 12"/></svg><span class="rl">Scissors</span></button>
+    <button class="tbtn rt" id="eraserBtn" title="Eraser (Shift+E) — drag to rub out · [ and ] change the brush size · a filled shape loses the area you cover (a dab in the middle leaves a hole); a stroke-only path loses just the part under the brush" aria-label="Eraser — rub out part of a shape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 20.5 3.9 15.9a2 2 0 0 1 0-2.8l8.8-8.8a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8l-8.8 8.8Z"/><path d="M9 10.5 15.5 17"/><path d="M8.5 20.5H21"/></svg><span class="rl">Eraser</span></button>
+    <button class="tbtn rt" id="cornerToolBtn" title="Corner tool (C) — drag the diamonds on a selected shape to round each corner; double-click one to change its style" aria-label="Corner tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a6 6 0 0 1 6-6h10"/><path d="M14 4h6v6" opacity=".35"/></svg><span class="rl">Corners</span></button>
+  </div>
   <div id="sidebar">
     <div id="shapeSearch">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="searchInput" type="text" placeholder="Search shapes…">
     </div>
     <div id="library"></div>
-    <div class="lib-actions">
-      <button id="addTextBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>Text</button>
-      <button id="addImageBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.35-4.35a1 1 0 0 0-1.42 0L5 21"/></svg>Image</button>
-    </div>
     <div id="folderRow">
       <button id="folderBtn"><span class="dot"></span><span id="folderLbl">Link storage folder</span></button>
       <div id="folderNote">Images &amp; autosaves also persist in this browser.</div>
@@ -712,7 +756,6 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   </div>
 
   <div id="stage">
-    <div id="sideToggle" title="Hide / show panel">◀</div>
     <svg id="svg" class="grid-on" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <filter id="shadowF" x="-40%" y="-40%" width="180%" height="180%">
@@ -739,10 +782,19 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
     <div id="textEditor" contenteditable="true"></div>
     <div id="pageBar"></div>
     <div id="credit">Created by Jihed Jabnoun &amp; Fable&nbsp;5 · 2026</div>
-    <canvas id="minimap" width="200" height="140" title="Minimap — click or drag to navigate"></canvas>
+    <div id="selBar" role="toolbar" aria-label="Selected object"></div>
+    <div id="zoomBar">
+      <button class="tbtn" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+      <div id="zoomLabel" title="Back to 100%">100%</div>
+      <button class="tbtn" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="tbtn" id="fitBtn" title="Fit to content" aria-label="Fit to content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+      <button class="tbtn" id="mapBtn" title="Map of the whole drawing" aria-label="Map of the whole drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+    </div>
+    <canvas id="minimap" style="display:none" width="200" height="140" title="Minimap — click or drag to navigate"></canvas>
   </div>
 
-  <div id="right">
+  <div id="right" data-tab="design">
+  <div id="rtabs" role="tablist"><button role="tab" data-rtab="design" aria-selected="true">Design</button><button role="tab" data-rtab="layers" aria-selected="false">Layers</button></div>
   <div id="layersPanel">
     <div class="lhead"><span>Layers</span>
       <button class="lb" id="lyrCollapse" title="Collapse every group" aria-label="Collapse every group">⇱</button>
@@ -775,6 +827,8 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-drop="none">Just the line <span class="hint">Esc</span></button>
 </div>
 <div class="menu" id="exportMenu">
+  <button class="mi" data-act="pdf">PDF <span class="hint">sharp, text can be selected</span></button>
+  <div class="sep"></div>
   <div class="mtitle">Export as PNG</div>
   <button class="mi" data-act="png1">PNG · 1× <span class="hint">screen size</span></button>
   <button class="mi" data-act="png2">PNG · 2× <span class="hint">high-res</span></button>
@@ -872,7 +926,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-tool="snapList">Version history…</button>
   <button class="mi" data-tool="find">Find shapes <span class="hint">Ctrl+F</span></button>
   <div class="sep"></div>
-  <label class="checkline" style="padding:8px 10px"><input type="checkbox" id="minimapChk" checked> Show minimap</label>
+  <label class="checkline" style="padding:8px 10px"><input type="checkbox" id="minimapChk"> Show minimap</label>
 </div>
 
 <div class="menu" id="snapPanel" style="max-width:360px; max-height:60vh; overflow-y:auto"></div>
@@ -2374,6 +2428,7 @@ function applyView(){
   // Overlays live in screen space, so they must be re-placed on pan/zoom.
   if (window.fcRepaintPins) window.fcRepaintPins();
   try { renderMinimap(); } catch (e) { /* never let a decoration break pan/zoom */ }
+  if (window.fcSelBar) window.fcSelBar();
 }
 function toWorld(e){
   const r = svg.getBoundingClientRect();
@@ -3566,17 +3621,20 @@ function routeAll(nodes, all, port) {
     const step = Math.min(26, size / (S.length + 1));
     S.forEach((s, i) => s.list.forEach(q => { places.get(q.l)[q.w === "a" ? 0 : 1] = { side: g.side, t: Math.max(0.06, Math.min(0.94, 0.5 + (i - (S.length - 1) / 2) * step / Math.max(1, size))) }; trunk.set(q.l.id + q.w, g.id + g.side + s.k); }));
   }
-  /* two boxes nearly in line: a straight arrow is better than a small step */
-  for (const l of links) { const [p, q] = places.get(l), a = N.get(l.a.id), b = N.get(l.b.id); if (!p || !q || !a || !b || p.side !== BACK[q.side] || a.diamond || b.diamond) continue;
+  /* two boxes nearly in line: a straight arrow is better than a small step. The end at a box moves, the point of a diamond stays */
+  for (const l of links) { const [p, q] = places.get(l), a = N.get(l.a.id), b = N.get(l.b.id); if (!p || !q || !a || !b || p.side !== BACK[q.side] || a.diamond && b.diamond) continue;
     const up = p.side === "n" || p.side === "s", A = port(l.a.id, p.side, p.t), B = port(l.b.id, q.side, q.t), k = up ? "x" : "y", off = B[k] - A[k]; if (!off || Math.abs(off) > 22) continue;
-    const [n, w, m, flip] = [a, "b", b, 1], lo = up ? m.x0 : m.y0, size = up ? m.x1 - m.x0 : m.y1 - m.y0, t = (A[k] - lo) / size, alone = [...places.values()].filter(e => e[1] === q).length;
-    if (t > 0.12 && t < 0.88 && size > 0 && links.filter(o => o !== l && trunk.get(o.id + "b") === trunk.get(l.id + "b")).length === 0) places.get(l)[1] = { side: q.side, t }; }
+    const e = b.diamond ? 0 : 1, m = e ? b : a, w = e ? "b" : "a", to = (e ? A : B)[k], lo = up ? m.x0 : m.y0, size = up ? m.x1 - m.x0 : m.y1 - m.y0, t = (to - lo) / size;
+    if (t > 0.12 && t < 0.88 && size > 0 && links.filter(o => o !== l && trunk.get(o.id + w) === trunk.get(l.id + w)).length === 0) places.get(l)[e] = { side: (e ? q : p).side, t }; }
 
   const R = links.map(l => { const r = plan.has(l) ? find(l, places.get(l)) || plan.get(l) : null; return r && { l, P: lean([r.a.tip, ...r.P, r.b.tip]), sides: [r.a.side, r.b.side] }; }).filter(Boolean);
   for (const l of still) R.push({ l, P: l.pts.map(p => [p[0], p[1]]), sides: [l.a.side || null, l.b.side || null], still: true });
 
   /* the lanes: inner parts of different arrows that lie on each other are moved apart */
   const clear = (x0, y0, x1, y1, l) => nodes.every(n => n.id === l.a.id || n.id === l.b.id ? !(x1 > n.x0 + 1 && x0 < n.x1 - 1 && y1 > n.y0 + 1 && y0 < n.y1 - 1) || holds(n, { x0, y0, x1, y1 }) : holds(n, { x0, y0, x1, y1 }) || !(x1 > n.x0 - 3 && x0 < n.x1 + 3 && y1 > n.y0 - 3 && y0 < n.y1 + 3));
+  /* Two arrows may lie on one line only if every way a reader could follow there is really an arrow: with 1→3 and 2→4 on one line, 1→4 and 2→3 must exist too. */
+  const pairOf = l => l.a.id + '>' + l.b.id + '|' + (l.look || ''), ways = new Set(links.map(pairOf));
+  const fair = (l, m) => l === m || l.a.id != null && l.a.id === m.a.id || l.b.id != null && l.b.id === m.b.id || ways.has(pairOf({ a: l.a, b: m.b, look: l.look })) && ways.has(pairOf({ a: m.a, b: l.b, look: l.look }));
   for (const ax of [0, 1]) {                                          // 0: upright parts (they share x), 1: level parts (they share y)
     const parts = []; for (const r of R) for (let i = 0; i < r.P.length - 1; i++) { const p = r.P[i], q = r.P[i + 1]; if (Math.abs(p[ax] - q[ax]) > 0.05 || Math.abs(p[1 - ax] - q[1 - ax]) < 0.05) continue; const lo = Math.min(p[1 - ax], q[1 - ax]), hi = Math.max(p[1 - ax], q[1 - ax]); parts.push({ r, i, v: p[ax], lo, hi, free: !r.still && i > 0 && i < r.P.length - 2, kin: [trunk.get(r.l.id + "a"), trunk.get(r.l.id + "b")].filter(Boolean) }); }
     parts.sort((a, b) => a.v - b.v || a.lo - b.lo); const seen = new Set();
@@ -3585,7 +3643,7 @@ function routeAll(nodes, all, port) {
       for (let k = 0; k < set.length; k++) for (const o of parts) if (!seen.has(o) && Math.abs(o.v - set[k].v) < LANE - 3 && o.lo < set[k].hi - 2 && o.hi > set[k].lo + 2) { seen.add(o); set.push(o); }
       if (set.length < 2) continue;
       // arrows of one trunk move as one
-      const teams = []; for (const o of set) { const t = teams.find(t => t.some(e => e.r === o.r || e.kin.some(k => o.kin.includes(k)) && Math.abs(e.v - o.v) < 0.1)); t ? t.push(o) : teams.push([o]); }
+      const teams = []; for (const o of set) { const t = teams.find(t => t.every(e => fair(e.r.l, o.r.l)) && t.some(e => e.r === o.r || e.kin.some(k => o.kin.includes(k)) && Math.abs(e.v - o.v) < 0.1)); t ? t.push(o) : teams.push([o]); }
       if (teams.length < 2) continue;
       const lead = t => { let v = 0, n = 0; for (const o of t) { const P = o.r.P, a = P[o.i - 1], b = P[o.i + 2]; for (const e of [a, b]) if (e) { v += Math.max(-1, Math.min(1, (e[ax] - o.v) / 4)); n++; } } return n ? v / n : 0; };
       teams.sort((a, b) => lead(a) - lead(b) || a[0].lo - b[0].lo);
@@ -3962,19 +4020,29 @@ function fitIntoPage(){
   const g = state.page, b = bbox(); if (!g || !b) return;
   const m = Math.min(g.w, g.h)*0.06, k = Math.min((g.w-m*2)/b.w, (g.h-m*2)/b.h), keep = new Set(sel);
   sel = new Set(state.shapes.filter(q => !q.hidden).map(q => q.id));
-  if (Math.abs(k-1) > .005) scaleSelPro(k); else pushHistory();
+  const all = [...sel].map(byId), ax = (Math.min(...all.map(q => q.x))+Math.max(...all.map(q => q.x+q.w)))/2, ay = (Math.min(...all.map(q => q.y))+Math.max(...all.map(q => q.y+q.h)))/2;
+  pushHistory();
+  const held = all.filter(q => q.locked); held.forEach(q => { q.locked = false; });      // a locked shape belongs to the drawing as well
+  if (Math.abs(k-1) > .005){ scaleSelPro(k); undoStack.pop(); }      // it keeps a step of its own; one is enough
   const n = bbox(), dx = g.x+g.w/2-(n.x+n.w/2), dy = g.y+g.h/2-(n.y+n.h/2);
   for (const q of state.shapes) if (sel.has(q.id)){ q.x += dx; q.y += dy; }
+  if (Math.abs(k-1) > .005) for (const c of state.conns){      // the arrows grow or shrink with the shapes, about the same point
+    const at = p => [ax+(p[0]-ax)*k, ay+(p[1]-ay)*k];
+    c.lSize = +((c.lSize || 12)*k).toFixed(1); c.strokeW = Math.max(.4, +((c.strokeW || 1.8)*k).toFixed(2));
+    if (c.wps) c.wps = c.wps.map(at);
+    for (const e of [c.from, c.to]) if (e.shapeId == null) [e.x, e.y] = at([e.x, e.y]);
+  }
   for (const c of state.conns){ if (c.wps) c.wps = c.wps.map(p => [p[0]+dx, p[1]+dy]); for (const e of [c.from, c.to]) if (e.shapeId == null){ e.x += dx; e.y += dy; } }
-  sel = keep; renderAll();
+  held.forEach(q => { q.locked = true; }); sel = keep; renderAll();
 }
 function pagePanel(){
   const g = state.page, def = g && PAGES.find(k => k[0] === g.kind), mm = def && def[4] === "mm", f = v => mm ? Math.round(v/MM*10)/10 : Math.round(v), out = outsidePage();
   return `<div class="fsec"><h4>Page</h4>
-    <div class="frow"><label>Size</label><select class="fsel" data-page-kind><option value="">No page (as large as the drawing)</option>${PAGES.map(k => `<option value="${k[0]}"${g?.kind === k[0] ? " selected" : ""}>${k[1]}</option>`).join("")}</select></div>
-    ${g ? `<div class="frow"><label>Width, height</label><input class="fnum" type="number" min="1" step="any" data-page-w value="${f(g.w)}" aria-label="Width of the page"><input class="fnum" type="number" min="1" step="any" data-page-h value="${f(g.h)}" aria-label="Height of the page"><span class="val" style="min-width:0">${mm ? "mm" : "px"}</span></div>
-    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-page-turn>Turn the page</button><button class="stbtn" style="flex:1;justify-content:center" data-page-around title="Make the page just as large as the drawing">Fit page to drawing</button></div>
-    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-page-in title="Make the drawing larger or smaller and centre it">Fit drawing into page</button></div>
+    <div class="frow"><label>Size</label><select class="fsel" data-page-kind><option value="">No page</option>${PAGES.map(k => `<option value="${k[0]}"${g?.kind === k[0] ? " selected" : ""}>${k[1]}</option>`).join("")}</select></div>
+    ${g ? `<div class="frow"><label>W × H</label><input class="fnum" style="width:66px" type="number" min="1" step="any" data-page-w value="${f(g.w)}" aria-label="Width of the page"><input class="fnum" style="width:66px" type="number" min="1" step="any" data-page-h value="${f(g.h)}" aria-label="Height of the page"><span class="val" style="min-width:0">${mm ? "mm" : "px"}</span></div>
+    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-page-turn>Turn the page</button></div>
+    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-page-in title="Make the drawing larger or smaller and centre it">Fit the drawing into the page</button></div>
+    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-page-around title="Make the page just as large as the drawing">Fit the page to the drawing</button></div>
     <div class="frow"><label>Colour</label><input type="color" data-page-bg value="${g.bg || "#FFFFFF"}"></div>
     <div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">${out ? `<b style="color:#B3261E">${out} ${out === 1 ? "object reaches" : "objects reach"} over the edge</b> and will be cut in the export.` : "The export shows exactly this page."}</span></div>`
     : `<div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">Choose a size to get a sheet with edges. The export then has exactly that size.</span></div>`}</div>`;
@@ -4979,6 +5047,7 @@ function renderOverlay(){
   }
   overlay.innerHTML = m;
   syncPixSel();
+  if (window.fcSelBar) window.fcSelBar();
 }
 
 /* ============================================================
@@ -7326,6 +7395,7 @@ window.addEventListener("pointerup", e => {
   if (["connEnd","connWp","connBend","connSeg"].includes(d.kind) && linkPreview){ linkPreview = ""; renderOverlay(); }
   if (d.kind === "link"){
     linkPreview = "";
+    if (d.plain && d.target) delete d.target.t;      // the arrow tool: any side will do, the way is found later
     const to = d.target ? d.target : (d.end ? { x:snap(d.end.x), y:snap(d.end.y) } : null);
     if (to){
       pushHistory();
@@ -7838,6 +7908,7 @@ function saveJSONFile(){
 function centerZoom(f){ const r=svg.getBoundingClientRect(); zoomAt(r.left+r.width/2, r.top+r.height/2, f); }
 function resetZoom(){ centerZoom(1/view.z); }
 function zoomToFit(selOnly){
+  if (!selOnly && state.page){ $("#fitBtn").click(); return; }
   let items = state.shapes;
   if (selOnly && sel.size) items = state.shapes.filter(s=>sel.has(s.id));
   if (!items.length) return;
@@ -23015,7 +23086,7 @@ function renderFormatBody(){
   const conn = selConn!=null ? state.conns.find(c=>c.id===selConn) : null;
   if (!shapes.length && !conn){
     fmt.innerHTML = pagePanel() + `<div class="empty">Select a shape or connector to edit its style.<br><br>${connPortsOn
-      ? `Tip: hover a shape and drag from a blue <b style="color:var(--accent)">port</b> to link it to another shape.`
+      ? `To link two shapes, take the <b style="color:var(--accent)">Arrow</b> tool (A) and drag from one to the other, or drag from a blue point.`
       : `Connector ports are off, so the outline is free for anchor editing. Press <b>L</b> to bring them back.`}</div>`;
     wirePagePanel();
     return;
@@ -24224,12 +24295,16 @@ $("#fitBtn").onclick = () => {
 };
 
 /* menus */
+let menuAt = null;      // where a menu opens when its own button is not on the screen
 function openMenu(menu, anchor){
-  const r = anchor.getBoundingClientRect();
+  let r = anchor.getBoundingClientRect(); const away = !r.width && menuAt;
+  if (away) r = menuAt;
   menu.style.top = (r.bottom+6)+"px";
   menu.style.left = Math.min(innerWidth - menu.offsetWidth - 240, Math.max(8, r.right-230))+"px";
   menu.classList.add("open");
-  menu.style.left = Math.max(8, Math.min(innerWidth - menu.getBoundingClientRect().width - 8, r.right - menu.getBoundingClientRect().width))+"px";
+  const mb = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(innerWidth - mb.width - 8, away ? r.left : r.right - mb.width))+"px";
+  if (r.bottom + 6 + mb.height > innerHeight - 8) menu.style.top = Math.max(8, r.top - mb.height - 6 > 8 ? r.top - mb.height - 6 : innerHeight - mb.height - 8)+"px";
 }
 document.addEventListener("pointerdown", e => {
   for (const m of document.querySelectorAll(".menu.open"))
@@ -25040,6 +25115,12 @@ $("#exportMenu").addEventListener("click", e => {
   /* The SVG export deliberately does NOT inline: a remote href keeps working
      in a real SVG document, and inlining it would bloat the file. That is
      also why the SVG kept the picture while the PNG lost it (N+44). */
+  else if (act === "pdf"){
+    if (!window.FCExport){ toast("The program is still starting"); return; }
+    if (!state.shapes.length && !state.conns.length){ toast("Canvas is empty"); return; }
+    toast("Making the PDF…");
+    FCExport.run("pdf").then(how => toast(how === "real" ? "PDF saved" : "PDF saved, but as a picture: a real one could not be made on this computer")).catch(e => toast("PDF failed: " + (e && e.message || e)));
+  }
   else if (act === "svg"){ const out = exportSVGString(tr); if(!out){toast("Canvas is empty");return;} download(new Blob([out.str],{type:"image/svg+xml"}), "diagram.svg"); toast("Exported SVG"); }
   else if (act === "svgclip") copySVGToClipboard(tr);
   else if (act === "savejson"){ saveJSONFile(); }
@@ -25728,7 +25809,7 @@ $("#painterBtn").onclick = () => {
 };
 
 /* --- minimap --- */
-let minimapOn = true, mmMap = null, mmDrag = false;
+let minimapOn = false, mmMap = null, mmDrag = false;
 const mmc = $("#minimap"), mmx = mmc.getContext("2d");
 function renderMinimap(){
   if (!minimapOn) return;
@@ -25773,7 +25854,7 @@ mmc.addEventListener("pointermove", e => { if (mmDrag) mmGoto(e); });
 mmc.addEventListener("pointerup", () => mmDrag = false);
 $("#minimapChk").addEventListener("change", e => {
   minimapOn = e.target.checked;
-  mmc.style.display = minimapOn ? "" : "none";
+  mmc.style.display = minimapOn ? "" : "none"; $("#mapBtn").classList.toggle("active", minimapOn);
   DB.put("kv", minimapOn, "minimap");
   if (minimapOn) renderMinimap();
 });
@@ -26452,6 +26533,8 @@ helpEl.innerHTML = `<div id="helpCard">
       <tr><td>Shift + X · Shift + H / V</td><td>Swap fill and stroke · flip</td></tr>
       <tr><td>Ctrl/⌘ D</td><td>Duplicate the selection (offset slightly)</td></tr>
       <tr><td>Drop a link on empty canvas</td><td>Quick-create a connected node</td></tr>
+      <tr><td>A</td><td>Arrow tool — drag from one shape to another</td></tr>
+      <tr><td>V</td><td>Back to Select</td></tr>
       <tr><td>H / Space</td><td>Hand tool / hold to pan</td></tr>
       <tr><td>K</td><td>Knife — slice filled shapes, split stroke-only paths open</td></tr>
       <tr><td>Shift+E</td><td>Eraser — drag to rub out · [ and ] resize the brush</td></tr>
@@ -26504,9 +26587,180 @@ function seed(){
 /* sidebar show/hide */
 $("#sideToggle").onclick = () => {
   const hidden = document.body.classList.toggle("side-hidden");
-  $("#sideToggle").textContent = hidden ? "▶" : "◀";
+  $("#shapesBtn").classList.toggle("active", !hidden);
   DB.put("kv", hidden, "sideHidden");
 };
+
+/* ---------------- The screen ----------------
+   Words at the top, tools with their names at the left, a small bar beside what is selected, tabs at the right. */
+const toolBtns = ["handBtn", "penBtn", "sbuildBtn", "knifeBtn", "scissorsBtn", "eraserBtn", "cornerToolBtn"].map(i => document.getElementById(i));
+let arrowMode = false;
+function toSelect(){
+  setHandMode(false); if (knifeMode) setKnifeMode(false); if (eraserMode) setEraserMode(false); if (penMode) setPenMode(false);
+  if (sbMode) setShapeBuilderMode(false); if (scissorsMode) setScissorsMode(false); if (cornerToolOn) cornerToolToggle(); if (painter) clearPainter();
+  if (pendingShape) cancelShapeTool();
+}
+function setArrowMode(on){
+  if (on) toSelect();
+  arrowMode = !!on; svg.style.cursor = on ? "crosshair" : handMode ? "grab" : "";
+  $("#arrowBtn").classList.toggle("active", arrowMode); syncRail();
+  if (on) toast("Press on a shape and drag to another one. V goes back to Select");
+}
+function syncRail(){
+  const other = toolBtns.some(b => b.classList.contains("active") || b.classList.contains("on"));
+  if (other && arrowMode){ arrowMode = false; $("#arrowBtn").classList.remove("active"); }
+  $("#selectBtn").classList.toggle("active", !other && !arrowMode);
+}
+if (typeof MutationObserver !== "undefined"){ const o = new MutationObserver(syncRail); for (const b of toolBtns) o.observe(b, { attributes:true, attributeFilter:["class"] }); }
+$("#selectBtn").onclick = () => { setArrowMode(false); toSelect(); };
+$("#arrowBtn").onclick = () => setArrowMode(!arrowMode);
+$("#shapesBtn").onclick = () => $("#sideToggle").onclick();
+/* Before every other press on the canvas: the arrow tool takes the whole shape as its starting place. */
+svg.addEventListener("pointerdown", e => {
+  if (!arrowMode || e.button !== 0 || spaceDown || pendingShape || (e.pointerType === "touch" && _pinch.size > 1)) return;
+  if (e.target.closest?.("[data-port],[data-edge],[data-cend],[data-cwp],[data-cseg]")) return;
+  if (editorActive) commitEditor();
+  const w = toWorld(e), g = e.target.closest?.(".shape"), q = g ? byId(+g.dataset.id) : shapeNearPoint(w, 14/view.z, null);
+  dragCtx = { kind:"link", plain:true, from: q ? { shapeId:q.id, side:nearestAnchor(q, w).side } : { x:snap(w.x), y:snap(w.y) } };
+  sel.clear(); selConn = null;
+  e.stopImmediatePropagation();
+}, true);
+window.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || editorActive || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  const k = e.key.toLowerCase();
+  if (k === "a"){ setArrowMode(!arrowMode); e.preventDefault(); }
+  else if (arrowMode && (k === "v" || k === "escape")) setArrowMode(false);
+});
+
+/* ---- the words ---- */
+const press = id => () => document.getElementById(id).click();
+const act = (menu, a) => () => document.querySelector(`#${menu} [data-act="${a}"],#${menu} [data-tool="${a}"],#${menu} [data-al="${a}"]`).click();
+const chosen = () => [...sel].map(byId).filter(Boolean), some = () => sel.size > 0 || selConn != null, two = () => sel.size > 1;
+const flipNow = axis => { pushHistory(); flipSelection(chosen(), axis); renderAll(); };
+const WORDS = {
+  file: () => [
+    ["My projects…", press("fcProjectsBtn")], ["Start from a template…", () => window.FCStarters && FCStarters.open(), "", !!window.FCStarters], 0,
+    ["Save now", press("fcSaveBtn"), "Ctrl+S"], ["Earlier versions…", press("fcHistBtn")], ["Keep this version…", act("toolsMenu", "snapSave")], ["Versions I kept…", act("toolsMenu", "snapList")], 0,
+    ["Show the file in its folder", press("fcShareBtn")], ["Open my projects folder", press("fcSignOut")], 0,
+    ["Open a diagram (.json)…", act("exportMenu", "loadjson")], ["Import a Mermaid flowchart…", act("toolsMenu", "mermaidIn")], 0,
+    ["Export…", press("exportBtn")], ["Copy as picture, SVG or code…", press("fcCopyBtn")], ["Send to another tool…", press("fcSendBtn")]],
+  edit: () => [
+    ["Undo", undo, "Ctrl+Z", undoStack.length > 0], ["Redo", redo, "Ctrl+Y", redoStack.length > 0], 0,
+    ["Cut", cutSel, "Ctrl+X", some()], ["Copy", copySel, "Ctrl+C", some()], ["Paste", () => pasteClip(null), "Ctrl+V", !!clipboard], ["Paste in place", () => pasteClip(null, { inPlace:true }), "Ctrl+Shift+V", !!clipboard],
+    ["Duplicate", press("dupBtn"), "Ctrl+D", some()], ["Delete", press("delBtn"), "Del", some()], 0,
+    ["Copy the style to other shapes", press("painterBtn"), "", sel.size > 0], ["Find…", openFind, "Ctrl+F"], 0,
+    ["Select all", selectAllShapes, "Ctrl+A"], ["Select the others", selectInverse], ["Select nothing", selectNone, "Ctrl+Shift+A"], 0,
+    ["Clear the drawing", press("clearBtn"), "", state.shapes.length + state.conns.length > 0]],
+  arrange: () => [
+    ["Bring to front", press("frontBtn"), "", sel.size > 0], ["Bring forward", () => zStep(true), "]", sel.size > 0], ["Send backward", () => zStep(false), "[", sel.size > 0], ["Send to back", press("backBtn"), "", sel.size > 0], 0,
+    ["Align and space…", press("alignBtn")], 0,
+    ["Group", groupSel, "Ctrl+G", two()], ["Ungroup", ungroupSel, "Ctrl+Shift+G", sel.size > 0], 0,
+    ["Flip left to right", () => flipNow("h"), "Shift+H", sel.size > 0], ["Flip top to bottom", () => flipNow("v"), "Shift+V", sel.size > 0], 0,
+    ["Lock all", lockAll], ["Unlock all", unlockAll], ["Show all hidden shapes", showAll], 0,
+    ["Lay out from top to bottom", act("toolsMenu", "layoutV"), "", state.shapes.length > 1], ["Lay out from left to right", act("toolsMenu", "layoutH"), "", state.shapes.length > 1]],
+  view: () => [
+    ["Zoom in", () => centerZoom(1.2), "+"], ["Zoom out", () => centerZoom(1/1.2), "−"], ["Real size", resetZoom, "Ctrl+0"], [state.page ? "See the whole page" : "See everything", () => zoomToFit(false), "1"], ["See what is selected", () => zoomToFit(true), "2", sel.size > 0], 0,
+    ["Shapes", press("shapesBtn"), "", true, !document.body.classList.contains("side-hidden")], ["Map", press("mapBtn"), "", true, minimapOn], ["Grid", press("gridBtn"), "", true, gridOn], ["Stick to the grid", press("snapBtn"), "", true, snapOn],
+    ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
+  tools: () => [
+    ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
+    ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
+  help: () => [
+    ["Keyboard shortcuts", press("helpBtn"), "?"], ["Getting started", () => window.open("flowcraft-about.html#start", "_blank")], ["What is new, updates", () => window.open("flowcraft-about.html#updates", "_blank")], ["About FlowCraft", () => window.open("flowcraft-about.html", "_blank")]],
+};
+const wordMenu = $("#wordMenu"); let wordOpen = null, wordWas = null;
+function shutWord(){ wordMenu.classList.remove("open"); document.querySelectorAll(".word.open").forEach(b => b.classList.remove("open")); wordOpen = null; }
+function openWord(k, focus){
+  const b = document.querySelector(`[data-word="${k}"]`); shutWord(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open"));
+  const list = WORDS[k](), ticks = list.some(q => q && q.length > 4);
+  wordMenu.innerHTML = list.map((q, i) => q ? `<button class="mi" role="${q.length > 4 ? "menuitemcheckbox" : "menuitem"}"${q.length > 4 ? ` aria-checked="${q[4]}"` : ""} data-w="${i}"${q[3] === false ? " disabled" : ""}>${ticks ? `<span class="ck">${q[4] ? "✓" : ""}</span>` : ""}${q[0]}${q[2] ? ` <span class="hint">${q[2]}</span>` : ""}</button>` : `<div class="sep"></div>`).join("");
+  wordMenu.list = list; b.classList.add("open"); wordOpen = k; menuAt = b.getBoundingClientRect();
+  wordMenu.style.left = Math.min(menuAt.left, innerWidth - 262) + "px"; wordMenu.style.top = menuAt.bottom + 6 + "px"; wordMenu.classList.add("open");
+  if (focus) wordMenu.querySelector(".mi:not(:disabled)")?.focus();
+}
+/* The press closes an open menu first, so what was open has to be known before that. */
+document.addEventListener("pointerdown", e => { wordWas = wordOpen; if (!e.target.closest("#wordMenu")) shutWord(); }, true);
+$("#words").addEventListener("click", e => { const b = e.target.closest("[data-word]"); if (!b) return; const k = b.dataset.word; if (e.detail && wordWas === k){ wordWas = null; return; } openWord(k, !e.detail); });
+$("#words").addEventListener("pointerover", e => { const b = e.target.closest("[data-word]"); if (b && wordOpen && b.dataset.word !== wordOpen) openWord(b.dataset.word); });
+wordMenu.addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (!b) return; const q = wordMenu.list[+b.dataset.w]; shutWord(); q[1](); });
+$("#topbar").addEventListener("keydown", wordKeys); wordMenu.addEventListener("keydown", wordKeys);
+function wordKeys(e){
+  const names = Object.keys(WORDS), k = e.key, at = e.target.closest("[data-word]");
+  if (!wordOpen){ if (at && k === "ArrowDown"){ openWord(at.dataset.word, true); e.preventDefault(); e.stopPropagation(); } return; }
+  const items = [...wordMenu.querySelectorAll(".mi:not(:disabled)")], i = items.indexOf(document.activeElement);
+  if (k === "ArrowDown") items[(i+1) % items.length]?.focus(); else if (k === "ArrowUp") items[(i-1+items.length) % items.length]?.focus();
+  else if (k === "ArrowRight" || k === "ArrowLeft") openWord(names[(names.indexOf(wordOpen) + (k === "ArrowRight" ? 1 : names.length-1)) % names.length], true);
+  else if (k === "Escape"){ const b = document.querySelector(`[data-word="${wordOpen}"]`); shutWord(); b.focus(); }
+  else { if (k !== "Tab") e.stopPropagation(); return; }
+  e.preventDefault(); e.stopPropagation();
+}
+$("#brand").onclick = () => document.querySelector('#appsMenu [data-app="flowcraft-hub.html"]').click();
+$("#mapBtn").onclick = () => { const c = $("#minimapChk"); c.checked = !c.checked; c.dispatchEvent(new Event("change")); };
+$("#rtabs").onclick = e => { const b = e.target.closest("[data-rtab]"); if (b) showTab(b.dataset.rtab); };
+function showTab(t){
+  $("#right").dataset.tab = t; for (const b of document.querySelectorAll("[data-rtab]")) b.setAttribute("aria-selected", b.dataset.rtab === t);
+  if (t === "layers") renderLayers();
+}
+
+/* ---- the bar beside what is selected ---- */
+const selBar = $("#selBar"); let selBarKey = "";
+const BI = { dup:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', align:'<path d="M4 3v18"/><rect x="8" y="5" width="12" height="5" rx="1"/><rect x="8" y="14" width="7" height="5" rx="1"/>', rev:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>', front:'<rect x="3" y="3" width="11" height="11" rx="1.5" fill="currentColor"/><path d="M17 10h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-2"/>' };
+const bi = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${BI[k]}</svg>`;
+const sbtn = (k, t, w) => `<button class="tbtn" data-sb="${k}" title="${t}" aria-label="${t}">${w || bi(k)}</button>`;
+const isHex = v => /^#[0-9a-f]{6}$/i.test(v || "");
+function colourDot(k, v, t){
+  const no = !isHex(v), c = no ? "#ffffff" : v;
+  return `<label class="sw2" title="${t}"><input type="color" data-sc="${k}" value="${c}" aria-label="${t}">${k === "tColor" ? `<b style="border-color:${c}">A</b>` : `<i class="${k === "stroke" ? "ring" : ""}${no ? " none" : ""}" style="background:${c};border-color:${k === "stroke" ? c : ""}"></i>`}</label>`;
+}
+function selBarHtml(list, conn){
+  if (conn) return colourDot("cstroke", conn.stroke, "Colour of the line") + sbtn("clabel", "Write on the arrow", "Text") + sbtn("rev", "Turn the arrow round") + sbtn("dash", "Full, dashed or dotted line", { solid:"——", dashed:"– –", dotted:"···" }[conn.dash] || "——") + `<span class="bs"></span>` + sbtn("del", "Delete (Del)");
+  const q = list[0], one = list.length === 1, pic = one && q.type === "image", data = one && (q.type === "table" || q.type === "chart");
+  let h = "";
+  if (pic) h = sbtn("bg", "Take the background away", "Remove background") + sbtn("vec", "Turn the picture into shapes you can edit", "To shapes");
+  else if (data) h = sbtn("edit", "Change the numbers", "Edit data");
+  else { const text = list.every(o => o.type === "text"); if (!text) h = colourDot("fill", q.fillType === "gradient" ? "" : q.fill, "Fill") + colourDot("stroke", q.stroke, "Border"); if (list.some(o => o.text) || text) h += colourDot("tColor", q.tColor || "#171A21", "Text colour"); if (one && q.type !== "path") h += sbtn("edit", "Write in it (double click)", "Text"); }
+  h += `<span class="bs"></span>`;
+  if (!one) h += sbtn("align", "Align and space") + (new Set(list.map(o => shapeRootGroup(o))).size === 1 && q.grp != null ? sbtn("ungroup", "Ungroup (Ctrl+Shift+G)", "Ungroup") : sbtn("group", "Group (Ctrl+G)", "Group"));
+  return h + sbtn("dup", "Duplicate (Ctrl+D)") + sbtn("front", "Bring to front") + sbtn("del", "Delete (Del)") + sbtn("more", "More");
+}
+window.fcSelBar = function(){
+  const list = chosen().filter(q => !q.hidden), conn = !list.length && selConn != null ? state.conns.find(c => c.id === selConn) : null;
+  const busy = dragCtx || editorActive || pathEditId != null || arrowMode || pendingShape || pixSel || toolBtns.some(b => b.classList.contains("active") || b.classList.contains("on"));
+  if ((!list.length && !conn) || busy || list.every(q => q.locked) && !conn){ selBar.classList.remove("show"); return; }
+  const q = list[0], key = conn ? ["c", conn.id, conn.stroke, conn.dash].join() : list.map(o => o.id).join() + [q.type, q.fill, q.fillType, q.stroke, q.tColor, q.grp, !!q.text].join();
+  if (key !== selBarKey && !selBar.contains(document.activeElement?.matches?.("[data-sc]") ? document.activeElement : null)){ selBarKey = key; selBar.innerHTML = selBarHtml(list, conn); }
+  selBar.classList.add("show");
+  let b = conn ? null : shapesBBox(list);
+  if (conn){ const p = connLayer.querySelector(`[data-cid="${conn.id}"]`)?.getBBox?.(); if (!p) { selBar.classList.remove("show"); return; } b = { x:p.x, y:p.y, w:p.width, h:p.height }; }
+  const W = stage.clientWidth, H = stage.clientHeight, w = selBar.offsetWidth, h = selBar.offsetHeight, x = view.x + b.x*view.z, y = view.y + b.y*view.z, bw = b.w*view.z, bh = b.h*view.z;
+  if (x > W || y > H || x + bw < 0 || y + bh < 0){ selBar.classList.remove("show"); return; }
+  const up = y - h - (conn ? 14 : 40), down = y + bh + 18;     // 40: the round handle that turns the shape stands there
+  selBar.style.left = Math.max(8, Math.min(W - w - 8, x + bw/2 - w/2)) + "px";
+  selBar.style.top = (up >= 8 ? up : down + h < H - 56 ? down : 8) + "px";
+};
+let barColour = false;
+selBar.addEventListener("input", e => {
+  const k = e.target.dataset.sc; if (!k) return;
+  if (!barColour){ pushHistory(); barColour = true; }
+  const v = e.target.value, conn = state.conns.find(c => c.id === selConn);
+  if (k === "cstroke"){ if (conn) conn.stroke = v; }
+  else for (const q of chosen()){ if (q.locked) continue; q[k] = v; if (k === "fill"){ if (q.fillType) q.fillType = "solid"; } if (k === "stroke"){ if (q.strokeType) q.strokeType = "solid"; if (!(q.strokeW > 0)) q.strokeW = 1.5; } }
+  const i = e.target.parentElement.querySelector("i,b"); i.classList.remove("none"); if (k === "fill" || k === "cstroke") i.style.background = v; else i.style.borderColor = v;
+  scheduleRender();
+});
+selBar.addEventListener("change", e => { if (e.target.dataset.sc){ barColour = false; e.target.blur(); selBarKey = ""; renderAll(); } });
+selBar.addEventListener("click", e => {
+  const b = e.target.closest("[data-sb]"); if (!b) return;
+  const q = chosen()[0], conn = state.conns.find(c => c.id === selConn), k = b.dataset.sb; menuAt = b.getBoundingClientRect();
+  if (k === "dup") $("#dupBtn").click(); else if (k === "del") deleteSel(); else if (k === "front") $("#frontBtn").click();
+  else if (k === "align") $("#alignBtn").click(); else if (k === "group") groupSel(); else if (k === "ungroup") ungroupSel();
+  else if (k === "bg") openBgRemove(q); else if (k === "vec") openVectorize(q);
+  else if (k === "edit"){ if (q.type === "table") openTableEditor(q); else if (q.type === "chart"){ const t = byId(q.tableId); t ? openTableEditor(t) : toast("The table of this chart is gone"); } else openEditor(q); }
+  else if (k === "rev" && conn){ pushHistory(); [conn.from, conn.to] = [conn.to, conn.from]; if (conn.wps) conn.wps.reverse(); renderAll(); }
+  else if (k === "dash" && conn){ pushHistory(); conn.dash = { solid:"dashed", dashed:"dotted" }[conn.dash] || "solid"; renderAll(); }
+  else if (k === "clabel"){ showTab("design"); fmt.querySelector('[data-c="label"]')?.focus(); }
+  else if (k === "more"){ const g = shapeLayer.querySelector(`[data-id="${q.id}"]`) || frameLayer.querySelector(`[data-id="${q.id}"]`); g?.dispatchEvent(new MouseEvent("contextmenu", { bubbles:true, cancelable:true, clientX:menuAt.left, clientY:menuAt.bottom + 6 })); }
+});
 
 async function init(){
   $("#gridBtn").classList.add("active"); $("#snapBtn").classList.add("active");
@@ -26544,7 +26798,7 @@ async function init(){
   collapsedSecs = new Set(await safe("panel state", () => DB.get("kv","collapsed"), []) || []);
   customShapes = await safe("custom shapes", () => DB.get("kv","customShapes"), []) || [];
   if (await safe("sidebar state", () => DB.get("kv","sideHidden"), false)){
-    document.body.classList.add("side-hidden"); $("#sideToggle").textContent = "▶";
+    document.body.classList.add("side-hidden"); $("#shapesBtn").classList.remove("active");
   }
   await safe("folder access", () => restoreDirHandle(), null);
   if (await safe("theme", () => DB.get("kv","dark"), false)){
@@ -26572,7 +26826,7 @@ async function init(){
   if (!restored) seed();
   if (!doc.pages.length) doc = { pages:[{ name:"Page 1", state, view }], cur:0 };
   buildPageBar();
-  if ((await DB.get("kv","minimap")) === false){ minimapOn = false; $("#minimapChk").checked = false; $("#minimap").style.display = "none"; }
+  if ((await DB.get("kv","minimap")) === true){ minimapOn = true; $("#minimapChk").checked = true; $("#minimap").style.display = ""; $("#mapBtn").classList.add("active"); }
   applyView(); renderAll(); updateHistBtns();
   // Handoff from the Data Explorer: pending table / chart placed at the view center
   function importProHandoff(){
