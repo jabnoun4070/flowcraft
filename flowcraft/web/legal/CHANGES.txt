@@ -22,6 +22,7 @@
 - The knife took away a thin strip at each cut.
 - Joining lost a gradient or gave it to the wrong place.
 - *Send as separate layers* left out ellipses, stars and texts, and lost gradients and mirroring. Every part arrives as a shape now.
+- A seventh open window of FlowCraft never finished loading.
 - In a small window, the bar of Pro broke into two lines.
 
 # 1.4.0
