@@ -225,6 +225,15 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_header(k, v)
             self.end_headers()
             return self.wfile.write(data)
+        if m := re.fullmatch(r"/models/(\w+)-(\w+)\.onnx", path):
+            data = self.server.models.part(m[1], m[2])
+            if data is None:
+                return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            return self.wfile.write(data)
         if m := re.fullmatch(r"/models/(\w+)\.onnx", path):
             p = self.server.models.path(m[1])
             if not p:

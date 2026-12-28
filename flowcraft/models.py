@@ -1,4 +1,5 @@
-"""The two large files FlowCraft can fetch: the model that finds the subject of a picture, and the one that erases things.
+"""The large files FlowCraft can fetch: the model that finds the subject of a picture, the one that erases things, and the
+two that read the words of a photographed sketch (they come together, in one file).
 
 Nothing is fetched until the person asks for it. The file is accepted only if it
 is exactly the known one, so a broken or changed download is never used.
@@ -6,6 +7,7 @@ is exactly the known one, so a broken or changed download is never used.
 import hashlib
 import threading
 import urllib.request
+import zipfile
 from pathlib import Path
 
 KNOWN = {
@@ -20,6 +22,13 @@ KNOWN = {
         "size": 92591623,
         "sha256": "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2",
         "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/inpainting_lama/inpainting_lama_2025jan.onnx",
+    },
+    "words": {
+        "file": "words-ppocr-v6.zip",
+        "size": 27292350,
+        "sha256": "2ee479ab844a802aaffb22b8dd3ae05b5a5f73094578cfdd533c16bf8431a31d",
+        "url": "https://files.pythonhosted.org/packages/95/6b/9867b4316ef83931a631470c9a79145a4f1206866085363b012b7bf58c75/rapidocr-3.10.1-py3-none-any.whl",
+        "parts": {"find": "rapidocr/models/PP-OCRv6_det_small.onnx", "read": "rapidocr/models/PP-OCRv6_rec_small.onnx"},
     },
 }
 
@@ -49,6 +58,14 @@ class Models:
                 return None
             self.good.add(name)
         return p
+
+    def part(self, name: str, part: str) -> bytes | None:
+        """One file out of a model that comes as several in one."""
+        inner, p = (KNOWN.get(name) or {}).get("parts", {}).get(part), self.path(name)
+        if not inner or not p:
+            return None
+        with zipfile.ZipFile(p) as z:
+            return z.read(inner)
 
     def state(self, name: str) -> dict:
         k = KNOWN.get(name)

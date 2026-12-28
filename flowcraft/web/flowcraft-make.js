@@ -20,7 +20,7 @@ const SHOWN = {
   "Cycle": "kind: cycle\n\nPlan\nDo\nCheck\nAct",
 };
 const CSS = `#fcMake{border:0;padding:0;border-radius:16px;width:min(1200px,97vw);height:min(780px,94vh);max-width:none;max-height:none;background:var(--panel,#fff);color:var(--ink,#171A21);box-shadow:0 24px 80px rgba(23,26,33,.35);font:13px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
-#fcMake::backdrop{background:rgba(23,26,33,.45)}#fcMake[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(330px,42%) minmax(0,1fr)}#fcMake *{box-sizing:border-box}
+#fcMake::backdrop{background:rgba(23,26,33,.45)}#fcMake[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(330px,42%) minmax(0,1fr)}#fcMake *{box-sizing:border-box}#fcMake [hidden]{display:none!important}
 #fcMake>header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border,#E3E6EE)}#fcMake h3{margin:0;font-size:15px}
 #fcMake [role=tablist]{display:flex;gap:2px;background:var(--hover,#F1F3F8);border-radius:9px;padding:3px}#fcMake [role=tab]{border:0;background:none;height:28px;padding:0 14px;border-radius:7px;font:600 12.5px Inter,system-ui,sans-serif;color:var(--ink-3,#5B6474);cursor:pointer}#fcMake [role=tab][aria-selected=true]{background:var(--panel,#fff);color:var(--ink,#171A21);box-shadow:0 1px 3px rgba(23,26,33,.16)}
 #fcMake .x{margin-left:auto;border:0;background:none;width:32px;height:32px;border-radius:8px;font-size:16px;color:var(--ink-3,#5B6474);cursor:pointer}#fcMake .x:hover{background:var(--hover,#F1F3F8)}
