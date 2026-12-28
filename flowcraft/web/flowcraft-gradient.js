@@ -30,13 +30,15 @@
     const key = JSON.stringify([S, M.map(F)]); let r = kept.get(key); if (r) return r; const N = 640, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), q = x.createConicGradient(0, 0, 0);
     for (const s of S) q.addColorStop(Math.max(0, Math.min(1, s.pos / 100)), css(s)); x.setTransform(M[0] * N, M[1] * N, M[2] * N, M[3] * N, M[4] * N, M[5] * N); x.fillStyle = q; x.fillRect(-60, -60, 120, 120); r = c.toDataURL("image/png"); if (kept.size > 60) kept.clear(); kept.set(key, r); return r;
   }
+  /* these two are painted as a picture; the recipe goes along, so an exported drawing can be opened again */
+  const tell = o => ` data-fc="${JSON.stringify(o).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"`;
   function def(id, g, stops) {
     const S = (stops && stops.length > 1 ? stops : [{ color: "#3D6BFF", pos: 0 }, { color: "#ffffff", pos: 100 }]).slice().sort((a, b) => a.pos - b.pos), m = Array.isArray(g.m) && g.m.length === 6 && g.m.every(Number.isFinite) ? g.m : null, tf = m ? ` gradientTransform="matrix(${m.map(F).join(" ")})"` : "";
     const st = S.map(s => `<stop offset="${s.pos}%" stop-color="${s.color}"${alpha(s) < 1 ? ` stop-opacity="${alpha(s)}"` : ""}/>`).join("");
-    if (g.type === "points") { const P = (g.pts || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)); if (P.length) return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${field(P)}" x="-0.007" y="-0.007" width="1.014" height="1.014" preserveAspectRatio="none"/></pattern>`; }
+    if (g.type === "points") { const P = (g.pts || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)); if (P.length) return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"${tell({ type: "points", pts: P.map(p => ({ x: +F(p.x), y: +F(p.y), color: p.color, k: p.k ?? 1, ...(alpha(p) < 1 ? { a: alpha(p) } : {}) })) })}><image href="${field(P)}" x="-0.007" y="-0.007" width="1.014" height="1.014" preserveAspectRatio="none"/></pattern>`; }
     if (g.type === "conic") {
       const M = m || [1, 0, 0, 1, (g.cx ?? 50) / 100, (g.cy ?? 50) / 100], src = around(S, M);
-      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${src}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"${tell({ type: "conic", m: M.map(v => +F(v)), stops: S.map(s => ({ color: s.color, pos: s.pos, ...(alpha(s) < 1 ? { a: alpha(s) } : {}) })) })}><image href="${src}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
     }
     if (g.type === "radial") return m ? `<radialGradient id="${id}" gradientUnits="objectBoundingBox" cx="0" cy="0" r="1"${tf}>${st}</radialGradient>` : `<radialGradient id="${id}" cx="${g.cx ?? 50}%" cy="${g.cy ?? 50}%" r="75%">${st}</radialGradient>`;
     if (m) return `<linearGradient id="${id}" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"${tf}>${st}</linearGradient>`;
