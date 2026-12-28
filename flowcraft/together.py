@@ -48,7 +48,7 @@ def show_card(home: Path, projects: Path) -> None:
     start = HERE.parent / "FlowCraft.pyw"
     cmd = [str(quiet if WIN and quiet.is_file() else exe), *([str(start)] if start.is_file() else ["-m", "flowcraft"])]
     try:
-        write(Path(home) / "together.json", json.dumps({"program": "flowcraft", "version": __version__, "together": NUMBER, "does": ["figure", "code"], "start": cmd, "projects": str(Path(projects).resolve()), "plugin": str(HERE / "papershelf_plugin.py")}, ensure_ascii=False, indent=1))
+        write(Path(home) / "together.json", json.dumps({"program": "flowcraft", "version": __version__, "together": NUMBER, "does": ["figure", "code", "page"], "start": cmd, "projects": str(Path(projects).resolve()), "plugin": str(HERE / "papershelf_plugin.py")}, ensure_ascii=False, indent=1))
     except OSError:
         pass                                    # Papershelf then does not see us, and that is all
 

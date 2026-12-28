@@ -1,3 +1,12 @@
+# 2.4.0
+
+**A photographed page as a document.** With [Papershelf](https://github.com/jabnoun4070/papershelf) 2.6, a page that was built again from a photo opens here with one button. Words stay words, formulas become equations, a table gets its cells, and a figure is one drawing with its letters.
+- A simple table becomes a real table: its numbers can be sorted, calculated with, and shown as a chart. One with joined cells, formulas or bold words inside comes as cells and words, so that nothing gets lost.
+- Handwriting is there too, on hidden parts. Show it again under *Layers*, with the eye.
+- A font that is not on this computer is replaced by a similar one, as wide as the printed words.
+
+**Equations.** New signs: arrows and hats over several letters, large brackets, limits beside or under a sum.
+
 # 2.3.0
 
 **Figures travel.** With [Papershelf](https://github.com/jabnoun4070/papershelf) 2.5, a figure of a book opens here as a drawing: its boxes, curves and words can be changed. The project remembers the book and the page.
