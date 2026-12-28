@@ -673,7 +673,7 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
   <div class="pp-head">🖼 Photo tools <span style="flex:1"></span><button class="tbtn" id="ppClose" aria-label="Close">✕</button></div>
   <div class="pp-body">
     <div class="pp-note" id="ppTarget">Select an image layer to enable these.</div>
-    <button class="stbtn" data-pp="editor">✂ Open image editor…</button>
+    <button class="stbtn" data-pp="editor">Edit the picture…</button>
     <button class="stbtn" data-pp="vectorize">▲ Vectorize (image → paths)…</button>
     <button class="stbtn" data-pp="removebg">✨ Remove background</button>
     <button class="stbtn" data-pp="feather">◠ Soften edges (feather)</button>
@@ -4099,6 +4099,7 @@ const nid = () => "L" + (doc.nextId++);
    Normalising here — nextId strictly past the highest id actually in use —
    closes all three. Group ids share the counter, so they are scanned too. */
 function normalizeDocIds(d){
+  if (window.FCStudio) FCStudio.learn(d);        // the layers of photographs stay out of undo
   if (!d || !Array.isArray(d.layers)) return d;
   // Legacy docs stored the all-edges fade as fade:"edges" (a fragile CSS mask
   // that vanished in PDF). Migrate to the baked per-edge model so old posters
@@ -4176,6 +4177,7 @@ function docForSave(){
   // Doc-level UI state (e.g. _patOpen — whether the pattern panel is expanded)
   // is transient; don't persist it into the saved project.
   for (const k in out) if (k[0] === "_") delete out[k];
+  const photos = window.FCStudio && FCStudio.used(layers); if (photos) out.studio = photos; else delete out.studio;
   if (doc.assets){
     const kept = {};
     for (const k of used) if (doc.assets[k] !== undefined) kept[k] = doc.assets[k];
@@ -6730,7 +6732,7 @@ function renderLayerProps(P, l){
         <div class="frow"><button class="stbtn" id="fxReroll" style="flex:1;justify-content:center">🎲 Re-roll</button></div>
         <div class="side-note" style="margin:0 0 8px">Regenerated at full resolution each time, so it stays sharp at any size.</div>`;
     }
-    if (layerImg(l)) rows += `<div class="frow"><button class="stbtn prim" style="flex:1;justify-content:center" data-imgedit>✂ Edit image (crop, cut, select)…</button></div>
+    if (layerImg(l)) rows += `<div class="frow"><button class="stbtn prim" style="flex:1;justify-content:center" data-imgedit>Edit the picture…</button></div>
       <div class="frow"><label>Contour</label><select class="fsel" data-p="maskShape">${[["","Rectangle"],["ellipse","Ellipse / circle"],["triangle","Triangle"],["diamond","Diamond"],["pentagon","Pentagon"],["hexagon","Hexagon"],["star","Star"]].map(([v,n])=>`<option value="${v}" ${(l.maskShape||"")===v?"selected":""}>${n}</option>`).join("")}</select></div>
       <div class="frow"><label>Fade edges</label><div class="seg" style="flex:1">
         <button class="${l.fadeEdges?.l?"on":""}" data-fadeedge="l" title="Fade left edge">◧ L</button>
@@ -7225,7 +7227,7 @@ function renderLayerProps(P, l){
     $("#fxCount")?.addEventListener("input", e=>{ pushOnce(); l.fx.count=+e.target.value; e.target.nextElementSibling.textContent=l.fx.count; regen(); });
     $("#fxReroll")?.addEventListener("click", ()=>{ pushHistory(); l.fx.seed=(Math.random()*1e9)|0; regen(); });
   }
-  P.querySelector("[data-imgedit]")?.addEventListener("click", ()=>openImageEditor(l));
+  P.querySelector("[data-imgedit]")?.addEventListener("click", ()=>editPicture(l));
   P.querySelector("[data-p-nostroke]")?.addEventListener("input", e=>{ pushOnce(); l.stroke = e.target.checked?"none":(P.querySelector('[data-p="stroke"]')?.value||"#171A21"); if(!e.target.checked) l.strokeW=l.strokeW||3; renderCanvas(); renderProps(); save(); });
   P.querySelector("[data-p-noborder]")?.addEventListener("input", e=>{ pushOnce(); if(e.target.checked) delete l.border; else { l.border=P.querySelector('[data-p="border"]')?.value||"#171A21"; l.borderW=l.borderW??2; } renderCanvas(); renderProps(); save(); });
   P.querySelector("[data-imgpick]")?.addEventListener("click", ()=>{ layerImgTarget=l; $("#layerImgInput").click(); });
@@ -7429,7 +7431,7 @@ function maybeInlineEdit(l, e){
   if (l.type === "image" && layerImg(l)){
     drag = null; e.preventDefault();
     selectOnly(l.id); renderAll();
-    openImageEditor(l);
+    editPicture(l);
     return true;
   }
   if (!canInlineEdit(l)) return false;
@@ -7681,7 +7683,7 @@ stage.addEventListener("dblclick", e => {
   const l = pickLayerAt(w.x, w.y) || (e.target.closest(".layer") && layerById(e.target.closest(".layer").dataset.id));
   if (!l || l.locked) return;
   if (l.grp && !insideEntered(l)){ enteredGroup = l.grp; selectOnly(l.id); renderAll(); return; }
-  if (l.type === "image" && layerImg(l)){ selectOnly(l.id); renderAll(); openImageEditor(l); return; }
+  if (l.type === "image" && layerImg(l)){ selectOnly(l.id); renderAll(); editPicture(l); return; }
   beginInlineEdit(l);
 });
 
@@ -8254,6 +8256,18 @@ $("#drawClear").onclick = ()=>{
   if (l && l.strokes.length){ pushHistory(); l.strokes=[]; renderCanvas(); save(); }
 };
 
+/* ================= the studio: layers, masks, retouching, filters, AI ================= */
+async function editPicture(l){
+  const src = layerImg(l);
+  if (!src){ toast("No image on this layer to edit"); return; }
+  if (!window.FCStudio){ openImageEditor(l); return; }        // a page opened without its modules keeps the small editor
+  const id = l.id, note = { photo: l.photo }, r = await FCStudio.open({ src, name: l.name || "Picture", item: note });
+  if (!r) return;
+  const t = doc.layers.find(x => x.id === id); if (!t){ toast("That layer is no longer on the page"); return; }
+  pushHistory(); delete t.imgRef; t.img = r.href; if (note.photo) t.photo = note.photo; else delete t.photo;
+  const h = t.w * r.height / r.width; if (Math.abs(h - t.h) > 1){ t.h = Math.max(4, Math.round(h)); delete t.imgZoom; delete t.imgX; delete t.imgY; }
+  renderAll(); toast("Picture updated on the layer");
+}
 /* ================= image editor ================= */
 const ied = { layer:null, work:null, orig:null, tool:"rect", sel:null, undo:[], scale:1, drawing:false };
 function iedCtx(){ return ied.work.getContext("2d", { willReadFrequently:true }); }
@@ -9832,7 +9846,7 @@ document.querySelectorAll("#photoPanel [data-pp]").forEach(b=> b.addEventListene
   const l = firstSelectedImageLayer();
   if (act === "vectorize"){ openVectorize(l); return; }
   if (!l){ toast("Select an image layer first"); return; }
-  if (act === "editor"){ openImageEditor(l); }
+  if (act === "editor"){ editPicture(l); }
   else if (act === "removebg" && window.FCPicture && layerImg(l)){
     const byHand = async () => {                 // shows the sliders; nothing is removed before he presses
       openImageEditor(l);
@@ -11277,6 +11291,7 @@ window.fcImportPayload = (p) => {
 window.FC_TOOL = { tool:"poster", label:"poster", valid:d=>d && d.canvas && Array.isArray(d.layers), titleOf:()=> (window.doc&&window.doc.title) || "Untitled poster", newDoc:()=>{ selIds && selIds.clear && selIds.clear(); return newDoc(); } };
 </script>
 
+<script type="module" src="./flowcraft-studio.js"></script>
 <script type="module" src="./flowcraft-picture.js"></script>
 <script type="module" src="./flowcraft-cloud-ui.js"></script>
 <script type="module">

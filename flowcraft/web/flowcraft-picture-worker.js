@@ -15,7 +15,7 @@ async function model(id) {
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - (navigator.hardwareConcurrency > 2 ? 1 : 0))) : 1;
   ort.env.logLevel = "error";
   const r = await fetch("/models/isnet.onnx"); if (!r.ok) throw new Error("NO_MODEL");
-  return session = await ort.InferenceSession.create(await r.arrayBuffer(), { executionProviders: ["wasm"], graphOptimizationLevel: "all", enableCpuMemArena: false });
+  return session = await ort.InferenceSession.create(await r.arrayBuffer(), { executionProviders: ["wasm"], graphOptimizationLevel: "all", enableCpuMemArena: false, logSeverityLevel: 3 });
 }
 
 async function cut({ id, img }) {

@@ -1,4 +1,4 @@
-"""The one large file FlowCraft can fetch: the model that finds the subject of a picture.
+"""The two large files FlowCraft can fetch: the model that finds the subject of a picture, and the one that erases things.
 
 Nothing is fetched until the person asks for it. The file is accepted only if it
 is exactly the known one, so a broken or changed download is never used.
@@ -14,6 +14,12 @@ KNOWN = {
         "size": 178648008,
         "sha256": "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a",
         "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx",
+    },
+    "lama": {
+        "file": "inpainting_lama_2025jan.onnx",
+        "size": 92591623,
+        "sha256": "7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2",
+        "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/inpainting_lama/inpainting_lama_2025jan.onnx",
     },
 }
 

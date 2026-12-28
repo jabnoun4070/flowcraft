@@ -104,7 +104,7 @@ const PAGES = {
   report: () => { let f = []; try { f = JSON.parse(localStorage.getItem("flowcraft-faults")) || []; } catch {} return `<h1>Report a problem</h1><p>This text has versions and error messages, and nothing of your drawings. Read it, add what you did before the problem, then copy it into an issue on GitHub or a message.</p>
     <textarea id="rep" aria-label="The report">What I did:\n\nWhat happened:\n\nFlowCraft ${esc(A.version)}, ${esc(A.system)}, Python ${esc(A.python)}, ${A.cores} cores\n${esc(navigator.userAgent)}\nWindow ${innerWidth} x ${innerHeight}, scale ${devicePixelRatio}\n${f.length ? "Last errors:\n" + f.map(x => esc(`- ${x.on} ${x.page}: ${x.say} ${x.at}`)).join("\n") : "No errors were noted."}</textarea>
     <div class="acts"><button class="go" id="copy">Copy</button>${f.length ? `<button id="clear">Forget the errors</button>` : ""}</div><p id="say" role="status"></p>`; },
-  about: () => `<h1>About FlowCraft</h1><p>Diagrams, posters, app prototypes, database schemas and data, as one program on your own computer.</p>
+  about: () => `<h1>About FlowCraft</h1><p>Diagrams, photographs, posters, app prototypes, database schemas and data, as one program on your own computer.</p>
     <dl><dt>Version</dt><dd>${esc(A.version)} · <a href="#news">what is new</a></dd><dt>Made by</dt><dd>Jihed Jabnoun</dd><dt>Licence</dt><dd>MIT: free to use, change and share, without warranty</dd><dt>Your projects</dt><dd>${esc(A.folder)}</dd><dt>The program</dt><dd>${esc(A.program)}</dd></dl>
     <div class="acts"><button id="open">Open my folder</button><a class="btn" href="#updates">Look for a new version</a><a class="btn" href="#notice">The work of others</a></div><p class="note">Copyright 2026 Jihed Jabnoun</p>`,
 };

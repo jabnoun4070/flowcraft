@@ -19,6 +19,7 @@ export const TOOL_META = {
   poster: { file: "flowcraft-poster.html", name: "Academic Poster", ic: "🎓" },
   schema: { file: "flowcraft-schema.html", name: "Schema Designer", ic: "🗄" },
   data:   { file: "flowcraft-data.html",   name: "Data Explorer", ic: "📊" },
+  photo:  { file: "flowcraft-photo.html",  name: "FlowCraft Photo", ic: "📷" },
 };
 
 /* ------------------------------------------------------------

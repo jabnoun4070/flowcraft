@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowCraft Photo</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="photo/photo.css">
+</head>
+<body>
+<header id="head">
+  <button id="home" title="First page"><span class="logo">P</span></button>
+  <nav id="menus" aria-label="Menus"></nav>
+  <input id="title" aria-label="Name of the picture" spellcheck="false">
+  <span id="status" role="status"></span>
+  <span class="grow"></span>
+  <button class="tb" id="undo" title="Undo (Ctrl + Z)" disabled><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="tb" id="redo" title="Redo (Ctrl + Shift + Z)" disabled><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="tb go noembed" id="save">Save as a picture</button>
+  <button class="tb onlyembed" id="give">Cancel</button>
+  <button class="tb go onlyembed" id="keep">Done</button>
+</header>
+<div id="bar" role="toolbar" aria-label="Options of the tool"></div>
+<main>
+  <div id="rack" role="toolbar" aria-label="Tools" aria-orientation="vertical"></div>
+  <div id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas>
+    <div id="start"><div class="in">
+      <h1>FlowCraft Photo</h1>
+      <p>Drop a picture here, or paste one. PNG, JPEG, WebP, TIFF, SVG and Photoshop files open.</p>
+      <div class="row"><button class="tb go" id="sOpen">Open a picture…</button><button class="tb" id="sNew">New…</button><button class="tb" id="sMany">Many pictures at once…</button></div>
+      <h6>Start with an empty one</h6><div class="kinds"></div>
+      <h6 class="rh">Your last pictures</h6><div class="recent"></div>
+    </div></div>
+    <div id="busy" hidden><div><b id="busyT"></b><div class="pbar" id="busyB"><i></i></div><button class="tb" id="busyX">Stop</button></div></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <div id="wide" title="Wider or narrower"></div>
+  <aside id="right">
+    <button class="ph" id="colTab" aria-expanded="true">Colour</button><div id="colour"></div>
+    <div class="ph" id="propsName">Properties</div><div id="props"></div>
+    <div id="high" title="Higher or lower"></div>
+    <div id="low"><div id="tabs" role="tablist"><button role="tab" data-tab="layers" class="on" aria-selected="true">Layers</button><button role="tab" data-tab="past" aria-selected="false">History</button></div>
+      <div id="layersBox"><div id="blend"></div><div id="layers" role="listbox" aria-label="Layers" aria-multiselectable="true"></div><div id="foot"></div></div><div id="past" hidden></div></div>
+  </aside>
+</main>
+<footer id="under"><button class="tb" id="zout" title="Smaller (Ctrl + −)">−</button><input id="zoomV" aria-label="Zoom"><button class="tb" id="zin" title="Larger (Ctrl + +)">+</button><button class="tb" id="zfit" title="Fit on the screen (Ctrl + 0)">Fit</button><span id="size"></span><span id="pos"></span><span id="info"></span></footer>
+<script type="module" src="./photo/app.js"></script>
+</body>
+</html>

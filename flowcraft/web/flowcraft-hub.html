@@ -214,8 +214,8 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 <div class="wrap">
 
   <section class="hero">
-    <h1>Diagrams, prototypes and posters<br><em>in one place.</em></h1>
-    <p>Five tools that share one folder on your computer. Every project is a file:
+    <h1>Diagrams, photographs and posters<br><em>in one place.</em></h1>
+    <p>Six tools that share one folder on your computer. Every project is a file:
        copy it, send it, keep it.</p>
   </section>
 
@@ -500,6 +500,9 @@ footer a:hover{color:var(--ink);text-decoration:underline}
     { file:"flowcraft-pro.html", name:"FlowCraft Pro", ic:"◆", bg:"#EAF0FF", accent:"#3D6BFF",
       desc:"Diagrams, flowcharts and architecture. Path editing, booleans, smart guides, spreadsheet-backed charts.",
       chips:["Flowcharts","Architecture","Mind maps","Mermaid import"] },
+    { file:"flowcraft-photo.html", name:"FlowCraft Photo", ic:"◉", bg:"#E4F4F8", accent:"#1295B5",
+      desc:"Photographs with layers and masks: retouching, colour, filters, text, and AI tools that find, erase and enlarge. Opens Photoshop files.",
+      chips:["Layers","Retouching","Click to select","PSD"] },
     { file:"flowcraft-proto.html", name:"App Prototyper", ic:"▣", bg:"#F0EBFF", accent:"#7A5CFF",
       desc:"Screen-by-screen app flows with tappable links you can click through like the real thing.",
       chips:["Screens","Tap links","Components"] },
@@ -555,6 +558,7 @@ const TOOLS = {
   proto:  { file:"flowcraft-proto.html",  name:"App Prototyper",  ic:"📱", bg:"#F0EBFF" },
   poster: { file:"flowcraft-poster.html", name:"Academic Poster", ic:"🎓", bg:"#FFF3E6" },
   schema: { file:"flowcraft-schema.html", name:"Schema Designer", ic:"🗄", bg:"#E9F8F0" },
+  photo:  { file:"flowcraft-photo.html",  name:"FlowCraft Photo", ic:"📷", bg:"#E4F4F8" },
 };
 const esc = t => String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
   .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
