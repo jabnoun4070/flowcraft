@@ -78,11 +78,11 @@
   /* the same as a page: for Poster and for writing in both */
   const css = (s, B, z = 1) => { let t = ""; const k = (s.z || 1) / z * (s.v ? RAISE : 1); if (s.b !== undefined) t += `font-weight:${s.b ? Math.max(700, B.w) : 400};`; if (s.i !== undefined) t += `font-style:${s.i ? "italic" : "normal"};`; if ((s.u ?? B.u) || s.k) t += `text-decoration:${[(s.u ?? B.u) ? "underline" : "", s.k ? "line-through" : ""].filter(Boolean).join(" ")};`; if (s.c) t += `color:${s.c};-webkit-text-fill-color:${s.c};`; if (s.h) t += `background-color:${s.h};`; if (s.f) t += `font-family:${s.f};`; if (Math.abs(k - 1) > 1e-3) t += `font-size:${+k.toFixed(4)}em;`; if (s.v) t += `position:relative;top:${s.v > 0 ? -.55 : .25}em;line-height:0;`; return t; };
   function html(text, R, B, align = "left", edit = false) {
-    const P = paras(text, R), out = []; let open = false; const mid = align === "center" ? "margin-left:auto;margin-right:auto;" : align === "right" ? "margin-left:auto;" : "";
+    const P = paras(text, R), out = [], shut = "</div>"; let open = false; const mid = align === "center" ? "margin-left:auto;margin-right:auto;" : align === "right" ? "margin-left:auto;" : "";
     P.forEach((p, i) => {
-      if (!!p.l !== open) { out.push(open ? "</div>" : `<div style="width:fit-content;max-width:100%;text-align:start;${mid}">`); open = !!p.l; } const f = cut(R, p.a, p.b)[0]?.[2] || {}; const words = cut(R, p.a, p.b).map(q => { const c = css(q[2], B, p.z), t = esc(text.slice(q[0], q[1])); return c ? `<span style="${esc(c)}">${t}</span>` : edit ? `<span>${t}</span>` : t; }).join("");
+      if (!!p.l !== open) { out.push(open ? shut : `<div style="width:fit-content;max-width:100%;text-align:start;${mid}">`); open = !!p.l; } const f = cut(R, p.a, p.b)[0]?.[2] || {}; const words = cut(R, p.a, p.b).map(q => { const c = css(q[2], B, p.z), t = esc(text.slice(q[0], q[1])); return c ? `<span style="${esc(c)}">${t}</span>` : edit ? `<span>${t}</span>` : t; }).join("");
       const z = Math.abs(p.z - 1) > 1e-3 ? `font-size:${p.z}em;` : ""; out.push(p.l ? `<div data-p="${i}" dir="auto"${edit ? ` data-mark="${esc(p.mark)}"` : ""} style="${z}position:relative;padding-inline-start:${STEP * p.d}em${edit ? `;--at:${STEP * p.d - 2}em;--ink:${f.c || "inherit"}` : ""}">${edit ? "" : `<span style="position:absolute;inset-inline-start:${STEP * p.d - 2}em;width:1.5em;text-align:end;${esc(css({ c: f.c, b: f.b, f: f.f }, { ...B, u: false }))}">${esc(p.mark)}</span>`}${words || "<br/>"}</div>` : `<div data-p="${i}" dir="auto"${z ? ` style="${z}"` : ""}>${words || "<br/>"}</div>`);
-    }); if (open) out.push("</div>"); return out.join("");
+    }); if (open) out.push(shut); return out.join("");
   }
   window.FCRich = { plainMarks, of, put, tidy, at, cut, apply, splice, follow, paras, lay, svg, spans, html, css, rtlOf, style, fontOf, RISE, RAISE, STEP };
 })();

@@ -692,11 +692,12 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
     <option value="600">600 DPI — fine detail</option>
   </select></div>
   <div class="exrow"><label for="pdfColor">Colour</label><select id="pdfColor">
-    <option value="rgb" selected>RGB — sRGB, let the RIP convert</option>
+    <option value="real" selected>RGB — sharp: words and shapes stay real</option>
+    <option value="rgb">RGB — one picture of the page</option>
     <option value="cmyk">CMYK — uncalibrated, 300% ink</option>
   </select></div>
   <button role="menuitem" id="pdfBtn" aria-label="Save a print PDF with bleed">⤓ PDF
-    <span class="exsub">Carries the bleed, reserves paper for crop marks, 300 DPI raster</span></button>
+    <span class="exsub">With bleed, trim box and crop marks. The resolution counts for pictures of the page</span></button>
   <button role="menuitem" id="printBtn" aria-label="Print at exact size">🖨 Print
     <span class="exsub">The browser's own dialog, trim only, vector text</span></button>
   <div class="exnote">Check</div>
@@ -1924,11 +1925,11 @@ const FCIcons = window.FCIcons;
   /* the same as a page: for Poster and for writing in both */
   const css = (s, B, z = 1) => { let t = ""; const k = (s.z || 1) / z * (s.v ? RAISE : 1); if (s.b !== undefined) t += `font-weight:${s.b ? Math.max(700, B.w) : 400};`; if (s.i !== undefined) t += `font-style:${s.i ? "italic" : "normal"};`; if ((s.u ?? B.u) || s.k) t += `text-decoration:${[(s.u ?? B.u) ? "underline" : "", s.k ? "line-through" : ""].filter(Boolean).join(" ")};`; if (s.c) t += `color:${s.c};-webkit-text-fill-color:${s.c};`; if (s.h) t += `background-color:${s.h};`; if (s.f) t += `font-family:${s.f};`; if (Math.abs(k - 1) > 1e-3) t += `font-size:${+k.toFixed(4)}em;`; if (s.v) t += `position:relative;top:${s.v > 0 ? -.55 : .25}em;line-height:0;`; return t; };
   function html(text, R, B, align = "left", edit = false) {
-    const P = paras(text, R), out = []; let open = false; const mid = align === "center" ? "margin-left:auto;margin-right:auto;" : align === "right" ? "margin-left:auto;" : "";
+    const P = paras(text, R), out = [], shut = "</div>"; let open = false; const mid = align === "center" ? "margin-left:auto;margin-right:auto;" : align === "right" ? "margin-left:auto;" : "";
     P.forEach((p, i) => {
-      if (!!p.l !== open) { out.push(open ? "</div>" : `<div style="width:fit-content;max-width:100%;text-align:start;${mid}">`); open = !!p.l; } const f = cut(R, p.a, p.b)[0]?.[2] || {}; const words = cut(R, p.a, p.b).map(q => { const c = css(q[2], B, p.z), t = esc(text.slice(q[0], q[1])); return c ? `<span style="${esc(c)}">${t}</span>` : edit ? `<span>${t}</span>` : t; }).join("");
+      if (!!p.l !== open) { out.push(open ? shut : `<div style="width:fit-content;max-width:100%;text-align:start;${mid}">`); open = !!p.l; } const f = cut(R, p.a, p.b)[0]?.[2] || {}; const words = cut(R, p.a, p.b).map(q => { const c = css(q[2], B, p.z), t = esc(text.slice(q[0], q[1])); return c ? `<span style="${esc(c)}">${t}</span>` : edit ? `<span>${t}</span>` : t; }).join("");
       const z = Math.abs(p.z - 1) > 1e-3 ? `font-size:${p.z}em;` : ""; out.push(p.l ? `<div data-p="${i}" dir="auto"${edit ? ` data-mark="${esc(p.mark)}"` : ""} style="${z}position:relative;padding-inline-start:${STEP * p.d}em${edit ? `;--at:${STEP * p.d - 2}em;--ink:${f.c || "inherit"}` : ""}">${edit ? "" : `<span style="position:absolute;inset-inline-start:${STEP * p.d - 2}em;width:1.5em;text-align:end;${esc(css({ c: f.c, b: f.b, f: f.f }, { ...B, u: false }))}">${esc(p.mark)}</span>`}${words || "<br/>"}</div>` : `<div data-p="${i}" dir="auto"${z ? ` style="${z}"` : ""}>${words || "<br/>"}</div>`);
-    }); if (open) out.push("</div>"); return out.join("");
+    }); if (open) out.push(shut); return out.join("");
   }
   window.FCRich = { plainMarks, of, put, tidy, at, cut, apply, splice, follow, paras, lay, svg, spans, html, css, rtlOf, style, fontOf, RISE, RAISE, STEP };
 })();
@@ -10809,6 +10810,8 @@ async function renderLayersToCanvas(layers, scale){
     if (l.fx && l.fx.glow && l.fx.glow.amt > 0){ const g = (l.fx.glow.size ?? 8) * 2; ox = Math.max(ox, g); oy = Math.max(oy, g); }
     // chromatic split offsets a few px
     if (l.fx && l.fx.chroma && l.fx.chroma.amt > 0){ const c = (l.fx.chroma.amt ?? 4) + 2; ox = Math.max(ox, c); oy = Math.max(oy, c); }
+    // the 3D look adds its shadows up: the first 1px, the next 2px, …
+    if (l.d3 && l.d3.on){ const d = Math.max(0, l.d3.depth ?? 8), n = Math.min(28, Math.max(3, Math.round(d))), r = (l.d3.style || "extrude") === "extrude" ? n*(n+1)/2 + d*2.5 + 4 : d*2 + 12; ox = Math.max(ox, r); oy = Math.max(oy, r); }
     // border / stroke are drawn around the edge
     const edge = Math.max((l.border && l.border !== "none") ? (l.borderW ?? 0) : 0, l.strokeW ?? 0);
     ox += edge; oy += edge;
@@ -11053,7 +11056,7 @@ function wireExportPref(sel, key, allowed){
   });
 }
 function wirePdfDpi(){ wireExportPref("#pdfDpi", PDF_DPI_KEY, PDF_DPI_CHOICES); }
-function wirePdfColor(){ wireExportPref("#pdfColor", PDF_COLOR_KEY, PDF_COLOR_MODES); }
+function wirePdfColor(){ wireExportPref("#pdfColor", PDF_COLOR_KEY, ["real", ...PDF_COLOR_MODES]); }
 wirePdfDpi();
 wirePdfColor();
 

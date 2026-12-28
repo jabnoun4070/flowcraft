@@ -389,7 +389,7 @@ def pdf(svg: str, w: float, h: float) -> bytes:
     mm = 25.4 / 96
     # nothing of the drawing may run or load anything
     page = f"""<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
-<style>@page{{size:{w * mm:.3f}mm {h * mm:.3f}mm;margin:0}}html,body{{margin:0;padding:0;overflow:hidden;height:{h - 0.6:.2f}px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}svg{{display:block;width:{w:.2f}px;height:{h:.2f}px}}</style>{re.sub(r"^\s*<[?]xml[^>]*>", "", svg)}"""
+<style>@page{{size:{w * mm:.3f}mm {h * mm:.3f}mm;margin:0}}html,body{{margin:0;padding:0;overflow:hidden;height:{h - 0.6:.2f}px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}body>svg{{display:block;width:{w:.2f}px;height:{h:.2f}px}}</style>{re.sub(r"^\s*<[?]xml[^>]*>", "", svg)}"""
     with tempfile.TemporaryDirectory(prefix="flowcraft-", ignore_cleanup_errors=True) as t:
         src, out = Path(t) / "page.html", Path(t) / "page.pdf"
         src.write_text(page, "utf-8")
