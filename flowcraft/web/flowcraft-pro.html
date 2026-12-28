@@ -27245,7 +27245,7 @@ const WORDS = {
     ["Check the drawing…", () => showTab("check")], ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
     ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
   help: () => [
-    ["Keyboard shortcuts", press("helpBtn"), "?"], ["Getting started", () => window.open("flowcraft-about.html#start", "_blank")], ["What is new, updates", () => window.open("flowcraft-about.html#updates", "_blank")], ["About FlowCraft", () => window.open("flowcraft-about.html", "_blank")]],
+    ["Keyboard shortcuts", press("helpBtn"), "?"], ["User guide (PDF)", () => window.open("guide.pdf", "_blank")], ["Getting started", () => window.open("flowcraft-about.html#start", "_blank")], ["What is new, updates", () => window.open("flowcraft-about.html#updates", "_blank")], ["About FlowCraft", () => window.open("flowcraft-about.html", "_blank")]],
 };
 const wordMenu = $("#wordMenu"); let wordOpen = null, wordWas = null;
 function shutWord(){ wordMenu.classList.remove("open"); document.querySelectorAll(".word.open").forEach(b => b.classList.remove("open")); wordOpen = null; }

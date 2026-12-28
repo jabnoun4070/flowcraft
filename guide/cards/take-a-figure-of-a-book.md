@@ -5,6 +5,11 @@ since: 2.3
 where: In Papershelf, on a figure: Change it in FlowCraft
 needs: Papershelf 2.5 or newer
 see: open-a-photographed-page
+chapter: The two together
+go: 
+ask: change figure book flowcraft edit shapes | modifier figure livre | تغيير شكل كتاب
+fr: Dans Papershelf, sur la figure, appuie sur « La modifier dans FlowCraft ».
+ar: في Papershelf، على الشكل، اختر تغييره في FlowCraft.
 ---
 
 **What.** The boxes, curves and words of a figure in a PDF become shapes.

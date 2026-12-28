@@ -5,6 +5,11 @@ since: 2.6
 where: Tools, Stencil for sandblasting. Or Export, Stencil
 needs: nothing
 see: draw-an-exam-figure
+chapter: Workshop
+go: 
+ask: stencil sandblast sandblasting mirror cut dxf millimetre film glass | pochoir sablage miroir decoupe dxf verre | قالب رمل مرآة قص زجاج
+fr: Dans FlowCraft, ouvre Outils, puis « Stencil for sandblasting ». Donne la largeur en millimètres et enregistre en DXF ou SVG.
+ar: في FlowCraft افتح الأدوات ثم «Stencil for sandblasting». حدد العرض بالمليمتر واحفظ DXF أو SVG.
 ---
 
 **What.** The chosen shapes, the whole page or a picture file become cutting lines in real millimetres. What is dark is blasted, the rest is protected.
