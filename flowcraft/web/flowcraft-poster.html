@@ -5420,7 +5420,7 @@ function snapResizeCorner(l, mx, my, exclude){
     return best;
   };
   let gx=null, gy=null;
-  for (const g of window.FC_RULERS && !FC_RULERS.hide ? FC_RULERS.lines() : []) g.v != null ? xs.unshift({t:g.v,a:0,b:C.h}) : ys.unshift({t:g.h,a:0,b:C.w});
+  for (const g of globalThis.FC_RULERS && !globalThis.FC_RULERS.hide ? FC_RULERS.lines() : []) g.v != null ? xs.unshift({t:g.v,a:0,b:C.h}) : ys.unshift({t:g.h,a:0,b:C.w});
   const sx = nearest(mx, xs); if (sx){ gx = sx.t; guides.push({ x1:sx.t, y1:Math.min(sx.a,my), x2:sx.t, y2:Math.max(sx.b,my) }); }
   const sy = nearest(my, ys); if (sy){ gy = sy.t; guides.push({ x1:Math.min(sy.a,mx), y1:sy.t, x2:Math.max(sy.b,mx), y2:sy.t }); }
   return { gx, gy, guides };
@@ -5450,7 +5450,7 @@ function snapLayer(l, x, y, exclude){
     for (const off of [0, l.w/2, l.w]){ const t = Math.round((x+off)/gs)*gs; vt.push({t, a:0, b:doc.canvas.h, grid:1}); }
     for (const off of [0, l.h/2, l.h]){ const t = Math.round((y+off)/gs)*gs; ht.push({t, a:0, b:doc.canvas.w, grid:1}); }
   }
-  const lx = window.FC_RULERS?.snapBox("v", x, l.w, TOL), ly = window.FC_RULERS?.snapBox("h", y, l.h, TOL); // lines pulled out of the rulers come first, and keep their exact place
+  const lx = globalThis.FC_RULERS?.snapBox("v", x, l.w, TOL), ly = globalThis.FC_RULERS?.snapBox("h", y, l.h, TOL); // lines pulled out of the rulers come first, and keep their exact place
   const sx = lx ? { val:x+lx.d, t:lx.at, a:0, b:C.h } : solve(x, l.w, vt), sy = ly ? { val:y+ly.d, t:ly.at, a:0, b:C.w } : solve(y, l.h, ht);
   if (sx){ x=sx.val; guides.push({ x1:sx.t, y1:Math.min(sx.a,y), x2:sx.t, y2:Math.max(sx.b,y+l.h) }); }
   if (sy){ y=sy.val; guides.push({ x1:Math.min(sy.a,x), y1:sy.t, x2:Math.max(sy.b,x+l.w), y2:sy.t }); }
@@ -6521,7 +6521,7 @@ function renderCanvasProps(P){
     <h4>Grid</h4>
     <div class="frow"><label class="checkline" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)"><input type="checkbox" id="cvGridOn" ${doc.grid?.on?"checked":""}> Show grid &amp; snap</label>
       <input class="fnum" type="number" id="cvGridSize" min="8" value="${doc.grid?.size??50}" style="width:56px" title="Grid spacing (px)"></div>
-    <div class="frow"><label class="checkline" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)" title="Ctrl+Alt+R. Drag a line out of a ruler; a click on a line gives its exact place"><input type="checkbox" id="cvRul" ${window.FC_RULERS?.on?"checked":""}> Rulers</label><button class="stbtn" id="cvCols" style="margin-left:auto">Margins, columns…</button></div>
+    <div class="frow"><label class="checkline" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)" title="Ctrl+Alt+R. Drag a line out of a ruler; a click on a line gives its exact place"><input type="checkbox" id="cvRul" ${globalThis.FC_RULERS?.on?"checked":""}> Rulers</label><button class="stbtn" id="cvCols" style="margin-left:auto">Margins, columns…</button></div>
     <div class="side-note" style="margin-top:8px">Nothing selected — click a layer on the poster or in the Layers list below. Drag empty poster space to rubber-band select.</div>`;
   $("#cvPreset").onchange = e=>{
     const p = CANVASES.find(x=>x.id===e.target.value);

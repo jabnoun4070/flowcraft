@@ -7020,7 +7020,7 @@ window.addEventListener("pointermove", e => {
       }
     }
     /* lines pulled out of the rulers come before other shapes */
-    if (window.FC_RULERS && (!e.altKey || d.altCopy)){
+    if (globalThis.FC_RULERS && (!e.altKey || d.altCopy)){
       const own = { x:mx1, y:my1, w:mx2-mx1, h:my2-my1 }, gx = FC_RULERS.snapBox("v", mx1, mx2-mx1, TH), gy = FC_RULERS.snapBox("h", my1, my2-my1, TH);
       if (gx) bestX = { d:gx.d, at:gx.at, o:own, line:true };
       if (gy) bestY = { d:gy.d, at:gy.at, o:own, line:true };
@@ -7181,7 +7181,7 @@ window.addEventListener("pointermove", e => {
     if ((!!state.lockWH !== !!e.shiftKey) && ow && oh){ const k = Math.max(W/ow, H/oh); W = ow*k; H = oh*k; if(dir.includes("w")) x = ox+ow-W; if(dir.includes("n")) y = oy+oh-H; }
     // Quantise the moving edges only. A rotated box has no meaningful grid to
     // land on, so it settles on whole pixels instead.
-    const q = (v, k) => s.rot ? Math.round(v) : (e.altKey || (state.lockWH ? !e.shiftKey : e.shiftKey) ? null : window.FC_RULERS?.near(k, v, 6/view.z)) ?? snap(v);
+    const q = (v, k) => s.rot ? Math.round(v) : (e.altKey || (state.lockWH ? !e.shiftKey : e.shiftKey) ? null : globalThis.FC_RULERS?.near(k, v, 6/view.z)) ?? snap(v);
     if (dir.includes("e")) W = q(x+W, "v") - x;
     if (dir.includes("s")) H = q(y+H, "h") - y;
     if (dir.includes("w")){ const nx = q(x, "v"); W = (x+W) - nx; x = nx; }
