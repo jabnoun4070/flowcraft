@@ -34,7 +34,7 @@ const MUST_FILL = {
   "flowcraft-proto.html":  ["#shapePal","#iconPal","#emojiPal"],
   "flowcraft-schema.html": [],
   "flowcraft-data.html":   [],
-  "flowcraft-hub.html":    ["#toolGrid","#exGrid"],
+  "flowcraft-hub.html":    ["#toolGrid"],
   "login.html":            [],
 };
 

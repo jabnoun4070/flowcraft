@@ -1,3 +1,23 @@
+# 1.3.0
+
+**New**
+- **61 templates** with real content, in a gallery with kinds and a search, and on the first page. Pro 33: diagrams, research, courses, exams, business. Poster 15, Schema 8, Prototype 5 with screens that are filled in and linked. In Pro a template never replaces a drawing: it gets a page of its own.
+- **Check**, a new tab in Pro, the figure doctor. It finds text that is too small, pale, covered or too long for its shape, objects over the edge, almost in line or almost the same size, duplicates, arrows that hold nothing, chart colours that some readers cannot tell apart and pictures with too few dots. *Repair all* is one step for Ctrl+Z. Export warns when something is hard to read.
+- **See it as others do**: the drawing in grey, or as a colour-blind reader sees it.
+- **Colours of the drawing**, in the Design tab when nothing is selected. Change one and everything that uses it changes, on one page or on all. Colours can have names. A new palette can be put on a finished drawing: pale tints stay pale.
+- **New charts.** Points with errors, violin, confusion matrix and radar are new; all others are drawn anew. Error bars from a column (“F1 sd”) or from repeated rows (SD, SEM, 95% interval), brackets of significance, single points, trend, log axis, a line of reference, own limits. Six palettes, five of them safe for colour-blind readers.
+- A chart keeps its own numbers now; a table on the drawing is no longer needed. A chart or a table can **follow a CSV file**: when the file changes, it is read again.
+- Arrow ends for UML: hollow triangle and hollow diamond.
+
+**Repaired**
+- A prototype was exported with empty screens.
+- An empty cell of a table was drawn as zero in a chart. It is a gap now. 0,85 is read as a number.
+- Spaces at the start of a line were lost, so programs in a drawing had no steps.
+- Text in a cylinder stood on its lid.
+
+**Changed**
+- Charts made before keep their colours, but have the new look.
+
 # 1.2.0
 
 **New in Pro**

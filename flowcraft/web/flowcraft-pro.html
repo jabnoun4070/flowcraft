@@ -2519,8 +2519,10 @@ function wrapText(s){
   measureCtx.font = fontStr(s);
   const maxW = Math.max(20, s.w - 16);
   const out = [];
-  for (const raw of String(s.text||"").split("\n")){
-    if (raw === "") { out.push(""); continue; }
+  for (const typed of String(s.text||"").split("\n")){
+    if (typed === "") { out.push(""); continue; }
+    /* SVG shows a run of spaces as one, so the steps of a program were lost. Hard spaces stay. */
+    const raw = typed.replace(/^ +/, m => "\u00a0".repeat(m.length)).replace(/ {2,}/g, m => "\u00a0".repeat(m.length-1) + " ");
     let line = "";
     for (const word of raw.split(" ")){
       if (measureCtx.measureText(word).width > maxW){ // break words longer than the shape at character level
@@ -2543,7 +2545,7 @@ function wrapText(s){
 function textMarkup(s){
   if (!s.text) return "";
   const lines = wrapText(s), lh = s.fontSize*1.3;
-  const cx = s.w/2, cy = s.h/2;
+  const cx = s.w/2, cy = s.h * ({ cylinder:.57, triangle:.64 }[s.type] || .5);      // below the lid, where a triangle is wide
   let x = cx, anchor = "middle";
   if (s.tAlign==="left"){ x=8; anchor="start"; }
   if (s.tAlign==="right"){ x=s.w-8; anchor="end"; }
@@ -3894,6 +3896,7 @@ function routePoints(c){
   return dedupe(pts);
 }
 const ARROW_LEN = { none:0, arrow:0, triangle:12, diamond:14, circle:9, bar:0 };
+const ARROW_ENDS = [["none","None"],["triangle","Full"],["arrow","Open"],["hollow","Hollow (UML: inherits)"],["diamond","Diamond (composition)"],["odiamond","Hollow diamond"],["circle","Dot"],["bar","Bar"]];
 function arrowMarkup(type, tip, dir, color, sw){
   const L = 11 + sw*1.5, Wd = 5.5 + sw;
   const [dx,dy] = dir, nx = -dy, ny = dx;
@@ -3905,6 +3908,7 @@ function arrowMarkup(type, tip, dir, color, sw){
       return `<polygon points="${p(tip.x,tip.y)} ${p(...b1)} ${p(...b2)}" fill="${color}"/>`; }
     case "diamond": { const m=[tip.x-dx*L/1.6, tip.y-dy*L/1.6], back=[tip.x-dx*L*1.25, tip.y-dy*L*1.25];
       return `<polygon points="${p(tip.x,tip.y)} ${p(m[0]+nx*Wd,m[1]+ny*Wd)} ${p(...back)} ${p(m[0]-nx*Wd,m[1]-ny*Wd)}" fill="${color}"/>`; }
+    case "hollow": case "odiamond": return arrowMarkup(type === "hollow" ? "triangle" : "diamond", tip, dir, color, sw).replace(`fill="${color}"/>`, `fill="#FFFFFF" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"/>`);
     case "circle": return `<circle cx="${tip.x-dx*5}" cy="${tip.y-dy*5}" r="${4.5+sw*.5}" fill="${color}"/>`;
     case "bar": return `<path d="M${p(tip.x+nx*Wd*1.2,tip.y+ny*Wd*1.2)} L${p(tip.x-nx*Wd*1.2,tip.y-ny*Wd*1.2)}" stroke="${color}" stroke-width="${sw*1.6}" stroke-linecap="round"/>`;
     default: return "";
@@ -9783,7 +9787,7 @@ function draw(s, D, measure) {
   /* ---- grids of numbers ---- */
   if (kind === "heatmap" || kind === "confusion") {
     const cm = kind === "confusion", R = labels.length, C = D.names.length, val = (r, c) => { const v = D.vals[c]?.[r]; return ok(v) ? v : null; }, all = D.vals.flat().filter(ok), lo = Math.min(...all), hi = Math.max(...all), two = !cm && lo < 0 && hi > 0, most = Math.max(Math.abs(lo), Math.abs(hi)) || 1;
-    const yT = s.yTitle ?? (cm ? "True class" : ""), xT = s.xTitle ?? (cm ? "Predicted class" : ""), lw = Math.min(W * .32, Math.max(...labels.map(l => wide(l)))) + fs * .8, x0 = lw + fs * .6 + (yT ? fs * 1.6 : 0), bot = H - fs * .6;
+    const yT = s.yTitle || (cm ? "True class" : ""); let xT = s.xTitle || (cm ? "Predicted class" : ""), lw = Math.min(W * .32, Math.max(...labels.map(l => wide(l)))) + fs * .8, x0 = lw + fs * .6 + (yT ? fs * 1.6 : 0), bot = H - fs * .6;
     let cw = (W - x0 - fs * .8) / C; const turn = D.names.some(n => wide(n) > cw - 4), hh = (turn ? Math.min(H * .3, Math.max(...D.names.map(n => wide(n))) * .72 + fs) : fs * 1.6), xb = xT ? fs * 1.8 : 0;
     let rh = (bot - top - hh - xb) / R; if (cm || s.square) cw = rh = Math.max(4, Math.min(cw, rh));
     if (!(rh > 1.5 && cw > 1.5)) return back + T(W / 2, H / 2, "Make the chart larger", { c: FAINT });
@@ -9795,8 +9799,9 @@ function draw(s, D, measure) {
         m += `<rect x="${f1(gx + c * cw)}" y="${f1(y0 + r * rh)}" width="${f1(Math.max(.4, cw - 1))}" height="${f1(Math.max(.4, rh - 1))}" fill="${fill}"/>`;
         if (v == null) continue; const pct = (part * 100).toFixed(s.dec && s.dec !== "auto" ? +s.dec : part >= .995 || part < .0005 ? 0 : 1) + "%", how = s.norm || (cm ? "row" : ""), big = cm ? (how === "count" ? num(v) : pct) : num(v), z = Math.min(fs * (cm ? 1.1 : 1), rh * .5, (cw - 4) / Math.max(1, wide(big, 1, 600))), second = cm && how === "both" && rh > z * 2.6;
         if (z >= fs * .5) m += T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * (second ? .05 : .35), big, { z, b: cm && r === c ? 700 : 500, c: on(fill) }) + (second ? T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * 1.05, num(v), { z: z * .8, c: on(fill) }) : ""); } }
-    if (cm) { const hit = labels.reduce((a, _, i) => a + (i < C ? val(i, i) || 0 : 0), 0), tot = labels.reduce((a, _, r) => a + sum(r), 0); if (s.score !== false && R === C && tot) m += T(gx + cw * C - 1, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4, `Accuracy ${(hit / tot * 100).toFixed(1)}%`, { a: "end", b: 600, c: SOFT }); }
-    if (xT) m += T(cm && s.score !== false ? gx : gx + cw * C / 2, cm ? Math.min(H - fs * .5, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4) : H - fs * .6, xT, { b: 600, a: cm && s.score !== false ? "start" : "middle" });
+    if (cm) { const hit = labels.reduce((a, _, i) => a + (i < C ? val(i, i) || 0 : 0), 0), tot = labels.reduce((a, _, r) => a + sum(r), 0), y = Math.min(H - fs * .5, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4), all = cw * C; let q = s.score !== false && R === C && tot ? `Accuracy ${(hit / tot * 100).toFixed(1)}%` : ""; const both = () => wide(xT, fs, 600) + wide(q, fs, 600) + fs * 1.5 <= all; if (q && !both() && !s.xTitle) xT = "Predicted"; if (q && !both()) q = "";
+      m += T(q ? gx : gx + all / 2, y, xT, { b: 600, a: q ? "start" : "middle" }) + (q ? T(gx + all - 1, y, q, { a: "end", b: 600 }) : ""); }
+    else if (xT) m += T(gx + cw * C / 2, H - fs * .6, xT, { b: 600 });
     if (yT) { const x = gx - lw - fs * .5, y = y0 + rh * R / 2; m += T(Math.max(fs, x), y, yT, { b: 600, r: -90 }); }
     return m;
   }
@@ -23214,9 +23219,9 @@ function renderFormatBody(){
       <div class="frow"><label>Line</label><select class="fsel" data-c="style">
         ${["straight","elbow","curve"].map(v=>`<option ${conn.style===v?"selected":""}>${v}</option>`).join("")}</select></div>
       <div class="frow"><label>Start arrow</label><select class="fsel" data-c="startArrow">
-        ${["none","arrow","triangle","diamond","circle","bar"].map(v=>`<option ${conn.startArrow===v?"selected":""}>${v}</option>`).join("")}</select></div>
+        ${ARROW_ENDS.map(([v,l])=>`<option value="${v}" ${conn.startArrow===v?"selected":""}>${l}</option>`).join("")}</select></div>
       <div class="frow"><label>End arrow</label><select class="fsel" data-c="endArrow">
-        ${["none","arrow","triangle","diamond","circle","bar"].map(v=>`<option ${conn.endArrow===v?"selected":""}>${v}</option>`).join("")}</select></div>
+        ${ARROW_ENDS.map(([v,l])=>`<option value="${v}" ${conn.endArrow===v?"selected":""}>${l}</option>`).join("")}</select></div>
       <div class="frow"><label>Color</label><input type="color" data-c="stroke" value="${conn.stroke}"></div>
       <div class="frow"><label>Width</label><input type="range" min="1" max="10" step="0.5" data-c="strokeW" value="${conn.strokeW}"><span class="val">${conn.strokeW}</span></div>
       <div class="frow"><label>Dash</label><select class="fsel" data-c="dash">${["solid","dashed","dotted"].map(v=>`<option ${conn.dash===v?"selected":""}>${v}</option>`).join("")}</select></div>
@@ -26714,7 +26719,8 @@ function readable(h, back, want = 4.5) {
 /** New colours for a drawing. Colours of one hue stay a family: a pale tint stays pale. Greys, black and white stay. `used`: [{ color, count }] → Map(old, new). */
 function restyle(used, list) {
   const fam = [], out = new Map();
-  for (const u of [...used].sort((a, b) => b.count - a.count)) { const [l, c, h] = lch(u.color); if (c < .028 || c < .045 && l > .97) continue; let f = fam.find(q => Math.min(Math.abs(q.h - h), 360 - Math.abs(q.h - h)) < 24); if (!f) fam.push(f = { h, n: 0, all: [] }); f.n += u.count * (c > .08 ? 2 : 1); f.all.push([u.color, l, c]); }
+  for (const u of [...used].sort((a, b) => b.count - a.count)) { const [l, c, h] = lch(u.color); if (c < (l > .85 ? .012 : .04)) continue;      // a pale tint has little colour and still is one; ink with a breath of blue is ink
+    let f = fam.find(q => Math.min(Math.abs(q.h - h), 360 - Math.abs(q.h - h)) < 24); if (!f) fam.push(f = { h, n: 0, all: [] }); f.n += u.count * (c > .08 ? 2 : 1); f.all.push([u.color, l, c]); }
   fam.sort((a, b) => b.n - a.n).forEach((f, i) => { const [L, K, H] = lch(list[i % list.length]), top = f.all.reduce((a, b) => b[2] > a[2] ? b : a); for (const [old, l, c] of f.all) out.set(old.toLowerCase(), c > top[2] * .82 && Math.abs(l - top[1]) < .12 ? list[i % list.length].toUpperCase() : ofLch(l > .85 ? l : (l + L) / 2, Math.min(K * 1.1, K < .03 ? K : c * Math.min(1.25, K / Math.max(.06, top[2]))), H)); });
   return out;
 }
@@ -26741,7 +26747,7 @@ const FCColour = window.FCColour;
 const K = () => root.FCColour, cut = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 26 ? t.slice(0, 25) + "…" : t; };
 const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 const inside = (a, b, g = 1) => a.x >= b.x - g && a.y >= b.y - g && a.x + a.w <= b.x + b.w + g && a.y + a.h <= b.y + b.h + g;
-const BODY = q => !["text", "icon", "line", "image", "emoji", "equation"].includes(q.type), OPAQUE = q => BODY(q) && K().HEX.test(q.fill || "") && (q.opacity ?? 1) > .6 && q.fillType !== "gradient";
+const BODY = q => !["text", "icon", "line", "image", "emoji", "equation", "frame"].includes(q.type) && !(q.fill === "none" && q.stroke === "none"), OPAQUE = q => (BODY(q) || q.type === "frame") && K().HEX.test(q.fill || "") && (q.opacity ?? 1) > .6 && q.fillType !== "gradient";
 const say = (n, one, more) => n + " " + (n === 1 ? one : more);
 
 function examine(d) {
@@ -26749,13 +26755,13 @@ function examine(d) {
   const named = l => l.map(t => "“" + cut(t.text) + "”").slice(0, 3).join(", ") + (l.length > 3 ? " and " + (l.length - 3) + " more" : "");
 
   /* text that is too small. On a measured page the size is real; journals ask for 6 to 7 points at least */
-  { const least = mm ? 8 : d.page ? Math.max(9, d.page.h / 50) : 9, small = d.texts.filter(t => t.px < least - .05 && t.text.trim()), own = new Map();
+  { const least = mm ? 8 : d.page ? Math.max(9, d.page.h / 52) : 9, small = d.texts.filter(t => t.px < least - .05 && t.text.trim()), own = new Map();
     for (const t of small) { const k = t.conn != null ? "c" + t.conn : t.id; if (!own.has(k)) own.set(k, t); }
     if (own.size) { const l = [...own.values()], m = Math.min(...l.map(t => t.px)); add({ kind: "small", bad: true, title: `${say(own.size, "text is", "texts are")} too small`, note: `${named(l)}. ${mm ? `The smallest is ${(m * .75).toFixed(1)} points; print needs 6 or more.` : `The smallest is ${Math.round(m)} pixels.`}`, ids: l.filter(t => t.id != null).map(t => t.id), conn: l.find(t => t.conn != null)?.conn,
       fix() { for (const t of l) { if (t.conn != null) { const c = d.conns.find(c => c.id === t.conn); if (c) c.lSize = Math.ceil(least * 2) / 2; continue; } const q = byId(t.id); if (!q) continue; if (q.type === "chart") q.fs = Math.max(q.fs || 11, least / .9); else q.fontSize = Math.ceil(least * (q.fontSize || 14) / t.px * 2) / 2; } } }); } }
 
   /* text that is hard to see */
-  { const weak = []; for (const t of d.texts) { if (!t.text.trim() || !C.HEX.test(t.color || "")) continue; const me = t.id != null ? byId(t.id) : null; if (me && (me.type === "chart" || me.type === "icon")) continue; let back = null, i = me ? at.get(me.id) : S.length - 1; const mid = { x: t.x + t.w / 2 - .5, y: t.y + t.h / 2 - .5, w: 1, h: 1 };
+  { const weak = []; for (const t of d.texts) { if (!t.text.trim() || !C.HEX.test(t.color || "") || t.px > 60 && t.text.trim().length < 3) continue; const me = t.id != null ? byId(t.id) : null; if (me && (me.type === "chart" || me.type === "icon")) continue; let back = null, i = me ? at.get(me.id) : S.length - 1; const mid = { x: t.x + t.w / 2 - .5, y: t.y + t.h / 2 - .5, w: 1, h: 1 };
       for (; i >= 0; i--) { const q = S[i]; if (!inside(mid, box.get(q.id), 0)) continue; if (q.type === "image" || q.fillType === "gradient" || q.pattern?.on) { back = 0; break; } if (OPAQUE(q)) { back = q.fill; break; } }
       if (back === 0) continue; if (!back) back = d.page?.bg && C.HEX.test(d.page.bg) ? d.page.bg : "#FFFFFF"; const need = t.px >= 24 || t.px >= 18.6 && t.bold ? 3 : 4.5, r = C.contrast(t.color, back); if (r < need) weak.push({ ...t, back, r, need }); }
     const own = [...new Map(weak.map(t => [(t.conn != null ? "c" + t.conn : t.id) + t.color, t])).values()];
@@ -26791,18 +26797,18 @@ function examine(d) {
     if (sz.size) add({ kind: "size", title: `${say(sz.size, "object has", "objects have")} almost the size of ${sz.size === 1 ? "another" : "others"}`, note: "The same size looks intended.", ids: [...sz], fix() { for (const m of sizes) { m.q[m.p] += (m.q[m.l] - m.to) / 2; m.q[m.l] = m.to; } } }); }
 
   /* arrows that end beside a shape */
-  { const l = []; for (const c of d.conns) for (const w of ["from", "to"]) { const e = c[w]; if (e.shapeId != null) continue; let best = null; for (const q of S) { if (!BODY(q) && q.type !== "image" && q.type !== "text") continue; const b = box.get(q.id), dx = Math.max(b.x - e.x, 0, e.x - b.x - b.w), dy = Math.max(b.y - e.y, 0, e.y - b.y - b.h), r = Math.hypot(dx, dy); if (r < 18 && (!best || r < best.r) && c[w === "from" ? "to" : "from"].shapeId !== q.id) best = { q, r, b }; } if (best) l.push({ c, w, ...best }); }
+  { const l = []; for (const c of d.conns) for (const w of ["from", "to"]) { const e = c[w]; if (e.shapeId != null || c[w === "from" ? "to" : "from"].shapeId == null) continue; let best = null; for (const q of S) { if (!BODY(q) && q.type !== "image") continue; const b = box.get(q.id), dx = Math.max(b.x - e.x, 0, e.x - b.x - b.w), dy = Math.max(b.y - e.y, 0, e.y - b.y - b.h), r = Math.hypot(dx, dy); if (r < 18 && (!best || r < best.r) && c[w === "from" ? "to" : "from"].shapeId !== q.id) best = { q, r, b }; } if (best) l.push({ c, w, ...best }); }
     if (l.length) add({ kind: "loose", title: `${say(l.length, "arrow ends", "arrows end")} beside a shape without holding it`, note: "When the shape moves, the arrow stays behind.", ids: [], conn: l[0].c.id, fix() { for (const { c, w, b, q } of l) { const e = c[w], s = [["w", Math.abs(e.x - b.x)], ["e", Math.abs(e.x - b.x - b.w)], ["n", Math.abs(e.y - b.y)], ["s", Math.abs(e.y - b.y - b.h)]].sort((x, y) => x[1] - y[1])[0][0]; c[w] = { shapeId: q.id, side: s }; } } }); }
 
   /* colours of a chart that some readers cannot tell apart */
-  { const l = []; for (const q of S) if (q.type === "chart" && !["heatmap", "confusion", "histogram"].includes(q.kind)) { const u = d.colours?.(q) || []; let worst = 9, how = ""; for (const h of ["deutan", "protan", "grey"]) for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) { const v = C.apart(C.seen(u[i], h), C.seen(u[j], h)) * (h === "grey" ? 1.6 : 1); if (v < worst) { worst = v; how = h; } } if (worst < .075) l.push({ q, how }); }
-    if (l.length) add({ kind: "colours", title: `${say(l.length, "chart has", "charts have")} colours that look alike`, note: l[0].how === "grey" ? "On a grey print they are the same." : "About 1 man in 12 sees red and green poorly.", ids: l.map(o => o.q.id), fix() { for (const { q } of l) { delete q.colors; q.pal = "safe"; q.marks = true; } } }); }
+  { const l = []; for (const q of S) if (q.type === "chart" && !["heatmap", "confusion", "histogram"].includes(q.kind)) { const u = d.colours?.(q) || []; let worst = 9; for (const h of ["deutan", "protan"]) for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) { const v = C.apart(C.seen(u[i], h), C.seen(u[j], h)); if (v < worst) worst = v; } if (worst < .075) l.push({ q }); }
+    if (l.length) add({ kind: "colours", title: `${say(l.length, "chart has", "charts have")} colours that look alike`, note: "About 1 man in 12 sees red and green poorly.", ids: l.map(o => o.q.id), fix() { for (const { q } of l) { delete q.colors; q.pal = "safe"; q.marks = true; } } }); }
 
   /* pictures with too few dots */
   if (mm && d.images) { const l = S.filter(q => q.type === "image" && d.images[q.id] && d.images[q.id] / (q.w / 96) < 150); if (l.length) add({ kind: "dots", title: `${say(l.length, "picture is", "pictures are")} not sharp enough for print`, note: `${Math.round(Math.min(...l.map(q => d.images[q.id] / (q.w / 96))))} dots per inch; 300 is good. Use a larger picture or make it smaller.`, ids: l.map(q => q.id) }); }
 
   /* sizes of text that differ by a hair */
-  { const own = S.filter(q => String(q.text || "").trim() && +q.fontSize > 0 && !["chart", "table", "ml"].includes(q.type)), n = new Map(); own.forEach(q => n.set(q.fontSize, (n.get(q.fontSize) || 0) + 1)); const v = [...n.keys()].sort((a, b) => a - b), to = new Map(); for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] <= Math.max(1, v[i] * .07) && !to.has(v[i - 1])) { const a = v[i - 1], b = v[i]; n.get(a) > n.get(b) ? to.set(b, a) : to.set(a, b); }
+  { const own = S.filter(q => String(q.text || "").trim() && +q.fontSize > 0 && !["chart", "table", "ml"].includes(q.type)), n = new Map(); own.forEach(q => n.set(q.fontSize, (n.get(q.fontSize) || 0) + 1)); const v = [...n.keys()].sort((a, b) => a - b), to = new Map(); for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] <= Math.max(.5, v[i] * .045) && !to.has(v[i - 1])) { const a = v[i - 1], b = v[i]; n.get(a) > n.get(b) ? to.set(b, a) : to.set(a, b); }
     if (to.size) { const l = own.filter(q => to.has(q.fontSize)); add({ kind: "sizes", title: `Text sizes ${[...to].slice(0, 2).map(([a, b]) => `${a} and ${b}`).join(", ")} are almost equal`, note: `The drawing has ${n.size} sizes of text. Two or three are calmer.`, ids: l.map(q => q.id), fix() { for (const q of l) q.fontSize = to.get(q.fontSize); } }); } }
   return out.sort((a, b) => !!b.bad - !!a.bad);
 }
@@ -26814,8 +26820,14 @@ const FCDoctor = window.FCDoctor;
    A colour is shared by all that use it: change it once and all of them change. It needs no preparation and works on old drawings. */
 const NOT_COLOUR = new Set(["href","text","data","sheet","snapshot","csv","title","font","name","src","corners","subpaths","wps","params"]);
 function eachColour(fn, list = [...state.shapes, ...state.conns]){
-  const go = (o, top) => { for (const k of Object.keys(o)){ if (NOT_COLOUR.has(k)) continue; const v = o[k]; if (typeof v === "string"){ if (v.length === 7 && FCColour.HEX.test(v)){ const n = fn(v, k, top); if (n && n !== v) o[k] = n; } } else if (v && typeof v === "object") go(v, top); } };
-  for (const o of list) go(o, o);
+  const go = (o, top) => { for (const k of Object.keys(o)){ if (NOT_COLOUR.has(k) || k === "tColor" && (o.type === "chart" || o.type !== "table" && !String(o.text || "").trim()) || k === "colors") continue; const v = o[k]; if (typeof v === "string"){ if (v.length === 7 && FCColour.HEX.test(v)){ const n = fn(v, k, top); if (n && n !== v) o[k] = n; } } else if (v && typeof v === "object") go(v, top); } };
+  for (const o of list){ go(o, o);
+    /* The colours of a chart come from its palette. The first change gives it colours of its own. */
+    if (o.type === "chart"){ const all = o.colors?.length ? o.colors : (FCChart.PALETTES[o.pal] || FCChart.PALETTES.classic).list, n = chartColours(o).length; let own = null; for (let i = 0; i < n; i++){ const v = fn(all[i], "colors", o); if (v && v !== all[i]){ own = own || [...all]; own[i] = v; } } if (own) o.colors = own; } }
+}
+/** The colours a chart really shows. */
+function chartColours(q){
+  const D = chartData(q); if (!D) return []; const n = ["pie","donut"].includes(q.kind) ? D.labels.length : ["box","violin"].includes(q.kind) ? FCChart.groups(D).length : ["heatmap","confusion","histogram"].includes(q.kind) ? 1 : FCChart.series(D, q).list.length, l = q.colors?.length ? q.colors : (FCChart.PALETTES[q.pal] || FCChart.PALETTES.classic).list; return l.slice(0, Math.min(n, l.length));
 }
 function usedColours(){
   const m = new Map(); eachColour((v, k, o) => { const c = v.toLowerCase(), e = m.get(c) || { color:c, count:0, ids:new Set() }; e.count++; e.ids.add(o.from ? "c" + o.id : o.id); m.set(c, e); });
@@ -26859,7 +26871,7 @@ function doctorRun(){
   for (const c of state.conns) if (c.label){ const el = [...connLayer.querySelectorAll("text")].find(e => e.textContent === c.label); if (el) texts.push({ conn:c.id, ...un(el.getBoundingClientRect()), px:c.lSize || 12, color:c.lColor || c.stroke, text:c.label, bold:c.lBold !== false }); }
   const pg = state.page, def = pg && PAGES.find(k => k[0] === pg.kind), images = {}; for (const el of shapeLayer.querySelectorAll("image")){ const g = el.closest(".shape"); if (g && imgDots.has(el.getAttribute("href"))) images[g.dataset.id] = imgDots.get(el.getAttribute("href")); else if (g) askDots(el.getAttribute("href")); }
   return FCDoctor.examine({ shapes:state.shapes, conns:state.conns, texts, images, box:q => shapesBBox([q]) || q, page:pg ? { ...pg, mm:!!def && def[4] === "mm" } : null, fit:fitIntoPage,
-    colours:q => { const D = chartData(q); if (!D) return []; const n = ["pie","donut"].includes(q.kind) ? D.labels.length : ["box","violin"].includes(q.kind) ? 0 : FCChart.series(D, q).list.length, l = q.colors?.length ? q.colors : (FCChart.PALETTES[q.pal] || FCChart.PALETTES.classic).list; return l.slice(0, Math.min(n, l.length)); } });
+    colours:q => ["box","violin"].includes(q.kind) ? [] : chartColours(q) });
 }
 const imgDots = new Map();
 function askDots(h){ if (!h || imgDots.has(h)) return; imgDots.set(h, 0); const i = new Image(); i.onload = () => { imgDots.set(h, i.naturalWidth); doctorSoon(); }; i.src = h; }
@@ -26890,6 +26902,7 @@ function doctorShow(){
   if (q("[data-dml]")) q("[data-dml]").onclick = e => { menuAt = e.target.getBoundingClientRect(); $("#lintBtn").click(); };
 }
 function setSeeAs(how){
+  if ($("#right").dataset.tab === "check") setTimeout(doctorShow);
   seeAs = FCColour.SEEN[how] ? how : ""; let f = document.getElementById("seeAsF");
   if (seeAs){ if (!f){ f = el("filter", { id:"seeAsF", x:"0", y:"0", width:"1", height:"1" }); svg.querySelector("defs").appendChild(f); } f.innerHTML = FCColour.filter(seeAs); }
   for (const l of ["paperLayer","frameLayer","connLayer","shapeLayer"]){ const n = document.getElementById(l); if (n) seeAs ? n.setAttribute("filter", "url(#seeAsF)") : n.removeAttribute("filter"); }
@@ -27353,77 +27366,11 @@ window.FC_TOOL = { tool:"pro", label:"diagram",
 <script type="module" src="./flowcraft-cloud-ui-pro.js"></script>
 <script type="module">
 import { FCStarters } from "./flowcraft-starters.js";
+import { PRO, buildPro } from "./flowcraft-templates-pro.js";
 
-/* ---- FlowCraft Pro starters ---- */
-FCStarters.register("pro", [
-  { id:"flowchart", name:"Flowchart", note:"Start → decision → end",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="70" y="8" width="50" height="16" rx="4" fill="#E7F6EE" stroke="#2EA26B" stroke-width="1.5"/><line x1="95" y1="24" x2="95" y2="34" stroke="#8B93A5" stroke-width="1.5"/><rect x="60" y="34" width="70" height="18" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><line x1="95" y1="52" x2="95" y2="60" stroke="#8B93A5" stroke-width="1.5"/><path d="M95 60 L125 72 L95 84 L65 72 Z" fill="#FFF6E5" stroke="#E8A33D" stroke-width="1.5"/></svg>`,
-    build(){
-      pushHistory();
-      const mk=(t,x,y,w,h,text,fill)=>{ const s=makeShape({t,w,h,text,fill},x,y); state.shapes.push(s); return s; };
-      const a=mk("rounded",300,120,150,54,"Start","#E7F6EE");
-      const b=mk("rect",300,240,170,60,"Do the thing","#FFFFFF");
-      const c=mk("diamond",300,380,160,90,"Looks right?","#FFF6E5");
-      const d=mk("rounded",520,520,150,54,"Done","#E7F6EE");
-      const e=mk("rect",90,520,150,56,"Fix it","#FEECEC");
-      const link=(f,t,label="")=>state.conns.push({id:state.nextId++,
-        from:{shapeId:f.id,side:"s"},to:{shapeId:t.id,side:"n"},style:"elbow",
-        stroke:"#3B4252",strokeW:1.8,dash:"solid",startArrow:"none",endArrow:"triangle",label});
-      link(a,b); link(b,c); link(c,d,"yes"); link(c,e,"no"); link(e,b);
-      renderAll(); fitAll();
-    } },
-
-  { id:"architecture", name:"System architecture", note:"Client, API, database",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="20" width="40" height="18" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="8" y="54" width="40" height="18" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="70" y="36" width="44" height="20" rx="4" fill="#F0EBFF" stroke="#7A5CFF" stroke-width="1.5"/><rect x="136" y="14" width="46" height="18" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><rect x="136" y="58" width="46" height="18" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><line x1="48" y1="29" x2="70" y2="44" stroke="#8B93A5" stroke-width="1.5"/><line x1="48" y1="63" x2="70" y2="50" stroke="#8B93A5" stroke-width="1.5"/><line x1="114" y1="44" x2="136" y2="23" stroke="#8B93A5" stroke-width="1.5"/><line x1="114" y1="48" x2="136" y2="67" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
-    build(){
-      pushHistory();
-      const mk=(x,y,w,h,text,fill)=>{ const s=makeShape({t:"rect",w,h,text,fill},x,y); state.shapes.push(s); return s; };
-      const web=mk(160,110,150,60,"Web client","#EAF0FF");
-      const mob=mk(160,220,150,60,"Mobile app","#EAF0FF");
-      const api=mk(430,165,170,66,"API gateway","#F0EBFF");
-      const svc1=mk(690,90,160,58,"Auth service","#FFFFFF");
-      const svc2=mk(690,200,160,58,"Core service","#FFFFFF");
-      const db=mk(940,165,150,64,"PostgreSQL","#E9F8F0");
-      const link=(f,t)=>state.conns.push({id:state.nextId++,
-        from:{shapeId:f.id,side:"e"},to:{shapeId:t.id,side:"w"},style:"elbow",
-        stroke:"#3B4252",strokeW:1.8,dash:"solid",startArrow:"none",endArrow:"triangle",label:""});
-      link(web,api); link(mob,api); link(api,svc1); link(api,svc2); link(svc1,db); link(svc2,db);
-      renderAll(); fitAll();
-    } },
-
-  { id:"mindmap", name:"Mind map", note:"Central idea with branches",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="66" y="36" width="58" height="24" rx="4" fill="#F0EBFF" stroke="#7A5CFF" stroke-width="1.5"/><rect x="6" y="8" width="44" height="16" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><rect x="140" y="8" width="44" height="16" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><rect x="6" y="72" width="44" height="16" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><rect x="140" y="72" width="44" height="16" rx="4" fill="#fff" stroke="#8B93A5" stroke-width="1.5"/><line x1="66" y1="44" x2="50" y2="20" stroke="#8B93A5" stroke-width="1.5"/><line x1="124" y1="44" x2="140" y2="20" stroke="#8B93A5" stroke-width="1.5"/><line x1="66" y1="54" x2="50" y2="78" stroke="#8B93A5" stroke-width="1.5"/><line x1="124" y1="54" x2="140" y2="78" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
-    build(){
-      pushHistory();
-      const mk=(x,y,w,h,text,fill)=>{ const s=makeShape({t:"rounded",w,h,text,fill},x,y); state.shapes.push(s); return s; };
-      const c=mk(480,300,180,70,"Central idea","#F0EBFF");
-      const around=[["Branch one",200,150],["Branch two",760,150],["Branch three",200,450],["Branch four",760,450]];
-      around.forEach(([t,x,y])=>{
-        const n=mk(x,y,150,56,t,"#FFFFFF");
-        state.conns.push({id:state.nextId++,from:{shapeId:c.id,side:"c"},to:{shapeId:n.id,side:"c"},
-          style:"curve",stroke:"#7A5CFF",strokeW:1.8,dash:"solid",startArrow:"none",endArrow:"none",label:""});
-      });
-      renderAll(); fitAll();
-    } },
-
-  { id:"swimlane", name:"Swimlanes", note:"Process across teams",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="10" width="174" height="24" fill="#fff" stroke="#D3D8E3"/><rect x="8" y="36" width="174" height="24" fill="#FAFBFD" stroke="#D3D8E3"/><rect x="8" y="62" width="174" height="24" fill="#fff" stroke="#D3D8E3"/><rect x="30" y="15" width="44" height="14" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="80" y="41" width="44" height="14" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/><rect x="130" y="67" width="44" height="14" rx="4" fill="#EAF0FF" stroke="#3D6BFF" stroke-width="1.5"/></svg>`,
-    build(){
-      pushHistory();
-      const lanes=["Customer","Support","Engineering"];
-      lanes.forEach((name,i)=>{
-        const y=140+i*170;
-        const lane=makeShape({t:"rect",w:900,h:150,text:"",fill:i%2?"#FAFBFD":"#FFFFFF"},520,y);
-        lane.stroke="#D3D8E3"; state.shapes.push(lane);
-        const lbl=makeShape({t:"text",w:150,h:30,text:name},130,y-50);
-        lbl.fontSize=15; lbl.bold=true; state.shapes.push(lbl);
-      });
-      [["Reports issue",320,140],["Triages",620,310],["Ships fix",920,480]].forEach(([t,x,y])=>{
-        state.shapes.push(makeShape({t:"rounded",w:160,h:56,text:t,fill:"#EAF0FF"},x,y));
-      });
-      renderAll(); fitAll();
-    } },
-]);
+/* ---- the templates of Pro ---- */
+FCStarters.register("pro", PRO.map(t => ({ ...t, build: () => buildPro(t) })),
+  [["a4", "Blank A4"], ["slide", "Blank slide"], ["col1", "Blank figure, one column"], ["col2", "Blank figure, two columns"]].map(([k, name]) => ({ id:"", name, build(){ if (state.shapes.length || state.conns.length) addPage(); setPage(k); fitAll(); } })));
 
 /* Registering a gallery is not opening one. `maybeShow()` reads `_sets[_tool]`
    and `_tool` is set by `init()` — which no app in this repo called, so `_tool`
@@ -27431,12 +27378,6 @@ FCStarters.register("pro", [
    time. Four apps' first-run experience and the Hub's `?starter=<id>` deep
    links had never worked (rule 143). Poster, Proto and Schema need the same
    three lines; see PRO-AUDIT.md. */
-/* A new shape has no border, so the white boxes of the examples were invisible
-   on the white page. The examples draw theirs. */
-for (const s of FCStarters._sets.pro || []) {
-  const build = s.build;
-  s.build = () => { build(); state.shapes.forEach(x => { if (x.type !== "text" && x.type !== "table" && (!x.stroke || x.stroke === "none")) x.stroke = "#8B93A5"; }); renderAll(); };
-}
 FCStarters.init({
   tool: "pro",
   isEmpty: () => !state.shapes.length && !(state.conns || []).length,

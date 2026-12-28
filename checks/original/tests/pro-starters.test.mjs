@@ -54,10 +54,10 @@ function runBlock({ shapes = [], conns = [], readyAlready = false, deepLink = fa
   };
   const state = { shapes, conns, nextId: 1 };
   const run = new Function("FCStarters", "window", "state", "doc", "makeShape",
-    "pushHistory", "renderAll", "fitAll", "svg", "toWorld", "measureCtx",
+    "pushHistory", "renderAll", "fitAll", "svg", "toWorld", "measureCtx", "PRO", "buildPro",
     block + "\nreturn null;");
   run(FCStarters, win, state, { pages: [], cur: 0 }, () => ({}), () => {}, () => {}, () => {},
-      {}, () => ({ x: 0, y: 0 }), { measureText: () => ({ width: 40 }) });
+      {}, () => ({ x: 0, y: 0 }), { measureText: () => ({ width: 40 }) }, [{ id: "flowchart", name: "Flowchart" }], () => {});
   return { calls, fire: () => (listeners["fc-ready"] || []).forEach(fn => fn({ type: "fc-ready" })) };
 }
 
@@ -123,7 +123,7 @@ t("the app announces readiness exactly once, and the announcement is reachable",
 });
 
 t("every id the Hub deep-links to for Pro is a starter Pro registers", () => {
-  const ids = [...block.matchAll(/\bid:\s*"([^"]+)"/g)].map(m => m[1]);
+  const ids = [...readFileSync(new URL("../flowcraft-templates-pro.js", import.meta.url), "utf8").matchAll(/^add\("([\w-]+)"/gm)].map(m => m[1]);
   for (const want of ["flowchart", "architecture"])       // flowcraft-hub.html's EX table
     a(ids.includes(want), `the Hub links ?starter=${want} and Pro has no such starter`);
 });

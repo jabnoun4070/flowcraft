@@ -141,8 +141,11 @@ a{color:inherit;text-decoration:none}
   transition:transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s;
 }
 .ex:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
-.ex .thumb{height:132px;background:var(--line-2);border-bottom:1px solid var(--line);
-  display:grid;place-items:center;overflow:hidden}
+.ex .thumb{height:150px;padding:8px;background:var(--line-2);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.ex .thumb img{max-width:100%;max-height:134px;border-radius:3px;box-shadow:0 1px 5px rgba(23,26,33,.16);display:block}
+.tcats{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 16px}
+.tcats button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card,#fff);color:inherit;cursor:pointer}
+.tcats button:hover{border-color:#3D6BFF} .tcats button.on{background:#EAF0FF;border-color:#3D6BFF;color:#2C50CC}
 .ex .body{padding:14px 15px}
 .ex h4{font-size:14px;margin:0 0 4px;font-weight:650}
 .ex p{font-size:12.5px;color:var(--ink-3);margin:0;line-height:1.5}
@@ -233,7 +236,8 @@ footer a:hover{color:var(--ink);text-decoration:underline}
   <section class="tools" id="toolGrid"></section>
 
   <!-- ============ examples ============ -->
-  <div class="sec"><h2>Start from an example</h2><div class="rule"></div></div>
+  <div class="sec"><h2>Start from a template</h2><div class="rule"></div></div>
+  <div class="tcats" id="exCats"></div>
   <section class="examples" id="exGrid"></section>
 
   <!-- ============ animated explainer ============ -->
@@ -518,63 +522,23 @@ footer a:hover{color:var(--ink);text-decoration:underline}
       <div class="chips">${t.chips.map(c=>`<span class="chip">${c}</span>`).join("")}</div>
     </a>`).join("");
 
-  /* Examples open the tool with its starter gallery pre-selected. */
-  const box=(x,y,w,h,f,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${f}" stroke="${s}" stroke-width="1.4"/>`;
-  const ln=(x1,y1,x2,y2,c="#C9D0DE")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.4"/>`;
-  const sv=i=>`<svg viewBox="0 0 260 132" width="100%" height="132">${i}</svg>`;
-
-  const EX = [
-    { t:"System architecture", n:"Client, API gateway, services, database",
-      file:"flowcraft-pro.html", s:"architecture",
-      thumb: sv(box(18,34,54,24,"#EAF0FF","#3D6BFF")+box(18,74,54,24,"#EAF0FF","#3D6BFF")
-        +box(102,54,56,26,"#F0EBFF","#7A5CFF")+box(188,30,54,22,"#fff","#C9D0DE")
-        +box(188,80,54,22,"#fff","#C9D0DE")+ln(72,46,102,64)+ln(72,86,102,72)
-        +ln(158,64,188,41)+ln(158,70,188,91)) },
-    { t:"E-commerce schema", n:"customers, orders, items, products",
-      file:"flowcraft-schema.html", s:"shop",
-      thumb: sv(box(14,22,64,40,"#fff","#12A150")+box(98,22,64,40,"#fff","#12A150")
-        +box(182,22,64,40,"#fff","#12A150")+box(98,80,64,36,"#fff","#12A150")
-        +ln(78,42,98,42,"#12A150")+ln(162,42,182,42,"#12A150")+ln(130,62,130,80,"#12A150")) },
-    { t:"Onboarding flow", n:"Splash → sign up → home",
-      file:"flowcraft-proto.html", s:"onboarding",
-      thumb: sv([30,110,190].map(x=>box(x,20,40,92,"#fff","#7A5CFF")).join("")
-        +ln(70,66,110,66,"#7A5CFF")+ln(150,66,190,66,"#7A5CFF")) },
-    { t:"Conference poster", n:"A0 academic layout with figure slots",
-      file:"flowcraft-poster.html", s:"academic",
-      thumb: sv(box(66,10,128,112,"#fff","#E8A33D")
-        +`<rect x="78" y="22" width="104" height="10" rx="3" fill="#E8A33D" opacity=".5"/>`
-        +[42,58,74].map(y=>`<rect x="78" y="${y}" width="46" height="4" rx="2" fill="#C9D0DE"/>`).join("")
-        +[42,58,74].map(y=>`<rect x="134" y="${y}" width="46" height="4" rx="2" fill="#C9D0DE"/>`).join("")
-        +box(78,88,104,24,"#FFF3E6","#E8A33D")) },
-    { t:"Decision flowchart", n:"Start, branch, loop back, done",
-      file:"flowcraft-pro.html", s:"flowchart",
-      thumb: sv(box(100,10,60,20,"#E7F6EE","#12A150")+ln(130,30,130,42)
-        +box(96,42,68,22,"#fff","#C9D0DE")+ln(130,64,130,74)
-        +`<path d="M130 74 L166 92 L130 110 L94 92 Z" fill="#FFF6E5" stroke="#E8A33D" stroke-width="1.4"/>`) },
-    { t:"Messy CSV, cleaned", n:"Score the quality, fix the red flags, export pandas",
-      file:"flowcraft-data.html", s:"sample",
-      thumb: sv(
-        `<rect x="16" y="14" width="228" height="104" rx="6" fill="#fff" stroke="#E5484D" stroke-width="1.4"/>`
-        +`<rect x="16" y="14" width="228" height="18" rx="6" fill="#FDEEF0"/>`
-        +[0,1,2,3].map(c=>`<rect x="${28+c*54}" y="20" width="34" height="5" rx="2.5" fill="#E5484D" opacity=".55"/>`).join("")
-        +[40,58,76,94].map((y,ri)=>[0,1,2,3].map(c=>
-            (ri===1&&c===2)||(ri===3&&c===1)
-             ? `<rect x="${28+c*54}" y="${y}" width="34" height="6" rx="3" fill="#FFE8E8" stroke="#E5484D" stroke-width=".8"/>`
-             : `<rect x="${28+c*54}" y="${y}" width="34" height="6" rx="3" fill="#D8DEE9"/>`).join("")).join("")
-        +`<circle cx="212" cy="98" r="16" fill="#fff" stroke="#12A150" stroke-width="3"/>`
-        +`<text x="212" y="103" font-size="11" font-weight="700" fill="#12A150" text-anchor="middle" font-family="system-ui">87</text>`) },
-    { t:"Multi-tenant SaaS", n:"orgs, members, projects with roles",
-      file:"flowcraft-schema.html", s:"saas",
-      thumb: sv(box(14,16,60,36,"#fff","#12A150")+box(14,78,60,36,"#fff","#12A150")
-        +box(100,46,60,40,"#F0EBFF","#7A5CFF")+box(186,46,60,40,"#fff","#12A150")
-        +ln(74,34,100,58)+ln(74,96,100,74)+ln(160,66,186,66)) },
-  ];
-  document.getElementById("exGrid").innerHTML = EX.map(e=>`
-    <a class="ex" href="${e.file}?starter=${e.s}">
-      <div class="thumb">${e.thumb}</div>
-      <div class="body"><h4>${e.t}</h4><p>${e.n}</p></div>
-    </a>`).join("");
 })();
+</script>
+
+<script type="module">
+import LIST from "./templates/list.js";
+/* The templates of all tools. A click opens the tool with it. */
+{
+  const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), KIND = { Courses:"Teaching", Exams:"Teaching", Diagrams:"Diagrams", Software:"Software", Services:"Business" }, TOOL = { pro:"Pro", poster:"Poster", proto:"Prototype", schema:"Schema", data:"Data" };
+  const all = [...LIST, { tool:"data", id:"sample", cat:"Data", name:"Untidy table, cleaned", note:"Quality, repairs, export to pandas" }].map(t => ({ ...t, kind:KIND[t.cat] || t.cat }));
+  const FIRST = ["pro-flowchart","pro-results","poster-research-wide","schema-shop","proto-shop","pro-pointers","pro-gantt","poster-course","pro-fusion"], order = ["Research","Teaching","Business","Diagrams","Software","Apps","Culture","Data"], cats = [["", "Chosen"], ...order.map(c => [c, c]), ["*", `All ${all.length}`]];
+  const show = c => {
+    document.getElementById("exCats").innerHTML = cats.map(([k, n]) => `<button data-c="${k}" aria-pressed="${k === c}"${k === c ? ' class="on"' : ""}>${n}</button>`).join("");
+    const l = c === "*" ? all : c ? all.filter(t => t.kind === c) : FIRST.map(f => all.find(t => t.tool + "-" + t.id === f)).filter(Boolean);
+    document.getElementById("exGrid").innerHTML = l.map(t => `<a class="ex" href="flowcraft-${t.tool}.html?starter=${esc(t.id)}"><div class="thumb">${t.tool === "data" ? `<svg viewBox="0 0 260 132" width="100%" height="132"><rect x="16" y="14" width="228" height="104" rx="6" fill="#fff" stroke="#C5CBD6"/><rect x="16" y="14" width="228" height="20" rx="6" fill="#EEF0F4"/>${[46,64,82,100].map((y, r) => [28,82,136,190].map((x, k) => `<rect x="${x}" y="${y}" width="38" height="6" rx="3" fill="${r === 1 && k === 2 || r === 3 && k === 1 ? "#F2A6B8" : "#C5CBD6"}"/>`).join("")).join("")}</svg>` : `<img src="./templates/${t.tool}-${esc(t.id)}.webp" alt="" loading="lazy">`}</div><div class="body"><h4>${esc(t.name)}</h4><p>${TOOL[t.tool]} · ${esc(t.note)}</p></div></a>`).join("");
+  };
+  show(""); document.getElementById("exCats").onclick = e => { const b = e.target.closest("[data-c]"); if (b) show(b.dataset.c); };
+}
 </script>
 
 <script type="module">

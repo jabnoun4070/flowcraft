@@ -54,11 +54,11 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py` (the same) · `node checks/test_pictures.mjs` · `node checks/test_route.mjs` · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py` (the same) · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
-To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.1.1`. GitHub makes the installer and the update, and puts them in a release.
+To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.3.0`. GitHub makes the installer and the update, and puts them in a release.
 
 ## Licence, terms and privacy
 

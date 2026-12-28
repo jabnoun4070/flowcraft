@@ -42,7 +42,8 @@ function readable(h, back, want = 4.5) {
 /** New colours for a drawing. Colours of one hue stay a family: a pale tint stays pale. Greys, black and white stay. `used`: [{ color, count }] → Map(old, new). */
 function restyle(used, list) {
   const fam = [], out = new Map();
-  for (const u of [...used].sort((a, b) => b.count - a.count)) { const [l, c, h] = lch(u.color); if (c < .028 || c < .045 && l > .97) continue; let f = fam.find(q => Math.min(Math.abs(q.h - h), 360 - Math.abs(q.h - h)) < 24); if (!f) fam.push(f = { h, n: 0, all: [] }); f.n += u.count * (c > .08 ? 2 : 1); f.all.push([u.color, l, c]); }
+  for (const u of [...used].sort((a, b) => b.count - a.count)) { const [l, c, h] = lch(u.color); if (c < (l > .85 ? .012 : .04)) continue;      // a pale tint has little colour and still is one; ink with a breath of blue is ink
+    let f = fam.find(q => Math.min(Math.abs(q.h - h), 360 - Math.abs(q.h - h)) < 24); if (!f) fam.push(f = { h, n: 0, all: [] }); f.n += u.count * (c > .08 ? 2 : 1); f.all.push([u.color, l, c]); }
   fam.sort((a, b) => b.n - a.n).forEach((f, i) => { const [L, K, H] = lch(list[i % list.length]), top = f.all.reduce((a, b) => b[2] > a[2] ? b : a); for (const [old, l, c] of f.all) out.set(old.toLowerCase(), c > top[2] * .82 && Math.abs(l - top[1]) < .12 ? list[i % list.length].toUpperCase() : ofLch(l > .85 ? l : (l + L) / 2, Math.min(K * 1.1, K < .03 ? K : c * Math.min(1.25, K / Math.max(.06, top[2]))), H)); });
   return out;
 }

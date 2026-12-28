@@ -10065,7 +10065,7 @@ $("#tplGrid").addEventListener("click", e=>{
   renderAll(); fitAll();
   toast(`Template “${t.n}” loaded — everything is an editable layer`);
 });
-$("#tplBtn").onclick = openTemplates;
+$("#tplBtn").onclick = () => window.FCStarters ? FCStarters.open() : openTemplates();
 $("#tplClose").onclick = ()=>$("#tplDlg").close();
 
 /* ================= export ================= */
@@ -11352,28 +11352,11 @@ function installFCExportPatches(){
 installFCExportPatches();
 
 import { FCStarters } from "./flowcraft-starters.js";
+import { POSTER, buildPoster } from "./flowcraft-templates-more.js";
 /* Poster already has a rich template picker — surface it rather than
    duplicating the designs. Each starter applies the real template. */
-FCStarters.register("poster", (window.TEMPLATES || []).map(t => ({
-  id: t.id,
-  name: t.n || t.id,
-  note: t.id === "blank" ? "Empty canvas at your chosen size" : "Editable layout",
-  svg: (typeof tplPreview === "function") ? tplPreview(t) : "",
-  build(){
-    try{
-      pushHistory();
-      const keep = { w:doc.canvas.w, h:doc.canvas.h, preset:doc.canvas.preset };
-      const fresh = newDoc(keep.w, keep.h);
-      fresh.canvas.preset = keep.preset;
-      t.make(fresh);
-      fresh.layers.forEach(l=>{ l.x=Math.round(l.x); l.y=Math.round(l.y);
-        l.w=Math.round(l.w); l.h=Math.round(l.h); if(l.size) l.size=Math.round(l.size); });
-      window.doc = fresh;
-      if (typeof clearSel === "function") clearSel();
-      renderAll(); fitAll();
-    }catch(e){ console.warn("poster starter failed", e); }
-  }
-})));
+const OLD = { event:["Culture","Concert","Night colours, large title"], sale:["Business","Sale","Yellow, very large letters"], quote:["Culture","Quotation","A sentence and its author"], party:["Culture","Birthday","Balloons and a card"] };
+FCStarters.register("poster", [...POSTER.map(t => ({ ...t, build: () => buildPoster(t) })), ...(window.TEMPLATES || []).filter(t => OLD[t.id]).map(t => ({ id:t.id, cat:OLD[t.id][0], name:OLD[t.id][1], note:OLD[t.id][2], build: () => buildPoster(t) }))]);
 </script>
 </body>
 </html>
