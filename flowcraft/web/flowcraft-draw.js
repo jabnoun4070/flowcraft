@@ -172,7 +172,15 @@ export function createDraw(host) {
     },
     grid: () => copies("grid"), ring: () => copies("ring"), mirror: () => copies("mirror"), along: () => copies("along"), scatter: () => copies("scatter"),
     blend: () => blendUp(),
-    text: () => textOn(),
+    /* words become shapes: one for each letter, or for each line when there are many */
+    async letters() {
+      const L = chosen0().filter(s => host.hasText(s)); if (!L.length) return say("Select a text"); const jobs = []; const { lettersOf } = await import("./flowcraft-letters.js"); let sad = "";
+      for (const s of L) { const { el, off } = host.textElement(s); document.body.append(el); try { const G = await lettersOf(el); if (G.length) jobs.push([s, G, off]); } catch (e) { sad = e.message; console.warn(e); } finally { el.remove(); } }
+      if (!jobs.length) return host.lettersElse ? host.lettersElse(L, sad) : say(sad || "There are no letters here"); host.push(); const got = []; const css = c => { const m = /rgba?\(([^)]+)\)/.exec(c); return m ? "#" + m[1].split(/[\s,/]+/).slice(0, 3).map(v => (+v | 0).toString(16).padStart(2, "0")).join("") : c; };
+      for (const [s, G, off] of jobs) { const m = mul(frameOf(s), [1, 0, 0, 1, off[0], off[1]]), by = new Map(); G.forEach((q, i) => { const k = G.length > 60 ? "l" + q.line : i; (by.get(k) || by.set(k, []).get(k)).push(q); }); const news = [...by.values()].map(l => { const cs = V.transform(l.flatMap(q => q.paths), m), n = host.fresh(cs, true); if (!setGeo(n, cs)) return null; host.noLine(n); host.setFill(n, css(l[0].color)); host.fromText(n, s); n.name = l.map(q => q.text).join("").slice(0, 30) || "Letter"; return n; }).filter(Boolean); if (news.length > 1) { const g = host.newGroup(); news.forEach(n => host.setGroup(n, g)); } else if (host.group(s) != null) news.forEach(n => host.setGroup(n, host.group(s))); if (host.isText(s)) host.replace([s], news, s); else { host.words(s, null); host.after(s, ...news); } got.push(...news); }
+      host.select(got); host.done(); say(`${got.length} shape${got.length > 1 ? "s" : ""} from the letters${sad ? ". " + sad : ""}`); return got.length;
+    },
+    text: () => textOn(), recolour: () => recolour(),
   };
   const edit = (word, f) => { const L = chosen(); if (!L.length) return say("Select a shape first"); host.push(); for (const s of L) setGeo(s, raw(s).map(f)); host.done(); say(word); };
   /* moves a whole shape by any even change (shift, turn, size, mirror); others are baked into the points */
@@ -234,7 +242,7 @@ export function createDraw(host) {
     el.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeDlg(); else if (e.key === "Enter" && e.target.tagName !== "BUTTON") el.querySelector("[data-ok]").click(); });
     dlg = { el, L, preview: () => res.map((r, i) => r ? r.sets.map(c => `<path d="${V.toD(c, 2)}" fill="#3D6BFF" fill-opacity=".14" fill-rule="evenodd" stroke="#3D6BFF" stroke-width="${P(1.6)}"/>`).join("") : "").join("") + (o.extra ? o.extra(v) : "") }; host.stage.append(el); go(); el.querySelector("input,select")?.focus({ preventScroll: true }); watch();
   }
-  function closeDlg() { if (!dlg) return; dlg.el.remove(); dlg = null; paint(); }
+  function closeDlg() { if (!dlg) return; if (dlg.shut) { dlg.shut(true); return; } dlg.el.remove(); dlg = null; paint(); }
 
   /* ---------- copies ---------- */
   function copies(kind) {
@@ -268,6 +276,19 @@ export function createDraw(host) {
     let sets = []; dialog("Blend", "Builds the shapes in between.", [["Steps", "n", 1, 60, 6, 1], ["Speed", "e", { even: "Even", in: "Slow start", out: "Slow end", both: "Slow at both ends" }, "even"], ["In one group", "g", true]], () => [], { list: L, many(s, v) { if (s !== L[0]) return { sets: [G[L.indexOf(s)]] }; sets = []; const E = { even: t => t, in: t => t * t, out: t => 1 - (1 - t) ** 2, both: t => t * t * (3 - 2 * t) }[v.e]; for (let i = 0; i + 1 < L.length; i++) for (let k = 1; k <= v.n; k++) { const t = E(k / (v.n + 1)); sets.push([V.blend(G[i], G[i + 1], t), i, t]); } return { sets: [G[0]] }; }, extra: () => sets.map(([c]) => `<path d="${V.toD(c, 1)}" fill="#3D6BFF" fill-opacity=".08" fill-rule="evenodd" stroke="#3D6BFF" stroke-width="${P(1.1)}"/>`).join(""), apply(s, r, v) {
       if (s !== L[0]) return []; const all = [], k = v.g ? host.newGroup() : null; L.forEach((q, i) => { all.push(q); for (const [c, j, t] of sets) if (j === i) { const n = made(c, t < .5 ? q : L[i + 1]); n.id = host.id(); host.words(n, null); host.between(n, q, L[i + 1], t, mix); all.push(n); } }); if (v.g) all.forEach(q => host.setGroup(q, k)); host.replace(L, all, last(L)); return all;
     } });
+  }
+
+  /* ---------- all colours of the selection at once ---------- */
+  function recolour() {
+    const L = chosen0(); if (!L.length) return say("Select what gets new colours"); closeDlg(); use(null);
+    const slots = new Map(), add = (c, set) => { const h = hex(c); if (!h) return; const k = "#" + h.map(v => v.toString(16).padStart(2, "0")).join(""); (slots.get(k) || slots.set(k, []).get(k)).push(set); };
+    const el = document.createElement("div"); el.className = "fcdDlg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Recolour"); const before = L.map(clone);
+    for (const s of L) host.colours(s, (c, set) => add(c, set)); if (!slots.size) return say("There are no colours here to change"); const K = [...slots.keys()], now = K.slice(); let first = true;
+    el.innerHTML = `<h4>Recolour</h4><p>Change one colour everywhere, or all of them together.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">${K.slice(0, 40).map((c, i) => `<input type="color" data-i="${i}" value="${c}" title="${slots.get(c).length} place${slots.get(c).length > 1 ? "s" : ""}" aria-label="Colour ${i + 1}">`).join("")}</div>` + [["Hue", "h", -180, 180, 0], ["Strength", "s", -100, 100, 0], ["Light", "l", -60, 60, 0], ["Towards one", "t", 0, 100, 0]].map(([n, k, a, b, v]) => `<div class="row"><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" value="${v}" aria-label="${n}"><output>${v}</output></div>`).join("") + `<div class="row"><span>That one</span><input type="color" data-one value="#3d6bff" aria-label="The one colour"></div><div class="end"><button data-mix>Shuffle</button><button data-x>Cancel</button><button class="main" data-ok>Apply</button></div>`;
+    const base = K.slice(), go = () => { if (first) { host.push(); first = false; } const v = {}; for (const i of el.querySelectorAll("[data-k]")) { v[i.dataset.k] = +i.value; i.nextElementSibling.textContent = i.value; } const one = el.querySelector("[data-one]").value; K.forEach((k, i) => { let [Lt, a, b] = ok(hex(base[i])); const r = v.h * PI / 180, s = 1 + v.s / 100, x = a * cos(r) - b * sin(r), y = a * sin(r) + b * cos(r); let c = "#" + unok([max(0, min(1, Lt + v.l / 100)), x * s, y * s]).map(q => q.toString(16).padStart(2, "0")).join(""); if (v.t) c = mix(c, one, v.t / 100); if (c !== now[i]) { now[i] = c; for (const set of slots.get(k)) set(c); } }); host.live(); };
+    el.addEventListener("input", e => { if (e.target.dataset.i) base[+e.target.dataset.i] = e.target.value; go(); }); const shut = back => { if (back && !first) { host.pop(); L.forEach((s, i) => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, before[i]); }); } dlg = null; el.remove(); host.done(); };
+    el.querySelector("[data-mix]").onclick = () => { const q = base.slice(); base.push(base.shift()); el.querySelectorAll("[data-i]").forEach((e, i) => e.value = base[i]); go(); }; el.querySelector("[data-x]").onclick = () => shut(true); el.querySelector("[data-ok]").onclick = () => shut(false); el.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") shut(true); });
+    dlg = { el, L, preview: () => "", shut }; host.stage.append(el); watch();
   }
 
   /* ---------- text on a line ---------- */
@@ -403,7 +424,7 @@ export function createDraw(host) {
   };
 
   /* ----- pencil and brush ----- */
-  Object.assign(opt, { penFill: true, soft: 45, pfill: false, pclose: true, bsize: 18, bmerge: true, esize: 24, gap: "0", builder: "merge", paint: "#3D6BFF", warp: "push", wsize: 90, wforce: 60, ssize: 60, wsym: true, ckind: "round", keepdim: false });
+  Object.assign(opt, { penFill: true, soft: 45, pfill: false, pclose: true, bsize: 18, bmerge: true, esize: 24, gap: "0", builder: "merge", paint: "#3D6BFF", warp: "push", wsize: 90, wforce: 60, ssize: 60, wsym: true, ckind: "round", net: "2", persp: true });
   const free = { P: null };
   const tolOf = () => P(0.6 + opt.soft / 100 * 6.5);
   T0.pencil = {
@@ -490,7 +511,7 @@ export function createDraw(host) {
     down(p, e) { if (!sb.B) return; const i = sb.B.at(p.x, p.y); sb.pick.clear(); sb.away = e.altKey; if (i < 0) { drag = { kind: "sb", l: p }; return; } sb.pick.add(i); sb.first = i; drag = { kind: "sb", l: p }; },
     move(p, e) { layer.style.cursor = "crosshair"; if (!sb.B) return; if (drag) { for (const i of sb.B.along(drag.l.x, drag.l.y, p.x, p.y)) { if (!sb.pick.size) sb.first = i; sb.pick.add(i); } drag.l = p; } else { sb.hov = sb.B.at(p.x, p.y); sb.away = e.altKey; } },
     up() { const S = [...sb.pick]; sb.pick.clear(); if (!S.length || !sb.B) return; sbDo(S); },
-    draw() { if (!sb.B) return ""; let m = sb.B.regions.map((r, i) => { const on = sb.pick.has(i), h = i === sb.hov && !drag; return on || h ? `<path d="${r.d}" fill="${sb.away ? "#E5484D" : opt.builder === "paint" ? esc(opt.paint) : "#3D6BFF"}" fill-opacity="${on ? .45 : .28}" fill-rule="evenodd" stroke="${sb.away ? "#E5484D" : "#3D6BFF"}" stroke-width="${P(on ? 1.6 : 2.2)}"/>` : ""; }).join(""); return `<path d="${sb.B.regions.map(r => r.d).join(" ")}" fill="none" stroke="#3D6BFF" stroke-width="${P(1)}" stroke-dasharray="${P(3)} ${P(3)}"/>` + m; },
+    draw() { if (!sb.B) return ""; let m = sb.B.regions.map((r, i) => { const on = sb.pick.has(i), h = i === sb.hov && !drag; return on || h ? `<path d="${r.d}" fill="${opt.builder === "paint" && !sb.away ? esc(opt.paint) : "url(#fcdHatch)"}" fill-opacity="${on ? 1 : .75}" fill-rule="evenodd" stroke="#fff" stroke-width="${P(4)}"/><path d="${r.d}" fill="none" stroke="${sb.away ? "#E5484D" : "#F0308A"}" stroke-width="${P(2)}"/>` : ""; }).join(""), all = sb.B.regions.map(r => r.d).join(" "), c = sb.away ? "#E5484D" : "#F0308A"; return `<defs><pattern id="fcdHatch" width="${P(7)}" height="${P(7)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${P(7)}" height="${P(7)}" fill="#fff" fill-opacity=".38"/><rect width="${P(2.2)}" height="${P(7)}" fill="${c}"/></pattern></defs><path d="${all}" fill="none" stroke="#fff" stroke-width="${P(2.6)}" stroke-opacity=".85"/><path d="${all}" fill="none" stroke="#171A21" stroke-width="${P(1)}" stroke-dasharray="${P(4)} ${P(3)}"/>` + m; },
   };
   function sbDo(S) {
     const B = sb.B, first = sb.first ?? S[0], look = sbTop(first) || S.map(sbTop).find(Boolean) || last(sb.src), merged = sb.away ? [] : B.merge(S), rest = B.rest(S), touched = new Set(S.flatMap(i => B.regions[i].cover)), paintIt = opt.builder === "paint" && !sb.away;
@@ -510,6 +531,28 @@ export function createDraw(host) {
     move(p) { hover = p; layer.style.cursor = "none"; if (!drag) return; if (opt.warp === "push") { const n = max(1, Math.ceil(hypot(p.x - drag.l.x, p.y - drag.l.y) / (opt.wsize / 6))); for (let i = 1; i <= n; i++) this.apply({ x: drag.l.x + (p.x - drag.l.x) * i / n, y: drag.l.y + (p.y - drag.l.y) * i / n }, (p.x - drag.l.x) / n, (p.y - drag.l.y) / n); } drag.l = drag.p = p; },
     up() { if (!drag) return; const d = drag; drag = null; if (!d.on) return; host.push(); for (const o of d.L) { setGeo(o.s, opt.warp === "rough" ? o.cs : V.neat(o.cs, max(.05, P(.3)), 12)); delete o.s.parts; } host.done(); },
     draw: () => (drag ? drag.L : chosen().map(s => ({ cs: raw(s) }))).map(o => outlineOf(o.cs, "#3D6BFF", 1.4)).join("") + ring(opt.wsize / 2),
+  };
+
+  /* ----- a net around the shapes: pull its knots and the shapes follow ----- */
+  const nt = { K: null };
+  function netLoad() { const L = chosen(); nt.K = null; if (!L.length) return; const b = V.box(L.flatMap(drawn)); if (!b || b.w < 1e-6 && b.h < 1e-6) return; const n = +opt.net, W = max(b.w, 1), H = max(b.h, 1); nt.b = { x: b.x, y: b.y, w: W, h: H }; nt.n = n; nt.src = L.map(s => ({ s, cs: raw(s), look: clone(s) })); nt.K = Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => [b.x + W * i / n, b.y + H * j / n])); nt.moved = false; }
+  /* smooth between the knots; with four knots only, as in a real perspective */
+  function netMap() {
+    const { K, n, b } = nt; if (n === 1 && opt.persp) {
+      const [p0, p1] = K[0], [p3, p2] = K[1], dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], sx = p0[0] - p1[0] + p2[0] - p3[0], dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1], sy = p0[1] - p1[1] + p2[1] - p3[1], D = dx1 * dy2 - dx2 * dy1;
+      if (abs(D) > 1e-9) { const g = (sx * dy2 - dx2 * sy) / D, h = (dx1 * sy - sx * dy1) / D, A = [p1[0] - p0[0] + g * p1[0], p3[0] - p0[0] + h * p3[0], p0[0], p1[1] - p0[1] + g * p1[1], p3[1] - p0[1] + h * p3[1], p0[1]]; if (min(1, 1 + g, 1 + h, 1 + g + h) > .02) return (x, y) => { const u = (x - b.x) / b.w, v = (y - b.y) / b.h, w = max(.02, g * u + h * v + 1); return [(A[0] * u + A[1] * v + A[2]) / w, (A[3] * u + A[4] * v + A[5]) / w]; }; }
+    }
+    const cr = (a, b_, c, d, t) => b_ + .5 * t * (c - a + t * (2 * a - 5 * b_ + 4 * c - d + t * (3 * (b_ - c) + d - a))), row = (j, i, k) => { const G = K[j]; return i < 0 ? 2 * G[0][k] - G[1][k] : i > n ? 2 * G[n][k] - G[n - 1][k] : G[i][k]; }, at2 = (j, i, k) => j < 0 ? 2 * row(0, i, k) - row(1, i, k) : j > n ? 2 * row(n, i, k) - row(n - 1, i, k) : row(j, i, k);
+    return (x, y) => { const u = (x - b.x) / b.w * n, v = (y - b.y) / b.h * n, i = max(0, min(n - 1, Math.floor(u))), j = max(0, min(n - 1, Math.floor(v))), s = u - i, t = v - j, o = [0, 0]; for (let k = 0; k < 2; k++) { if (n === 1) { o[k] = (1 - t) * ((1 - s) * K[0][0][k] + s * K[0][1][k]) + t * ((1 - s) * K[1][0][k] + s * K[1][1][k]); continue; } const r = [-1, 0, 1, 2].map(q => cr(at2(j + q, i - 1, k), at2(j + q, i, k), at2(j + q, i + 1, k), at2(j + q, i + 2, k), s)); o[k] = cr(...r, t); } return o; };
+  }
+  T0.net = {
+    name: "Net", key: "Shift+G", hint: "Drag the knots: everything inside bends with them. Shift: a whole row or column", icon: I('<path d="M4 5c5-2 11 2 16 0M4 12c5-2 11 2 16 0M4 19c5-2 11 2 16 0M4 5v14M12 5.2v14M20 5v14"/>'), start() { netLoad(); if (!nt.K) say("Select shapes first"); }, reload() { if (!nt.moved && !drag) netLoad(); },
+    bar: () => [["s", "net", "Knots", { 1: "Four corners", 2: "3 × 3", 3: "4 × 4", 4: "5 × 5" }], ...(+opt.net === 1 ? [["c", "persp", "Perspective"]] : []), ["b", "again", "New net", () => { netLoad(); paint(); }, true]], changed(k) { if (k === "net") netLoad(); },
+    pick(p) { if (!nt.K) return null; for (let j = 0; j <= nt.n; j++) for (let i = 0; i <= nt.n; i++) if (hypot(nt.K[j][i][0] - p.x, nt.K[j][i][1] - p.y) < P(10)) return { i, j }; return null; },
+    down(p, e) { const h = this.pick(p); if (!h) { const s = hitShape(p); if (s && !chosen().includes(s)) { nt.moved = false; host.select([s]); host.done(); netLoad(); } return; } drag = { kind: "nt", ...h, x: p.x, y: p.y, K0: clone(nt.K), row: e.shiftKey }; },
+    move(p) { if (!drag) { hover = this.pick(p); layer.style.cursor = hover ? "move" : "default"; return; } const dx = p.x - drag.x, dy = p.y - drag.y, flat = abs(dy) > abs(dx); drag.on = true; nt.K = clone(drag.K0); for (let j = 0; j <= nt.n; j++) for (let i = 0; i <= nt.n; i++) if (drag.row ? (flat ? j === drag.j : i === drag.i) : i === drag.i && j === drag.j) { nt.K[j][i][0] += dx; nt.K[j][i][1] += dy; } const f = netMap(); nt.now = nt.src.map(o => V.deform(o.cs, f, max(.05, P(.4)))); },
+    up() { const on = drag?.on; drag = null; if (!on) return; host.push(); nt.moved = true; const f = netMap(); for (const o of nt.src) { setGeo(o.s, V.neat(V.deform(o.cs, f, max(.03, P(.15))), max(.03, P(.15)))); delete o.s.parts; delete o.s.cnr; } nt.now = null; host.done(); }, stop() { nt.K = null; nt.now = null; nt.moved = false; },
+    draw() { if (!nt.K) return ""; let m = (nt.now || []).map(c => outlineOf(c, "#F0308A", 1.4)).join(""); const f = netMap(), { b, n } = nt, L = []; for (let k = 0; k <= n; k++) { const A = [], B = []; for (let t = 0; t <= 24; t++) { A.push(f(b.x + b.w * t / 24, b.y + b.h * k / n)); B.push(f(b.x + b.w * k / n, b.y + b.h * t / 24)); } L.push(A, B); } m += `<path d="${L.map(l => "M" + l.map(q => q[0].toFixed(2) + " " + q[1].toFixed(2)).join("L")).join("")}" fill="none" stroke="#3D6BFF" stroke-width="${P(1.2)}"/>`; for (const r of nt.K) for (const k of r) m += dot(k[0], k[1], 5, "#fff"); return m; },
   };
 
   /* ----- corners on the object ----- */
@@ -628,7 +671,7 @@ export function createDraw(host) {
   const swapSVG = (s, text) => { const l = placeSVG(text, { w: s.w, h: s.h, m: frameOf(s) }); if (!l.length) return l; host.push(); host.replace([s], l, s); host.select(l); host.done(); say(`${l.length} object${l.length > 1 ? "s" : ""}, each one can be edited`); return l; };
 
   const run = (name, ...a) => { const f = cmd[name]; if (!f) throw new Error("no command " + name); return f(...a); };
-  return { V, use, run, refresh, paint, closeDlg, get tool() { return tool; }, get dialog() { return dlg?.el || null; }, tools: Object.fromEntries(Object.entries(T0).map(([k, t]) => [k, { name: t.name, key: t.key, icon: t.icon, hint: t.hint }])), opt, openSVG, swapSVG, geo, raw, drawn, setGeo, made, moveBy, can, mix, commands: Object.keys(cmd), _: { pt, pen, sb, cn, gr, ms } };
+  return { V, use, run, refresh, reset() { nt.moved = false; refresh(); }, paint, closeDlg, get tool() { return tool; }, get dialog() { return dlg?.el || null; }, tools: Object.fromEntries(Object.entries(T0).map(([k, t]) => [k, { name: t.name, key: t.key, icon: t.icon, hint: t.hint }])), opt, openSVG, swapSVG, geo, raw, drawn, setGeo, made, moveBy, can, mix, commands: Object.keys(cmd), _: { pt, pen, sb, cn, gr, ms, nt } };
 }
 
 /* ================= the part of the panel for shapes ================= */
