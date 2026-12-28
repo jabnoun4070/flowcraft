@@ -25,14 +25,18 @@
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = (i + .5) / N, v = (j + .5) / N; let W = 0, L = 0, A = 0, B = 0, O = 0; for (const p of P) { const d = (u - p.x) ** 2 + (v - p.y) ** 2, w = p.k / (d * d + 2e-5 + d * .004); W += w; L += p.c[0] * w; A += p.c[1] * w; B += p.c[2] * w; O += p.a * w; } const q = rgb([L / W, A / W, B / W]), o = (j * N + i) * 4; im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255 * O / W; }
     x.putImageData(im, 0, 0); r = c.toDataURL("image/png"); if (kept.size > 60) kept.clear(); kept.set(key, r); return r;
   }
+  /* colours around a point, painted once, large enough to stay sharp */
+  function around(S, M) {
+    const key = JSON.stringify([S, M.map(F)]); let r = kept.get(key); if (r) return r; const N = 640, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), q = x.createConicGradient(0, 0, 0);
+    for (const s of S) q.addColorStop(Math.max(0, Math.min(1, s.pos / 100)), css(s)); x.setTransform(M[0] * N, M[1] * N, M[2] * N, M[3] * N, M[4] * N, M[5] * N); x.fillStyle = q; x.fillRect(-60, -60, 120, 120); r = c.toDataURL("image/png"); if (kept.size > 60) kept.clear(); kept.set(key, r); return r;
+  }
   function def(id, g, stops) {
     const S = (stops && stops.length > 1 ? stops : [{ color: "#3D6BFF", pos: 0 }, { color: "#ffffff", pos: 100 }]).slice().sort((a, b) => a.pos - b.pos), m = Array.isArray(g.m) && g.m.length === 6 && g.m.every(Number.isFinite) ? g.m : null, tf = m ? ` gradientTransform="matrix(${m.map(F).join(" ")})"` : "";
     const st = S.map(s => `<stop offset="${s.pos}%" stop-color="${s.color}"${alpha(s) < 1 ? ` stop-opacity="${alpha(s)}"` : ""}/>`).join("");
     if (g.type === "points") { const P = (g.pts || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)); if (P.length) return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${field(P)}" x="-0.007" y="-0.007" width="1.014" height="1.014" preserveAspectRatio="none"/></pattern>`; }
     if (g.type === "conic") {
-      const M = m || [1, 0, 0, 1, (g.cx ?? 50) / 100, (g.cy ?? 50) / 100], n = 180, R = 40; let w = ""; const see = S.some(s => alpha(s) < 1), over = see ? 0 : .35;
-      for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1 + (i < n - 1 ? over : 0)) / n * 2 * Math.PI, [c, o] = at(S, (i + .5) / n * 100); w += `<path d="M0 0L${F(R * Math.cos(a))} ${F(R * Math.sin(a))}L${F(R * Math.cos(b))} ${F(R * Math.sin(b))}Z" fill="${str(c)}"${o < 1 ? ` fill-opacity="${F(o)}"` : ""}/>`; }
-      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><g transform="matrix(${M.map(F).join(" ")})"${see ? ' shape-rendering="crispEdges"' : ""} stroke="none">${w}</g></pattern>`;
+      const M = m || [1, 0, 0, 1, (g.cx ?? 50) / 100, (g.cy ?? 50) / 100], src = around(S, M);
+      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${src}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
     }
     if (g.type === "radial") return m ? `<radialGradient id="${id}" gradientUnits="objectBoundingBox" cx="0" cy="0" r="1"${tf}>${st}</radialGradient>` : `<radialGradient id="${id}" cx="${g.cx ?? 50}%" cy="${g.cy ?? 50}%" r="75%">${st}</radialGradient>`;
     if (m) return `<linearGradient id="${id}" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"${tf}>${st}</linearGradient>`;
@@ -44,5 +48,9 @@
     const m = g.m, ang = m ? (Math.atan2(m[1], m[0]) * 180 / Math.PI + 90 + 360) % 360 : null, at_ = m ? `${F(m[4] * 100)}% ${F(m[5] * 100)}%` : `${g.cx ?? 50}% ${g.cy ?? 50}%`;
     if (g.type === "conic") return `conic-gradient(from ${ang ?? 90}deg at ${at_}, ${S})`; if (g.type === "radial") return `radial-gradient(circle at ${at_}, ${S})`; return `linear-gradient(${ang ?? g.angle ?? 135}deg, ${S})`;
   }
-  root.FCGradient = { special, def, css: cssOf, alpha, field };
+  /* free colours to begin with, from the colours the gradient has */
+  function points(g) { const S = (g.stops || []).length > 1 ? g.stops : [{ color: "#3D6BFF", pos: 0 }, { color: "#ffffff", pos: 100 }], a = S[0], b = S[S.length - 1], m = str(at(S.slice().sort((x, y) => x.pos - y.pos), 50)[0]); return [{ x: .16, y: .18, color: a.color }, { x: .84, y: .22, color: m }, { x: .8, y: .84, color: b.color }, { x: .2, y: .78, color: m }]; }
+  /* the angle to show for a gradient that was drawn on the shape */
+  const angle = g => Array.isArray(g.m) ? Math.round((Math.atan2(g.m[1], g.m[0]) * 180 / Math.PI + 90 + 360) % 360) : g.angle;
+  root.FCGradient = { special, def, css: cssOf, alpha, field, points, angle };
 })(typeof window !== "undefined" ? window : globalThis);
