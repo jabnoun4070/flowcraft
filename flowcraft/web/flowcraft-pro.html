@@ -856,6 +856,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <label class="checkline" style="padding:8px 10px" id="cropRow"><input type="checkbox" id="pageCropChk" checked> Only what is on the page</label>
   <div class="sep"></div>
   <button class="mi" data-act="svg">Export SVG <span class="hint">vector</span></button>
+  <button class="mi" data-act="stencil">Stencil: DXF or SVG in mm… <span class="hint">sandblasting, cutting</span></button>
   <button class="mi" data-act="svgclip">📋 Copy as SVG <span class="hint">paste into Illustrator</span></button>
   <div class="sep"></div>
   <button class="mi" data-act="savejson">Save diagram (.json)</button>
@@ -934,6 +935,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-tool="makeCode">From code…</button>
   <button class="mi" data-tool="makeSketch">From a photo of a sketch…</button>
   <button class="mi" data-tool="makeExam">Exam figure: circuit, automaton, tree…</button>
+  <button class="mi" data-tool="stencil">Stencil for sandblasting…</button>
   <button class="mi" data-tool="makeEdit">Change this drawing as text…</button>
   <div class="sep"></div>
   <div class="mtitle">Layout</div>
@@ -25437,6 +25439,7 @@ $("#exportMenu").addEventListener("click", e => {
   }
   else if (act === "pptx") import("./flowcraft-pptx-make.js").then(m => m.savePptx("pro", toast)).catch(e => { console.error(e); toast("PowerPoint file: " + (e && e.message || e)); });
   else if (act === "svg"){ const out = exportSVGString(tr); if(!out){toast("Canvas is empty");return;} download(new Blob([out.str],{type:"image/svg+xml"}), "diagram.svg"); toast("Exported SVG"); }
+  else if (act === "stencil") makeStencil();
   else if (act === "svgclip") copySVGToClipboard(tr);
   else if (act === "savejson"){ saveJSONFile(); }
   else if (act === "loadjson"){ $("#jsonInput").click(); }
@@ -26028,6 +26031,8 @@ function copyMermaid(){
 }
 function makeDiagram(tab, o){ import("./flowcraft-make.js").then(m => m.openMake(tab, o)).catch(e => { console.error(e); toast("Make a diagram: " + (e && e.message || e)); }); }
 window.makeDiagram = makeDiagram;
+function makeStencil(){ import("./flowcraft-stencil-panel.js").then(m => m.openStencil()).catch(e => { console.error(e); toast("Stencil: " + (e && e.message || e)); }); }
+window.makeStencil = makeStencil;
 function openMermaid(){ $("#mermaidOverlay").classList.add("open"); setModalOpen("mermaid"); setTimeout(()=>$("#mermaidText").focus(), 40); }
 function closeMermaid(){ $("#mermaidOverlay").classList.remove("open"); setModalOpen(null); }
 $("#mermaidClose").onclick = closeMermaid;
@@ -26188,6 +26193,7 @@ $("#toolsMenu").addEventListener("click", e => {
   else if (t === "makeCode") makeDiagram("code");
   else if (t === "makeSketch") makeDiagram("sketch");
   else if (t === "makeExam") makeDiagram("exam");
+  else if (t === "stencil") makeStencil();
   else if (t === "makeEdit") makeDiagram("words", { edit: true });
   else if (t === "mermaidOut") copyMermaid();
   else if (t === "snapSave") saveSnapshot();

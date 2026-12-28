@@ -1,3 +1,13 @@
+# 2.6.0
+
+**Stencils for sandblasting and cutting, in real millimetres.** *Tools*, then **Stencil for sandblasting**, also under *Export*. It takes the chosen shapes, the whole page, or a picture file such as a logo.
+- **Saved as DXF or SVG.** One unit of the DXF is one millimetre. The cutting lines are on the layer CUT, the border of the sheet on FRAME.
+- **Nothing falls out.** The middle of an O or a ring is found. For a plate or a card it is held by bridges, as wide as you say, where the way is shortest. For adhesive film it stays, and you are told how many pieces stand alone.
+- **Smallest width.** Blasted lines and strips of film that are too thin are shown in red. Lines can be made wide enough by themselves.
+- Blast the light parts instead, or turn everything left to right for the back of a mirror.
+
+Everything becomes one tone, blasted or not: a photo with greys needs dots first, and this does not make them. Curves are saved as many short straight lines.
+
 # 2.5.0
 
 **Figures for exams.** *Tools*, then **Exam figure**: electric circuits, logic gates, automata, graphs and binary trees, from a few words in French, English or Arabic, or from a short text.
