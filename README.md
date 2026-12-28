@@ -4,7 +4,7 @@ Diagrams, photographs, posters, app prototypes, database schemas and data, as on
 
 ## Start
 
-**Windows:** open `FlowCraft-Setup.exe` (33 MB). Python is inside, no administrator is needed, and the icon comes to the desktop. The file is not signed, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**. It is removed like any program, in the settings of Windows. Your projects stay.
+**Windows:** open `FlowCraft-Setup.exe` (35 MB). Python is inside, no administrator is needed, and the icon comes to the desktop. The file is not signed, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**. It is removed like any program, in the settings of Windows. Your projects stay.
 
 **Windows, from the source:** install [Python](https://www.python.org/downloads/) 3.10 or later, unzip the whole folder and double-click **Start FlowCraft**. Afterwards the folder can be deleted. **Remove FlowCraft** takes the program away.
 
