@@ -16,7 +16,7 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 
 | Tool | For |
 |---|---|
-| Pro | diagrams and vector drawing: 16 drawing tools, exact joining and cutting, text on a line, image tracing, tables, charts, Mermaid |
+| Pro | diagrams and vector drawing: 16 drawing tools, exact joining and cutting, text on a line, image tracing, tables, charts, Mermaid, PDF and PowerPoint |
 | Photo | photographs and pictures: layers, masks, retouching, adjustments, 43 filters, text, shapes, AI tools, Photoshop files |
 | Poster | posters and print: templates, bleed, crop marks, CMYK, the same drawing tools as Pro |
 | Prototype | app screens with links you can click through |
@@ -28,6 +28,12 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 ## Drawing, the same in Pro and in Poster
 
 Points, pen, curve pen, pencil, brush, smooth, eraser, knife, scissors, Shape Builder, bend brush, net, round corners, line width, gradient, measure. The menu **Shape** holds the rest: join, cut out, divide, trim, crop, offset, round, roughen, zigzag, bend, blend, repeat in a grid, in a ring, along a line, mirror, scatter, text on a line, letters into shapes, change all colours. **Rulers** (`Ctrl+Alt+R`) give lines that everything snaps to. An SVG file opens as shapes that can be edited.
+
+## PDF and PowerPoint
+
+**A PDF page as shapes:** in Pro *File*, in Poster *Shape*, then **Open a PDF or SVG as shapes**, or drop the file on the drawing. Words come as paragraphs you can type in, or, if you choose, every letter as a shape. If a font is not on this computer, a similar one takes its place. A scanned page has no words inside: it opens as a picture.
+
+**To PowerPoint:** *Export*, then **PowerPoint**. Shapes, words, lists, tables and arrows can be changed there. Charts come as shapes and words, without their numbers behind them. Mixing of colours with what lies below does not exist in PowerPoint and is left out; 3D looks and picture effects come as pictures.
 
 ## Your projects are files
 
@@ -58,6 +64,10 @@ flowcraft/web/flowcraft-photo.html, photo/   the picture studio: core.js (layers
 flowcraft/web/flowcraft-vector.js   the engine for shapes: joining, cutting, outlines, curves
 flowcraft/web/flowcraft-draw.js, -draw-pro.js, -draw-poster.js   the drawing tools, and what is different in Pro and in Poster
 flowcraft/web/flowcraft-gradient.js, -rulers.js, -letters.js     gradients, rulers and lines, letters into shapes
+flowcraft/web/flowcraft-rich.js, -write.js     several styles in one text, and writing on the drawing
+flowcraft/web/flowcraft-pdf.js, -pdf-open.js     reads PDF pages as shapes and paragraphs
+flowcraft/web/flowcraft-poster-pdf.js            the PDF of Poster
+flowcraft/web/flowcraft-pptx.js, -pptx-text.js, -pptx-make.js    PowerPoint files: the file, the words, and from Pro and Poster to slides
 flowcraft/fonts.py              finds the fonts of this computer
 flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
 flowcraft/web/vendor/           parts made by others, with their licences
@@ -67,11 +77,11 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py` (the same) · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py` (the same) · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
-To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.5.0`. GitHub makes the installer and the update, and puts them in a release.
+To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.6.0`. GitHub makes the installer and the update, and puts them in a release.
 
 ## Licence, terms and privacy
 

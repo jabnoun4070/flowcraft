@@ -11,6 +11,7 @@ The code of FlowCraft is under the [MIT licence](LICENSE), copyright 2026 Jihed 
 | [ag-psd](https://github.com/Agamnentzar/ag-psd) 34.4.1, by Agamnentzar | reads and writes Photoshop files | MIT | `flowcraft/web/vendor/psd/LICENSE` |
 | [UTIF](https://github.com/photopea/UTIF.js) (utif2 4.1.0), by Photopea | reads TIFF files | MIT | `flowcraft/web/vendor/tiff/LICENSE` |
 | [HarfBuzz](https://harfbuzz.github.io), in the build of [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 | sets letters exactly, Arabic included, for *Letters into shapes* | MIT | `flowcraft/web/vendor/harfbuzz/LICENSE` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/), in the build of [@embedpdf/pdfium](https://github.com/embedpdf/embed-pdf-viewer) 2.15.1 | reads PDF pages, to open them as shapes | BSD 3-Clause and Apache 2.0; the build MIT | `flowcraft/web/vendor/pdfium/LICENSE` |
 | [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), after Segment Anything by Meta | finds the object you click. Converted here to ONNX, with 16-bit weights | Apache 2.0 | `flowcraft/web/photo/models/LICENSE click.txt` |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), the small general model, by Xintao Wang | enlarges with new detail. Converted here to ONNX, with 16-bit weights | BSD 3-Clause | `flowcraft/web/photo/models/LICENSE enlarge.txt` |
 

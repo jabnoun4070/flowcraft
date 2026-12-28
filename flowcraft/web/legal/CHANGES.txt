@@ -1,3 +1,22 @@
+# 1.6.0
+
+**Documents.** What comes in and what goes out stays real: words are words, shapes are shapes.
+
+**New in Pro and Poster**
+- **Several styles in one text**: bold, colour, marker, another font, larger or smaller, raised and lowered, struck out, and lists with points or numbers. Two clicks on a text, mark some words, and the bar appears. Ctrl+B, I, U; `- ` or `1. ` at the start of a line makes a list, Tab goes deeper.
+- **PDF pages open as shapes** (*Open a PDF or SVG as shapes*, or drop the file on the drawing). Paragraphs stay paragraphs with their font, size and colours, also in Arabic; formulas come as shapes, pictures as pictures. In Pro, each page becomes a page. Protected files ask for their password.
+- **PowerPoint**, in the export menu. Figures, words, lists, tables, colour runs and shadows are those of PowerPoint, and arrows stay tied to their boxes. Each page of Pro is a slide.
+
+**New in Poster**
+- The PDF is real now: sharp at any size, words can be selected, with bleed, trim box and marks. A poster of one page is often less than 100 KB. Only soft shadows and 3D looks inside it are pictures.
+
+**Repaired**
+- The 3D look took twice the time for every step of depth; a deep one could stop the program. It takes about a second now.
+- Arabic mixed with other words in one line changed the order of its parts in Pro.
+- Icons on a coloured ground came out larger in PNG and PDF than on the screen.
+- A tilted picture lost its corners when it was made flat.
+- A click on a colour while writing closed the text.
+
 # 1.5.0
 
 **Drawing.** Pro and Poster have the same 16 drawing tools now, on one new engine that is exact: a cut loses nothing, curves stay curves, and results have as few points as possible.

@@ -632,7 +632,10 @@ t("the button does not claim vector output", () => {
   const el = poster.slice(start, end + 9);
   a(!/vector/i.test(el), "the PDF button claims vector output, which this writer does not produce");
   a(/bleed/i.test(el), "the PDF button does not say what it is for");
-  a(/raster/i.test(el), "the PDF button does not say the artwork is raster");
+  /* FlowCraft 1.6: words and shapes are real by default (flowcraft-poster-pdf.js, checks/test_pdf.py). What this
+     writer makes is still one picture, and the choice of colours beside the button has to say so. */
+  const pick = poster.slice(poster.indexOf('id="pdfColor"'), poster.indexOf("</select>", poster.indexOf('id="pdfColor"')));
+  a(/value="rgb">[^<]*one picture/i.test(pick), "the choice does not say that this PDF is one picture");
 });
 
 console.log(`\n${p} passed, ${f} failed`);

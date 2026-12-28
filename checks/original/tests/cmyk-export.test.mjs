@@ -331,8 +331,8 @@ t("the control is in the export menu, defaults to RGB, and says uncalibrated", (
   const opts = [...menu.matchAll(/<option[^>]*value="(rgb|cmyk)"/g)].map(m => m[1]);
   a(JSON.stringify(opts) === JSON.stringify(U.PDF_COLOR_MODES),
     `the menu offers ${JSON.stringify(opts)}, the source says ${JSON.stringify(U.PDF_COLOR_MODES)}`);
-  const sel = /<option[^>]*value="(rgb|cmyk)"[^>]*selected/.exec(menu);
-  a(sel && sel[1] === "rgb", `the menu preselects ${sel && sel[1]}, not rgb`);
+  const sel = /<option[^>]*value="(real|rgb|cmyk)"[^>]*selected/.exec(menu);
+  a(sel && ["real", "rgb"].includes(sel[1]), `the menu preselects ${sel && sel[1]}, not RGB (real since 1.6: also RGB)`);
   a(/uncalibrated/i.test(menu), "nothing in the menu says the CMYK conversion is uncalibrated");
   a(!/accurate|colou?r.managed|FOGRA|SWOP/i.test(menu), "the menu claims colour accuracy");
   a(/<label[^>]*for="pdfColor"/.test(menu), "the control has no label");
