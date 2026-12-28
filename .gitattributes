@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Files keep the exact line ends they have here: the installer, the updates and Windows start files depend on it.
+* -text
