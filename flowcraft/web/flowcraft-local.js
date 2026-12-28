@@ -81,7 +81,11 @@ addEventListener("error", e => { if (e.message) fault(String(e.message).slice(0,
 addEventListener("unhandledrejection", e => { if (e.reason instanceof Error && e.reason.name !== "AbortError") fault(String(e.reason.message).slice(0, 200), place(e.reason.stack)); });
 
 /* The program ends by itself when its last window is closed. */
-if (!window.__fcAlive) window.__fcAlive = new EventSource("/api/alive");
+/* One window speaks for all of them: a browser opens only six connections to one address, and the seventh window would wait for ever. When that window closes, the next one takes over. */
+if (!window.__fcAlive) {
+  const here = () => { window.__fcAlive = new EventSource("/api/alive"); }; window.__fcAlive = true;
+  if (navigator.locks) navigator.locks.request("flowcraft-here", () => { here(); return new Promise(() => {}); }).catch(here); else here();
+}
 
 /* ---- a small picture of each project, for the list and for Papershelf ---- */
 let wait = null;
