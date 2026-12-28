@@ -60,7 +60,7 @@ async function outlines(svg, O, group_, C, how = {}) {
 function grouped(L) { const out = [], first = new Map(), n = new Map(); L.forEach((q, i) => { if (q.g != null) { if (!first.has(q.g)) first.set(q.g, i); n.set(q.g, (n.get(q.g) || 0) + 1); } }); for (let i = 0; i < L.length; i++) { const g = L[i].g, k = n.get(g); if (g != null && k > 1 && first.get(g) === i && L.slice(i, i + k).every(q => q.g === g)) { const N = L.slice(i, i + k).flatMap(q => q.n); if (N.length > 1) { out.push({ kind: "group", items: N, name: L[i].gn }); i += k - 1; continue; } } out.push(...L[i].n); } return out; }
 
 /* ================= Pro ================= */
-const SIDE = { n: "t", e: "r", s: "b", w: "l" }, WHITE_HEADS = new Set(["hollow", "odiamond", "bar"]);
+const SIDE = { n: "t", e: "r", s: "b", w: "l" }, WHITE_HEADS = new Set(["hollow", "odiamond", "bar", "many", "one"]);
 function readPro(C) {
   const D = window.FC_DRAW, made = [], hold = new Map(), frames = [], vis = state.shapes.filter(s => !s.hidden), box = state.page || (() => { const b = bbox(); return b ? { x: b.x - 32, y: b.y - 32, w: b.w + 64, h: b.h + 64 } : null; })(); if (!box) return null; const at = s => ({ x: s.x - box.x, y: s.y - box.y, w: s.w, h: s.h, rot: s.rot || 0 });
   const svgOf = (k, w, h, defs) => `<svg ${NS} width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${shapeMarkup(k, true)}</svg>`;

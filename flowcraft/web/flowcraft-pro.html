@@ -4068,7 +4068,7 @@ function routePoints(c){
   return dedupe(pts);
 }
 const ARROW_LEN = { none:0, arrow:0, triangle:12, diamond:14, circle:9, bar:0 };
-const ARROW_ENDS = [["none","None"],["triangle","Full"],["arrow","Open"],["hollow","Hollow (UML: inherits)"],["diamond","Diamond (composition)"],["odiamond","Hollow diamond"],["circle","Dot"],["bar","Bar"]];
+const ARROW_ENDS = [["none","None"],["triangle","Full"],["arrow","Open"],["hollow","Hollow (UML: inherits)"],["diamond","Diamond (composition)"],["odiamond","Hollow diamond"],["circle","Dot"],["bar","Bar"],["many","Crow's foot (many)"],["one","One (tables)"]];
 function arrowMarkup(type, tip, dir, color, sw){
   const L = 11 + sw*1.5, Wd = 5.5 + sw;
   const [dx,dy] = dir, nx = -dy, ny = dx;
@@ -4082,6 +4082,8 @@ function arrowMarkup(type, tip, dir, color, sw){
       return `<polygon points="${p(tip.x,tip.y)} ${p(m[0]+nx*Wd,m[1]+ny*Wd)} ${p(...back)} ${p(m[0]-nx*Wd,m[1]-ny*Wd)}" fill="${color}"/>`; }
     case "hollow": case "odiamond": return arrowMarkup(type === "hollow" ? "triangle" : "diamond", tip, dir, color, sw).replace(`fill="${color}"/>`, `fill="#FFFFFF" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"/>`);
     case "circle": return `<circle cx="${tip.x-dx*5}" cy="${tip.y-dy*5}" r="${4.5+sw*.5}" fill="${color}"/>`;
+    case "one": return `<path d="M${p(tip.x-dx*L*.6+nx*Wd,tip.y-dy*L*.6+ny*Wd)} L${p(tip.x-dx*L*.6-nx*Wd,tip.y-dy*L*.6-ny*Wd)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    case "many": { const Q = L*.95, V_ = Wd*1.15; return `<path d="M${p(tip.x+nx*V_,tip.y+ny*V_)} L${p(tip.x-dx*Q,tip.y-dy*Q)} L${p(tip.x-nx*V_,tip.y-ny*V_)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`; }
     case "bar": return `<path d="M${p(tip.x+nx*Wd*1.2,tip.y+ny*Wd*1.2)} L${p(tip.x-nx*Wd*1.2,tip.y-ny*Wd*1.2)}" stroke="${color}" stroke-width="${sw*1.6}" stroke-linecap="round"/>`;
     default: return "";
   }
