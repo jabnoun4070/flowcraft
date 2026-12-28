@@ -17,9 +17,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 const ROOT = new URL("../flowcraft/web/", import.meta.url);
 // which engines are inlined into which page
 const TARGETS = [
-  ["flowcraft-poster.html", [["FCGradient", "flowcraft-gradient.js"], ["FCWarp", "flowcraft-warp.js"], ["FCPuppet", "flowcraft-puppet.js"],
+  ["flowcraft-poster.html", [["FCRich", "flowcraft-rich.js"], ["FCGradient", "flowcraft-gradient.js"], ["FCWarp", "flowcraft-warp.js"], ["FCPuppet", "flowcraft-puppet.js"],
                              ["FCFx", "flowcraft-fx.js"], ["FCIcons", "flowcraft-icons.js"]]],
-  ["flowcraft-pro.html",    [["FCGradient", "flowcraft-gradient.js"], ["FCRoute", "flowcraft-route.js"], ["FCChart", "flowcraft-chart.js"], ["FCColour", "flowcraft-colour.js"], ["FCDoctor", "flowcraft-doctor.js"], ["FCBool", "flowcraft-boolean.js"], ["FCBlend", "flowcraft-blend.js"],
+  ["flowcraft-pro.html",    [["FCRich", "flowcraft-rich.js"], ["FCGradient", "flowcraft-gradient.js"], ["FCRoute", "flowcraft-route.js"], ["FCChart", "flowcraft-chart.js"], ["FCColour", "flowcraft-colour.js"], ["FCDoctor", "flowcraft-doctor.js"], ["FCBool", "flowcraft-boolean.js"], ["FCBlend", "flowcraft-blend.js"],
                              ["FCVectorize", "flowcraft-vectorize.js"],
                              ["FCLetter", "flowcraft-letterpress.js"],
                              ["FCIcons", "flowcraft-icons.js"],
