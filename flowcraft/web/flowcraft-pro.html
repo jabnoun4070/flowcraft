@@ -933,6 +933,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-tool="makeWords">From words or text…</button>
   <button class="mi" data-tool="makeCode">From code…</button>
   <button class="mi" data-tool="makeSketch">From a photo of a sketch…</button>
+  <button class="mi" data-tool="makeExam">Exam figure: circuit, automaton, tree…</button>
   <button class="mi" data-tool="makeEdit">Change this drawing as text…</button>
   <div class="sep"></div>
   <div class="mtitle">Layout</div>
@@ -26186,6 +26187,7 @@ $("#toolsMenu").addEventListener("click", e => {
   else if (t === "makeWords") makeDiagram("words");
   else if (t === "makeCode") makeDiagram("code");
   else if (t === "makeSketch") makeDiagram("sketch");
+  else if (t === "makeExam") makeDiagram("exam");
   else if (t === "makeEdit") makeDiagram("words", { edit: true });
   else if (t === "mermaidOut") copyMermaid();
   else if (t === "snapSave") saveSnapshot();

@@ -47,6 +47,17 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 **Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, the 137 photos of its two simplest tasks) 83 % of the boxes and 61 % of the arrows were right at once.
 
+## Figures for exams
+
+*Tools*, then **Exam figure**: circuits, logic gates, automata, graphs and binary trees, for the students or with the answers. Say it in a few words, or write it:
+
+```
+kind: circuit                                   kind: automaton
+E 12 V - R1 4 Ω - (R2 6 Ω | R3 {3 Ω})           accept: ends with ab
+```
+
+What stands in `{ }` is for the answers only. Currents, truth tables, transitions, shortest ways and the orders of a tree are calculated from the figure, not guessed by a model.
+
 ## In steps: Animate
 
 *Tools*, then **Animate** (`Ctrl+Shift+A`). Things come one after the other, along the arrows or in your own order, with words under each step. A copy of a page (⧉) is the next step: what you change there glides. Out comes a web page that needs no internet, a GIF, or PowerPoint with a slide for each step. The gallery has three examples: a pointer in C++, sharding, a queue.
