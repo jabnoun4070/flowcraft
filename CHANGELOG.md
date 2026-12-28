@@ -1,3 +1,7 @@
+# 2.6.1
+
+**A user guide**, as a PDF, for FlowCraft and [Papershelf](https://github.com/jabnoun4070/papershelf) together: *Help*, then **User guide**. One page for each thing you can do, with pictures, and a short version in French and Arabic. The last page of the installer can show you Papershelf.
+
 # 2.6.0
 
 **Stencils for sandblasting and cutting, in real millimetres.** *Tools*, then **Stencil for sandblasting**, also under *Export*. It takes the chosen shapes, the whole page, or a picture file such as a logo.

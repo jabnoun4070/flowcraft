@@ -40,6 +40,9 @@ VIAddVersionKey "LegalCopyright" "Jihed Jabnoun, MIT licence"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\python\pythonw.exe"
 !define MUI_FINISHPAGE_RUN_PARAMETERS "$\"$INSTDIR\app\FlowCraft.pyw$\""
 !define MUI_FINISHPAGE_RUN_TEXT "$(FRUN)"
+!define MUI_FINISHPAGE_SHOWREADME "https://github.com/jabnoun4070/papershelf"
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(FOTHER)"
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -56,6 +59,8 @@ LangString FTEXT ${LANG_ENGLISH} "Its icon is on the desktop and in the Start me
 LangString FTEXT ${LANG_FRENCH} "Son icône est sur le bureau et dans le menu Démarrer. Vos projets sont gardés dans Documents\FlowCraft."
 LangString FRUN ${LANG_ENGLISH} "Open FlowCraft"
 LangString FRUN ${LANG_FRENCH} "Ouvrir FlowCraft"
+LangString FOTHER ${LANG_ENGLISH} "Show me Papershelf, the free library that works with it"
+LangString FOTHER ${LANG_FRENCH} "Me montrer Papershelf, la bibliothèque gratuite qui va avec"
 LangString BUSY ${LANG_ENGLISH} "FlowCraft is still open. Close its windows, then press Retry."
 LangString BUSY ${LANG_FRENCH} "FlowCraft est encore ouvert. Fermez ses fenêtres, puis cliquez sur Réessayer."
 LangString MORE ${LANG_ENGLISH} "Also remove the settings and the model for pictures?$\r$\n$\r$\nYour projects stay in any case."

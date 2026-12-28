@@ -5,6 +5,11 @@ since: 2.5
 where: Tools, Exam figure. Or Ctrl+Shift+M, then the tab Exam figure
 needs: nothing. For unusual requests, a model (the program offers it)
 see: take-a-figure-of-a-book
+chapter: Draw
+go: 
+ask: exam figure flowcraft
+fr: Dans FlowCraft : Outils, puis Exam figure.
+ar: في FlowCraft: الأدوات ثم Exam figure.
 ---
 
 **What.** A circuit, logic gates, an automaton, a graph or a binary tree, from a few words in French, English or Arabic, or from a short text. One figure is for the students, one has the answers.
