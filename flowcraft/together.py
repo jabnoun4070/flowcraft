@@ -9,16 +9,18 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
 import uuid
+import zlib
 from pathlib import Path
 
 from . import __version__
 from .store import safe, write
 
-NUMBER = 1
+NUMBER = 2
 SITE = "https://github.com/jabnoun4070/papershelf"
 SHELF = "On my shelves"                         # the folder of the exports, inside the folder of projects
 KINDS = {"pdf": b"%PDF", "png": b"\x89PNG", "pptx": b"PK\x03\x04", "svg": b"<"}
@@ -46,7 +48,7 @@ def show_card(home: Path, projects: Path) -> None:
     start = HERE.parent / "FlowCraft.pyw"
     cmd = [str(quiet if WIN and quiet.is_file() else exe), *([str(start)] if start.is_file() else ["-m", "flowcraft"])]
     try:
-        write(Path(home) / "together.json", json.dumps({"program": "flowcraft", "version": __version__, "together": NUMBER, "start": cmd, "projects": str(Path(projects).resolve()), "plugin": str(HERE / "papershelf_plugin.py")}, ensure_ascii=False, indent=1))
+        write(Path(home) / "together.json", json.dumps({"program": "flowcraft", "version": __version__, "together": NUMBER, "does": ["figure", "code"], "start": cmd, "projects": str(Path(projects).resolve()), "plugin": str(HERE / "papershelf_plugin.py")}, ensure_ascii=False, indent=1))
     except OSError:
         pass                                    # Papershelf then does not see us, and that is all
 
@@ -122,6 +124,37 @@ def open_library(named="") -> None:
     if not p or not p["start"]:
         raise ValueError("Open Papershelf from its icon.")
     subprocess.Popen(p["start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, close_fds=True)
+
+
+# ---------- a drawing inside a text of Papershelf ----------
+def _chunk(kind: bytes, b: bytes) -> bytes:
+    return struct.pack(">I", len(b)) + kind + b + struct.pack(">I", zlib.crc32(kind + b))
+
+
+def sized(png: bytes, w: float, at="") -> bytes:
+    """The picture with its true size written into it (w: its width in the drawing, 96 to the inch), and the state of the project it shows."""
+    if png[:8] != b"\x89PNG\r\n\x1a\n" or png[12:16] != b"IHDR" or not 0 < w < 1e6:
+        raise ValueError("This picture was not understood.")
+    k = round(struct.unpack(">I", png[16:20])[0] / w * 96 / .0254)
+    return png[:33] + _chunk(b"pHYs", struct.pack(">IIB", k, k, 1)) + (_chunk(b"tEXt", b"flowcraft\0" + at.encode("latin-1", "replace")) if at else b"") + png[33:]
+
+
+def wanted(i: str, named="") -> bool:
+    """Does a text or an exercise sheet of Papershelf show this project? Then it gets a sharp picture after each change."""
+    p = partner(named)
+    ids = _read(p["library"] / "together" / "uses.json").get("projects") if p else None
+    return isinstance(ids, list) and i in ids
+
+
+def figure(store, i: str, png: bytes, w: float) -> None:
+    m = next((r for r in store.look() if r["id"] == i), None)
+    if not m:
+        raise ValueError("Save the project first.")
+    d = store.side / "figures"
+    d.mkdir(parents=True, exist_ok=True)
+    t = d / f".{i}.part"
+    t.write_bytes(sized(png, w, str(m["updated_at"])))
+    os.replace(t, d / f"{i}.png")
 
 
 def put(store, i: str, kind: str, data: bytes) -> str:

@@ -21,7 +21,7 @@ let currentId = null, currentStamp = null;
 let saveTimer = null, dirty = false, ready = false, retryTimer = null, retries = 0, warnedSize = false;
 const setStatus = (state, text) => FCStatus.set(state, text);
 
-const FRESH = !!new URLSearchParams(location.search).get("new");   // read now: the first save cleans the address
+const TAKE = new URLSearchParams(location.search).get("take") || "", FRESH = !!new URLSearchParams(location.search).get("new");   // read now: the first save cleans the address
 const user = await FlowCloud.gate("login.html");
 
 async function boot(){
@@ -315,6 +315,9 @@ if (sendBtn){ sendBtn.dataset.fcNoPal="1"; sendBtn.onclick = () => FCBridge.open
     }
   } catch(e){ console.warn("handoff import failed", e); }
 })();
+
+/* ---- a figure or a program that came from another program ---- */
+if (/^[0-9a-f]{32}$/.test(TAKE)) import("./flowcraft-take.js").then(m => m.take(TAKE, { save: saveNow, id: () => currentId })).catch(e => { console.error(e); window.toast && window.toast("It could not be opened: " + (e?.message || e)); });
 
 /* ---- version history ---- */
 const histBtn = $("#fcHistBtn");

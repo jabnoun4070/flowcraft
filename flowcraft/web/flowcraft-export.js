@@ -85,7 +85,7 @@ export const FCExport = {
        Diagnosed by rule 105: Poster's own path did the same job successfully
        through the same drawImage, so the difference between the two paths WAS
        the bug, and there was exactly one. */
-    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr.toWellFormed ? svgStr.toWellFormed() : svgStr);
     try {
       const img = await new Promise((res, rej) => {
         const i = new Image();

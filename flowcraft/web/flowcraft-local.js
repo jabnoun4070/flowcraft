@@ -98,13 +98,21 @@ export function picture(id) {
       if (!got || !got.str || !(got.w > 0) || !(got.h > 0)) return;
       const k = Math.min(2, EDGE / Math.max(got.w, got.h));
       const im = new Image();
-      await new Promise((a, b) => { im.onload = a; im.onerror = b; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(got.str); });
-      const c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(got.w * k)); c.height = Math.max(1, Math.round(got.h * k));
-      const x = c.getContext("2d");
-      x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
-      x.drawImage(im, 0, 0, c.width, c.height);
-      await ask("preview", { id, png: c.toDataURL("image/png").split(",")[1] });
+      await new Promise((a, b) => { im.onload = a; im.onerror = b; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(got.str.toWellFormed ? got.str.toWellFormed() : got.str); });
+      const paint = k => {
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(got.w * k)); c.height = Math.max(1, Math.round(got.h * k));
+        const x = c.getContext("2d");
+        x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(im, 0, 0, c.width, c.height);
+        return c;
+      };
+      const r = await ask("preview", { id, w: got.w, png: paint(k).toDataURL("image/png").split(",")[1] });
+      // a text of Papershelf shows this drawing: it gets a picture that is sharp on paper
+      if (r.sharp) {
+        const b = await new Promise(ok => paint(Math.min(3.2, 3600 / Math.max(got.w, got.h))).toBlob(ok, "image/png"));
+        if (b) await fetch(`/api/figure/${id}/${got.w.toFixed(2)}`, { method: "POST", headers: { "X-FlowCraft": "1" }, body: b });
+      }
     } catch (e) { console.warn("no picture of this project:", e && e.message); }
   }, 1200);
 }

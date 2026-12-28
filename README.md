@@ -59,7 +59,7 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 ## Together with Papershelf
 
-[Papershelf](https://github.com/jabnoun4070/papershelf) is a separate, free library for all your documents. When it is on the same computer, *Send to*, then **Put on my shelves**, shows your projects there as books, found by their words. They open here again with one press. The files stay where they are. [What the two may ask of each other](docs/TOGETHER.md).
+[Papershelf](https://github.com/jabnoun4070/papershelf) is a separate, free library for all your documents. When it is on the same computer, *Send to*, then **Put on my shelves**, shows your projects there as books, found by their words. They open here again with one press. The files stay where they are. [What the two may ask of each other](docs/TOGETHER.md). A figure of a book opens here as shapes, and a drawing can stand in a text or an exercise sheet there: it is renewed after each change.
 
 ## Your projects are files
 
@@ -95,6 +95,7 @@ flowcraft/web/flowcraft-draw.js, -draw-pro.js, -draw-poster.js   the drawing too
 flowcraft/web/flowcraft-gradient.js, -rulers.js, -letters.js     gradients, rulers and lines, letters into shapes
 flowcraft/web/flowcraft-rich.js, -write.js     several styles in one text, and writing on the drawing
 flowcraft/web/flowcraft-pdf.js, -pdf-open.js     reads PDF pages as shapes and paragraphs
+flowcraft/web/flowcraft-take.js                  a figure from Papershelf or the command line
 flowcraft/web/flowcraft-poster-pdf.js            the PDF of Poster
 flowcraft/web/flowcraft-pptx.js, -pptx-text.js, -pptx-make.js    PowerPoint files: the file, the words, and from Pro and Poster to slides
 flowcraft/web/flowcraft-make.js                  the window that makes diagrams
@@ -110,7 +111,7 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_together.py ../papershelf` (with the source of Papershelf beside it, both programs are tried together) · `python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_animate.py` (needs playwright, Chrome, pillow, lxml) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_together.py ../papershelf` (with the source of Papershelf beside it, both programs are tried together) · `python checks/test_take.py` · `python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_animate.py` (needs playwright, Chrome, pillow, lxml) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 

@@ -1,3 +1,15 @@
+# 2.3.0
+
+**Figures travel.** With [Papershelf](https://github.com/jabnoun4070/papershelf) 2.5, a figure of a book opens here as a drawing: its boxes, curves and words can be changed. The project remembers the book and the page.
+- A drawing can stand in a text or an exercise sheet of Papershelf. After each change here, the text shows the new one, sharp enough for paper.
+- A program from the library opens under *Make a diagram*.
+- The same from the command line: `FlowCraft.pyw book.pdf --page 3 --box 72,90,410,320`.
+
+**Opening a PDF, repaired.** Compared with the original on 40 figures out of 40 papers and books:
+- Words of a figure that stands in the paper at a smaller size came out much too small.
+- Colour gradients came as a picture as large as the page, and could get lost.
+- Letters of mathematics such as 𝑥 had the wrong form, and a drawing with them could not be exported.
+
 # 2.2.0
 
 **Drawings in steps.** *Tools*, then **Animate** (Ctrl+Shift+A in Pro). For a lesson, a talk or a web page.
