@@ -45,7 +45,7 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 **Code.** PyTorch, Keras, classes, functions, SQL, notebooks. It is read, never run.
 
-**Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, 50 drawings with 9 to 14 boxes) 86 % of the boxes and 65 % of the arrows were right at once.
+**Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, the 137 photos of its two simplest tasks) 83 % of the boxes and 61 % of the arrows were right at once.
 
 ## PDF and PowerPoint
 
@@ -100,7 +100,7 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
