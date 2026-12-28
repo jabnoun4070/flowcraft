@@ -2520,24 +2520,24 @@ function dcol(col){
 function wrapText(s){
   measureCtx.font = fontStr(s);
   const maxW = Math.max(20, s.w - 16);
-  const out = [];
+  const out = [], ls = +s.letterSp || 0, wide = t => measureCtx.measureText(t).width + ls*t.length;
   for (const typed of String(s.text||"").split("\n")){
     if (typed === "") { out.push(""); continue; }
     /* SVG shows a run of spaces as one, so the steps of a program were lost. Hard spaces stay. */
     const raw = typed.replace(/^ +/, m => "\u00a0".repeat(m.length)).replace(/ {2,}/g, m => "\u00a0".repeat(m.length-1) + " ");
     let line = "";
     for (const word of raw.split(" ")){
-      if (measureCtx.measureText(word).width > maxW){ // break words longer than the shape at character level
+      if (wide(word) > maxW){ // break words longer than the shape at character level
         if (line){ out.push(line); line = ""; }
         let chunk = "";
         for (const ch of word){
-          if (chunk && measureCtx.measureText(chunk+ch).width > maxW){ out.push(chunk); chunk = ch; }
+          if (chunk && wide(chunk+ch) > maxW){ out.push(chunk); chunk = ch; }
           else chunk += ch;
         }
         line = chunk; continue;
       }
       const test = line ? line+" "+word : word;
-      if (measureCtx.measureText(test).width <= maxW || !line) line = test;
+      if (wide(test) <= maxW || !line) line = test;
       else { out.push(line); line = word; }
     }
     out.push(line);
@@ -2546,7 +2546,7 @@ function wrapText(s){
 }
 function textMarkup(s){
   if (!s.text) return "";
-  const lines = wrapText(s), lh = s.fontSize*1.3;
+  const lines = wrapText(s), lh = s.fontSize*(+s.lineH || 1.3);
   const cx = s.w/2, cy = s.h * ({ cylinder:.57, triangle:.64 }[s.type] || .5);      // below the lid, where a triangle is wide
   let x = cx, anchor = "middle";
   if (s.tAlign==="left"){ x=8; anchor="start"; }
@@ -2560,7 +2560,7 @@ function textMarkup(s){
   // column name or project title break out and add an event handler.
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const tspans = lines.map((l,i)=>`<tspan x="${x}" y="${y0+i*lh}">${esc(l)||" "}</tspan>`).join("");
-  return `<text text-anchor="${anchor}" dominant-baseline="middle" font-family="${fontFam(s.font)}" font-size="${s.fontSize}" font-weight="${s.bold?700:400}" font-style="${s.italic?"italic":"normal"}" text-decoration="${deco}" fill="${s.fill==="none" ? dcol(s.tColor) : s.tColor}">${tspans}</text>`;
+  return `<text text-anchor="${anchor}" dominant-baseline="middle" font-family="${fontFam(s.font)}" font-size="${s.fontSize}" font-weight="${s.bold?700:400}" font-style="${s.italic?"italic":"normal"}" text-decoration="${deco}"${+s.letterSp ? ` letter-spacing="${+s.letterSp}"` : ""} fill="${s.fill==="none" ? dcol(s.tColor) : s.tColor}">${tspans}</text>`;
 }
 
 /* --- ML node rendering --- */
@@ -3497,14 +3497,18 @@ function fxPanelValue(path, raw, isCheckbox){
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = (i + .5) / N, v = (j + .5) / N; let W = 0, L = 0, A = 0, B = 0, O = 0; for (const p of P) { const d = (u - p.x) ** 2 + (v - p.y) ** 2, w = p.k / (d * d + 2e-5 + d * .004); W += w; L += p.c[0] * w; A += p.c[1] * w; B += p.c[2] * w; O += p.a * w; } const q = rgb([L / W, A / W, B / W]), o = (j * N + i) * 4; im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255 * O / W; }
     x.putImageData(im, 0, 0); r = c.toDataURL("image/png"); if (kept.size > 60) kept.clear(); kept.set(key, r); return r;
   }
+  /* colours around a point, painted once, large enough to stay sharp */
+  function around(S, M) {
+    const key = JSON.stringify([S, M.map(F)]); let r = kept.get(key); if (r) return r; const N = 640, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"), q = x.createConicGradient(0, 0, 0);
+    for (const s of S) q.addColorStop(Math.max(0, Math.min(1, s.pos / 100)), css(s)); x.setTransform(M[0] * N, M[1] * N, M[2] * N, M[3] * N, M[4] * N, M[5] * N); x.fillStyle = q; x.fillRect(-60, -60, 120, 120); r = c.toDataURL("image/png"); if (kept.size > 60) kept.clear(); kept.set(key, r); return r;
+  }
   function def(id, g, stops) {
     const S = (stops && stops.length > 1 ? stops : [{ color: "#3D6BFF", pos: 0 }, { color: "#ffffff", pos: 100 }]).slice().sort((a, b) => a.pos - b.pos), m = Array.isArray(g.m) && g.m.length === 6 && g.m.every(Number.isFinite) ? g.m : null, tf = m ? ` gradientTransform="matrix(${m.map(F).join(" ")})"` : "";
     const st = S.map(s => `<stop offset="${s.pos}%" stop-color="${s.color}"${alpha(s) < 1 ? ` stop-opacity="${alpha(s)}"` : ""}/>`).join("");
     if (g.type === "points") { const P = (g.pts || []).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y)); if (P.length) return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${field(P)}" x="-0.007" y="-0.007" width="1.014" height="1.014" preserveAspectRatio="none"/></pattern>`; }
     if (g.type === "conic") {
-      const M = m || [1, 0, 0, 1, (g.cx ?? 50) / 100, (g.cy ?? 50) / 100], n = 180, R = 40; let w = ""; const see = S.some(s => alpha(s) < 1), over = see ? 0 : .35;
-      for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1 + (i < n - 1 ? over : 0)) / n * 2 * Math.PI, [c, o] = at(S, (i + .5) / n * 100); w += `<path d="M0 0L${F(R * Math.cos(a))} ${F(R * Math.sin(a))}L${F(R * Math.cos(b))} ${F(R * Math.sin(b))}Z" fill="${str(c)}"${o < 1 ? ` fill-opacity="${F(o)}"` : ""}/>`; }
-      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><g transform="matrix(${M.map(F).join(" ")})"${see ? ' shape-rendering="crispEdges"' : ""} stroke="none">${w}</g></pattern>`;
+      const M = m || [1, 0, 0, 1, (g.cx ?? 50) / 100, (g.cy ?? 50) / 100], src = around(S, M);
+      return `<pattern id="${id}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="${src}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
     }
     if (g.type === "radial") return m ? `<radialGradient id="${id}" gradientUnits="objectBoundingBox" cx="0" cy="0" r="1"${tf}>${st}</radialGradient>` : `<radialGradient id="${id}" cx="${g.cx ?? 50}%" cy="${g.cy ?? 50}%" r="75%">${st}</radialGradient>`;
     if (m) return `<linearGradient id="${id}" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"${tf}>${st}</linearGradient>`;
@@ -3516,7 +3520,11 @@ function fxPanelValue(path, raw, isCheckbox){
     const m = g.m, ang = m ? (Math.atan2(m[1], m[0]) * 180 / Math.PI + 90 + 360) % 360 : null, at_ = m ? `${F(m[4] * 100)}% ${F(m[5] * 100)}%` : `${g.cx ?? 50}% ${g.cy ?? 50}%`;
     if (g.type === "conic") return `conic-gradient(from ${ang ?? 90}deg at ${at_}, ${S})`; if (g.type === "radial") return `radial-gradient(circle at ${at_}, ${S})`; return `linear-gradient(${ang ?? g.angle ?? 135}deg, ${S})`;
   }
-  root.FCGradient = { special, def, css: cssOf, alpha, field };
+  /* free colours to begin with, from the colours the gradient has */
+  function points(g) { const S = (g.stops || []).length > 1 ? g.stops : [{ color: "#3D6BFF", pos: 0 }, { color: "#ffffff", pos: 100 }], a = S[0], b = S[S.length - 1], m = str(at(S.slice().sort((x, y) => x.pos - y.pos), 50)[0]); return [{ x: .16, y: .18, color: a.color }, { x: .84, y: .22, color: m }, { x: .8, y: .84, color: b.color }, { x: .2, y: .78, color: m }]; }
+  /* the angle to show for a gradient that was drawn on the shape */
+  const angle = g => Array.isArray(g.m) ? Math.round((Math.atan2(g.m[1], g.m[0]) * 180 / Math.PI + 90 + 360) % 360) : g.angle;
+  root.FCGradient = { special, def, css: cssOf, alpha, field, points, angle };
 })(typeof window !== "undefined" ? window : globalThis);
 const FCGradient = window.FCGradient;
 /* ===== end FCGradient ===== */
@@ -20593,7 +20601,7 @@ function gradOf(s, slot){
   const g = s[k.grad];
   return { type: (g && g.type) || "linear", angle: (g && g.angle) ?? 135,
            cx: (g && g.cx) ?? 50, cy: (g && g.cy) ?? 50,
-           stops: gradStops(g, s[k.colour]) };
+           stops: gradStops(g, s[k.colour]), ...(g && g.m ? { m: g.m } : {}), ...(g && g.pts ? { pts: g.pts } : {}) };
 }
 
 function gradRow(s, slot){
@@ -20606,6 +20614,9 @@ function gradRow(s, slot){
   if (!on) return h;
   const g = gradOf(s, slot);
   const i = Math.min(gradSel[slot] || 0, g.stops.length - 1);
+  const kinds = [["linear", "Linear"], ["radial", "Radial"], ["conic", "Around a point"], ["points", "Free colours"]].map(([v, w]) => `<option value="${v}"${g.type === v ? " selected" : ""}>${w}</option>`).join("");
+  const onShape = slot === "fill" ? `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-gradtool title="Move the colours on the shape itself (G)">Edit on the shape</button></div>` : "";
+  if (g.type === "points") return h + `<div class="frow"><label>Shape</label><select class="fsel" data-gradshape="${slot}">${kinds}</select></div>` + onShape;
   h += `<div class="gradBar" data-gradbar="${slot}" style="background:${gradCSS(g, s[k.colour])}">`
     + g.stops.map((st, n) =>
         `<span class="gradStop${n === i ? " sel" : ""}" data-gradstop="${slot}" data-gsi="${n}"`
@@ -20616,13 +20627,14 @@ function gradRow(s, slot){
     + `<input type="number" class="fnum gradPos" min="0" max="100" step="1" data-gradpos="${slot}" value="${Math.round(g.stops[i].pos)}">`
     + `<button class="tbtn" style="height:26px" data-gradadd="${slot}" title="Add a stop">+</button>`
     + `<button class="tbtn" style="height:26px" data-graddel="${slot}" title="Remove this stop"${g.stops.length <= 2 ? " disabled" : ""}>−</button></div>`;
-  h += `<div class="frow"><label>Shape</label><select class="fsel" data-gradshape="${slot}">`
-    + `<option value="linear"${g.type === "linear" ? " selected" : ""}>Linear</option>`
-    + `<option value="radial"${g.type === "radial" ? " selected" : ""}>Radial</option></select></div>`;
+  const see = Math.round((g.stops[i].a ?? 1)*100);
+  h += `<div class="frow"><label>Visible</label><input type="range" min="0" max="100" step="1" data-gradalpha="${slot}" value="${see}" aria-label="How visible this colour is"><span class="val">${see}%</span></div>`;
+  h += `<div class="frow"><label>Shape</label><select class="fsel" data-gradshape="${slot}">${kinds}</select></div>`;
+  if (g.m) g.angle = FCGradient.angle(g);
   h += g.type === "linear"
     ? `<div class="frow"><label>Angle</label><input type="range" min="0" max="360" step="1" data-gradangle="${slot}" value="${g.angle}"><span class="val">${g.angle}°</span></div>`
     : `<div class="frow"><label>Centre</label><input type="range" min="0" max="100" data-gradcx="${slot}" value="${g.cx}" title="Across"><input type="range" min="0" max="100" data-gradcy="${slot}" value="${g.cy}" title="Down"></div>`;
-  return h;
+  return h + onShape;
 }
 
 function fillStrokeSwatch(s){
@@ -23527,6 +23539,7 @@ function renderFormatBody(){
     html += `<div class="fsec"><h4>Equation</h4>
       <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-eq-edit>Edit LaTeX…</button></div>
       <div class="frow"><label>Size</label><input class="fnum" type="number" min="8" max="200" data-p="fontSize" value="${s.fontSize}"></div>
+      <div class="frow"><label title="Between the letters, and between the lines">Spacing</label><input class="fnum" type="number" min="-10" max="100" step="0.5" data-p="letterSp" value="${+s.letterSp||0}" title="Between the letters" aria-label="Space between the letters"><input class="fnum" type="number" min="0.6" max="4" step="0.05" data-p="lineH" value="${+s.lineH||1.3}" title="Between the lines" aria-label="Space between the lines"></div>
       <div class="frow"><label>Color</label><input type="color" data-p="tColor" value="${s.tColor}"></div>
       <div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">Double-click the shape to edit its LaTeX.</span></div>
     </div>`;
@@ -23764,6 +23777,7 @@ function renderFormatBody(){
         ? `<div class="frow"><label>Font</label><span class="val" style="text-align:left;min-width:0;flex:1">Set by the lettering effect above</span></div>`
         : `<div class="frow"><label>Font</label><select class="fsel" data-p="font">${FONTS.map(([v,l])=>`<option value="${v.replace(/"/g,"&quot;")}" ${s.font===v?"selected":""}>${l}</option>`).join("")}</select></div>`}
       <div class="frow"><label>Size</label><input class="fnum" type="number" min="6" max="200" data-p="fontSize" value="${s.fontSize}"></div>
+      <div class="frow"><label title="Between the letters, and between the lines">Spacing</label><input class="fnum" type="number" min="-10" max="100" step="0.5" data-p="letterSp" value="${+s.letterSp||0}" title="Between the letters" aria-label="Space between the letters"><input class="fnum" type="number" min="0.6" max="4" step="0.05" data-p="lineH" value="${+s.lineH||1.3}" title="Between the lines" aria-label="Space between the lines"></div>
       <div class="frow"><label>Style</label>${segBtns([["bold","<b>B</b>"],["italic","<i>I</i>"],["underline","<u>U</u>"]].map(([k,l])=>[k,l]), null, "tstyle").replace(/class=""/g,"")}</div>
       <div class="frow"><label>Align</label>${segBtns([["left","⟸"],["center","≡"],["right","⟹"]], s.tAlign, "talign")}</div>
       <div class="frow"><label>Color</label><input type="color" data-p="tColor" value="${s.tColor}"></div>${
@@ -23849,7 +23863,7 @@ function renderFormatBody(){
     inp.addEventListener("input", ()=>{
       commitPanel();
       const k = inp.dataset.p;
-      const num = ["strokeW","radius","opacity","fontSize","x","y","w","h","rot","sp1","sp2","cr","miter"].includes(k);
+      const num = ["letterSp","lineH","strokeW","radius","opacity","fontSize","x","y","w","h","rot","sp1","sp2","cr","miter"].includes(k);
       const val = inp.type==="checkbox" ? inp.checked : num ? +inp.value : inp.value;
       // Clearing the field to retype gives val 0. Writing that through
       // collapsed the shape to zero width mid-edit, and — before the aspect was
@@ -24375,14 +24389,19 @@ function renderFormatBody(){
     renderFormat();
   }));
   fmt.querySelectorAll("[data-gradshape]").forEach(el => el.addEventListener("change", () => {
-    gradEdit(el.dataset.gradshape, g => { g.type = el.value; }); renderFormat();
+    gradEdit(el.dataset.gradshape, g => { g.type = el.value; delete g.m; if (g.type === "points" && !g.pts) g.pts = FCGradient.points(g); }); renderFormat();
   }));
   fmt.querySelectorAll("[data-gradangle]").forEach(el => el.addEventListener("input", () =>
-    gradEdit(el.dataset.gradangle, g => { g.angle = +el.value; })));
+    gradEdit(el.dataset.gradangle, g => { g.angle = +el.value; delete g.m; })));
+  fmt.querySelectorAll("[data-gradalpha]").forEach(el => el.addEventListener("input", () => {
+    const slot = el.dataset.gradalpha; el.nextElementSibling.textContent = el.value + "%";
+    gradEdit(slot, g => { const st = g.stops[gradSel[slot]]; if (!st) return; if (+el.value >= 100) delete st.a; else st.a = +el.value/100; });
+  }));
+  fmt.querySelectorAll("[data-gradtool]").forEach(el => el.addEventListener("click", () => window.FC_DRAW && FC_DRAW.use("gradient")));
   fmt.querySelectorAll("[data-gradcx]").forEach(el => el.addEventListener("input", () =>
-    gradEdit(el.dataset.gradcx, g => { g.cx = +el.value; })));
+    gradEdit(el.dataset.gradcx, g => { g.cx = +el.value; delete g.m; })));
   fmt.querySelectorAll("[data-gradcy]").forEach(el => el.addEventListener("input", () =>
-    gradEdit(el.dataset.gradcy, g => { g.cy = +el.value; })));
+    gradEdit(el.dataset.gradcy, g => { g.cy = +el.value; delete g.m; })));
   fmt.querySelector("[data-fsswap]")?.addEventListener("click", ()=> swapFillStroke(shapes.filter(Boolean)));
   fmt.querySelector("[data-fsdefault]")?.addEventListener("click", ()=> defaultFillStroke(shapes.filter(Boolean)));
   /* Clicking a square opens the colour input it stands for, rather than being
