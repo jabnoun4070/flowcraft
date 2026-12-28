@@ -32,7 +32,7 @@ export function blocks(i) {
 }
 /** Can this table be a table of FlowCraft (equal rows, one line in a cell, no joined cells, no formulas)? Then its rows. */
 export function grid(t, texts) {
-  const nr = t.ys.length - 1, nc = t.xs.length - 1; if (nr < 2 || nc < 2 || t.cells.length !== nr * nc || t.cells.some(c => c[2] - c[0] !== 1 || c[3] - c[1] !== 1)) return null;
+  const nr = t.ys.length - 1, nc = t.xs.length - 1; if (t.tints?.some(Boolean)) return null; if (nr < 2 || nc < 2 || t.cells.length !== nr * nc || t.cells.some(c => c[2] - c[0] !== 1 || c[3] - c[1] !== 1)) return null;
   const hs = t.ys.slice(1).map((y, n) => y - t.ys[n]), mid = t.h / nr; if (hs.some(h => Math.abs(h - mid) > .15 * mid)) return null; const data = Array.from({ length: nr }, () => Array(nc).fill("")), bold = Array.from({ length: nr }, () => Array(nc).fill(null));
   for (const i of texts) { const c = t.cells[i.cell]; if (!c || i.lines.length !== 1 || data[c[0]][c[1]] || i.lines[0].runs.some(r => r.f != null)) return null; const v = i.lines[0].runs.map(r => r.t).join("").trim(); if (/^[=@]/.test(v)) return null; data[c[0]][c[1]] = v; bold[c[0]][c[1]] = i.lines[0].runs.every(r => r.b || !r.t.trim()); }
   const head = bold[0].every(b => b !== false) && bold[0].some(Boolean); if (!texts.length || bold.some((r, n) => (n || !head) && r.some(Boolean))) return null;      // bold words elsewhere would be lost
@@ -58,18 +58,18 @@ export async function build(m, show, { K, place, fit, group }) {
   };
   // how large the formulas of this page are beside its words; a single letter is too narrow to tell
   const sizes = m.items.filter(i => i?.type === "text").flatMap(i => (i.lines || []).flatMap(l => (l.runs || []).filter(r => r.f != null && r.w).map(r => [TEX.render(String(r.f), num(i.size) * K, "#000"), r.w * K, num(i.size) * K]))).filter(([r, , s]) => !r.err && r.w > 1.4 * s).map(([r, w]) => w / r.w).sort((a, b) => a - b), usual = sizes.length ? Math.max(.78, Math.min(1.12, sizes[sizes.length >> 1])) : 1;
-  const T = m.items.filter(i => i && typeof i === "object"), done = new Set(), rank = i => i.type === "text" ? 1 : 0;
+  const T = m.items.filter(i => i && typeof i === "object"), done = new Set(), rank = i => i.type === "text" ? 2 : i.back ? 0 : 1;
   for (const i of [...T].sort((a, b) => rank(a) - rank(b))) {
     if (done.has(i)) continue; const k = by(i), off = !!k && show[k] === false, g = own(i.g), name = k === "hand" ? "Handwriting" : k === "mark" ? "Highlight" : k === "line" ? i.g != null ? "Faint lines" : "Underline" : null;
     if (i.type === "rect" || i.type === "mark") add(path(round(i), { fill: i.fill && i.fill !== "none" ? hex(i.fill, "#ffffff") : "none", stroke: i.stroke && i.type === "rect" ? hex(i.stroke, "#161616") : null, width: i.stroke ? num(i.sw) || 1 : 0 }), g, name || "Box", off);
-    else if (i.type === "line") add(path(`M${num(i.x0)} ${num(i.y0)}L${num(i.x1)} ${num(i.y1)}`, { stroke: hex(i.stroke, "#161616"), width: num(i.sw) || 1, cap: "butt" }), g, name || "Line", off);
+    else if (i.type === "line") add(path(`M${num(i.x0)} ${num(i.y0)}L${num(i.x1)} ${num(i.y1)}`, { stroke: hex(i.stroke, "#161616"), width: num(i.sw) || 1, cap: i.dots ? "round" : "butt" }).map(s => i.dots ? Object.assign(s, { dash: "dotted" }) : s), g, name || (i.dots ? "Line to write on" : "Line"), off);
     else if (i.type === "image" && /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.src || "")) add(place({ w: m.w, h: m.h, items: [{ kind: "image", m: [1, 0, 0, 1, 0, 0], x: i.x, y: i.y, w: i.w, h: i.h, href: i.src, opacity: 1 }] }), g, "Picture", off);
     else if (i.type === "path" && i.d) { const l = path(i.d, { fill: hex(i.fill, "#161616") }); for (const s of l) { s.x += num(i.dx) * K; s.y += num(i.dy) * K; } add(l, g, name || (i.kind === "figure" ? "Figure" : "Drawing"), off); }
     else if (i.type === "table" && Array.isArray(i.xs)) {
       const texts = T.filter(q => q.type === "text" && q.g === i.g && q.cell != null), sheet = i.g != null && grid(i, texts), line = { stroke: hex(i.stroke, "#161616"), width: num(i.sw) || 1 };
       if (sheet) { const [n, serif] = FONT[texts[0].font] || ["Tinos", 1], s = makeShape({ t: "table", data: sheet.data, headerRow: sheet.head, colW: sheet.colW.map(w => few(w * K)) }, 0, 0), S = { items: [{ para: true, F: { n, w: 400, i: false, serif: !!serif }, runs: [], text: "", widths: [], size: texts[0].size, color: "#161616" }] }; for (const f of await fit(S)) missing.add(f);
         Object.assign(s, { x: few(i.x * K), y: few(i.y * K), w: few(i.w * K), h: few(i.h * K), stripe: false, headerFill: "#FFFFFF", stroke: line.stroke, strokeW: few(line.width * K * .75), fontSize: few(Math.min(texts[0].size, i.h / sheet.data.length * .62) * K), font: S.items[0].fit.font, tColor: hex(texts[0].colour, "#161616"), name: "Table" }); out.push(s); texts.forEach(q => done.add(q)); }
-      else for (const [r0, c0, r1, c1] of i.cells) add(path(round({ x: i.x + i.xs[c0], y: i.y + i.ys[r0], w: i.xs[c1] - i.xs[c0], h: i.ys[r1] - i.ys[r0] }), { ...line, join: "miter" }), g, "Cell", off);
+      else for (const [n, [r0, c0, r1, c1]] of i.cells.entries()) add(path(round({ x: i.x + i.xs[c0], y: i.y + i.ys[r0], w: i.xs[c1] - i.xs[c0], h: i.ys[r1] - i.ys[r0] }), { ...line, join: "miter", fill: hex(i.tints?.[n], "none") }), g, "Cell", off);
       count.tables++;
     } else if (i.type === "text" && Array.isArray(i.lines)) {
       if (!i.lines.some(l => (l.runs || []).some(r => r.f != null))) { for (const b of blocks(i)) add(await para(i, { x: b.x, y: num(b.L[0].l.y), lead: b.L.length > 1 ? (num(b.L[b.L.length - 1].l.y) - num(b.L[0].l.y)) / (b.L.length - 1) : i.lead, align: b.align, lines: b.L.map(q => ({ W: q.W, w: num(q.l.w), pad: q.pad })) }), g, null, off); continue; }

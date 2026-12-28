@@ -1,3 +1,7 @@
+# 2.4.1
+
+**Pages from Papershelf 2.7.** Tinted cells of a table keep their colour, a line of dots to write on stays dotted, and coloured grounds lie under everything else.
+
 # 2.4.0
 
 **A photographed page as a document.** With [Papershelf](https://github.com/jabnoun4070/papershelf) 2.6, a page that was built again from a photo opens here with one button. Words stay words, formulas become equations, a table gets its cells, and a figure is one drawing with its letters.
