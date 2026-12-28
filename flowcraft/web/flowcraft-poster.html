@@ -5416,11 +5416,19 @@ function threeDFilterCSS(l){
   if (style==="extrude"){
     // solid depth: many hard 1px-stepped shadows along the extrude direction, shading darker with distance
     const steps = Math.min(28, Math.max(3, Math.round(depth)));
-    for (let i=1;i<=steps;i++){
-      const dx=(ux*i).toFixed(2), dy=(uy*i).toFixed(2);
-      const t=i/steps, sh=Math.round(70 - 45*t); // face-side lighter, back darker
+    /* Each shadow is drawn from all before it, so the browser's work DOUBLES with every one: 16 took four seconds, 24
+       minutes. Up to 9 they are as always. Deeper ones reach the same distance in steps of 1, 1, 2, 4, 8…: each step
+       copies what is there already, so nothing is left open between them. */
+    const far = steps*(steps+1)/2, jumps = [];
+    if (steps <= 9) for (let i=1;i<=steps;i++) jumps.push(i);
+    else for (let gone=0, o=1; gone<far;){ const j=Math.min(o, far-gone); jumps.push(j); gone+=j; o=Math.max(1, gone); }
+    let gone = 0;
+    jumps.forEach((j, k) => {
+      gone += j;
+      const dx=(ux*j).toFixed(2), dy=(uy*j).toFixed(2);
+      const t=steps<=9 ? (k+1)/steps : Math.sqrt(gone/far), sh=Math.round(70 - 45*t); // face-side lighter, back darker
       out.push(`drop-shadow(${dx}px ${dy}px 0 rgba(${sh},${sh},${sh+4},1))`);
-    }
+    });
     out.push(`drop-shadow(${(ux*depth).toFixed(1)}px ${(uy*depth).toFixed(1)}px ${(depth*0.5+1).toFixed(1)}px rgba(0,0,0,.4))`);
   } else {
     // bevel: light edge faces the angle (light source), dark edge opposite
