@@ -12767,6 +12767,8 @@ function shapesBBox(list){
 
 /* ---------- local <-> world for path editing (handles rotation) ---------- */
 function pL2W(s, nx, ny){
+  if (s.flipH) nx = 1 - nx;                 // the mirror comes before the turn, as it is drawn
+  if (s.flipV) ny = 1 - ny;
   let x = s.x + nx*s.w, y = s.y + ny*s.h;
   if (s.rot){
     const cx = s.x+s.w/2, cy = s.y+s.h/2, a = s.rot*Math.PI/180;
@@ -12782,7 +12784,8 @@ function pW2L(s, wx, wy){
     const dx = x-cx, dy = y-cy;
     x = cx + dx*Math.cos(a) - dy*Math.sin(a); y = cy + dx*Math.sin(a) + dy*Math.cos(a);
   }
-  return { x:(x-s.x)/s.w, y:(y-s.y)/s.h };
+  x = (x-s.x)/s.w; y = (y-s.y)/s.h;
+  return { x: s.flipH ? 1 - x : x, y: s.flipV ? 1 - y : y };
 }
 
 /* ---------- path edit overlay ---------- */
