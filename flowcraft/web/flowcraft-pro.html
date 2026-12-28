@@ -843,6 +843,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
 <div class="menu" id="exportMenu">
   <button class="mi" id="exportHint" style="display:none"></button>
   <button class="mi" data-act="pdf">PDF <span class="hint">sharp, text can be selected</span></button>
+  <button class="mi" data-act="pptx">PowerPoint <span class="hint">shapes, words and arrows stay editable</span></button>
   <div class="sep"></div>
   <div class="mtitle">Export as PNG</div>
   <button class="mi" data-act="png1">PNG · 1× <span class="hint">screen size</span></button>
@@ -2555,6 +2556,8 @@ function textMarkup(s){
   if (!s.text) return "";
   const cx = s.w/2, cy = s.h * ({ cylinder:.57, triangle:.64 }[s.type] || .5);      // below the lid, where a triangle is wide
   const R = richOf(s);
+  /* words from right to left, mixed with others: the direction must be said, or the parts change places */
+  if (!R && !s.onPath && /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(s.text)) return FCRich.svg(String(s.text), [], richBase(s), s.w, cy, s.tAlign, 8, measureCtx, dcol(s.tColor));
   if (R) return FCRich.svg(String(s.text), darkMode ? R.map(q => q[2].c ? [q[0], q[1], { ...q[2], c:dcol(q[2].c) }] : q) : R, richBase(s), s.w, cy, s.tAlign, 8, measureCtx, dcol(s.tColor));
   const lines = wrapText(s), lh = s.fontSize*(+s.lineH || 1.3);
   let x = cx, anchor = "middle";
@@ -25396,6 +25399,7 @@ $("#exportMenu").addEventListener("click", e => {
     toast("Making the PDF…");
     FCExport.run("pdf").then(how => toast(how === "real" ? "PDF saved" : "PDF saved, but as a picture: a real one could not be made on this computer")).catch(e => toast("PDF failed: " + (e && e.message || e)));
   }
+  else if (act === "pptx") import("./flowcraft-pptx-make.js").then(m => m.savePptx("pro", toast)).catch(e => { console.error(e); toast("PowerPoint file: " + (e && e.message || e)); });
   else if (act === "svg"){ const out = exportSVGString(tr); if(!out){toast("Canvas is empty");return;} download(new Blob([out.str],{type:"image/svg+xml"}), "diagram.svg"); toast("Exported SVG"); }
   else if (act === "svgclip") copySVGToClipboard(tr);
   else if (act === "savejson"){ saveJSONFile(); }

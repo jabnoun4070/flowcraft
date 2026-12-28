@@ -698,6 +698,8 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
   </select></div>
   <button role="menuitem" id="pdfBtn" aria-label="Save a print PDF with bleed">⤓ PDF
     <span class="exsub">With bleed, trim box and crop marks. The resolution counts for pictures of the page</span></button>
+  <button role="menuitem" id="pptxBtn" aria-label="Save as a PowerPoint slide">▦ PowerPoint
+    <span class="exsub">One slide: words, shapes and pictures can be changed there</span></button>
   <button role="menuitem" id="printBtn" aria-label="Print at exact size">🖨 Print
     <span class="exsub">The browser's own dialog, trim only, vector text</span></button>
   <div class="exnote">Check</div>
@@ -5310,7 +5312,7 @@ function layerHTML(l){
       const inner = l.svgBody
         ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${l.vb||"0 0 24 24"}" width="100%" height="100%" style="color:${l.color||"#171A21"};display:block">${l.svgBody}</svg>`
         : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${l.color||"#171A21"}" stroke-width="${l.strokeW??1.8}" stroke-linecap="round" stroke-linejoin="round" style="display:block">${ICONS[l.icon]||ICONS.star}</svg>`;
-      return `<div style="width:100%;height:100%;${bgs}padding:${pad};display:grid;place-items:center">${inner}</div>`;
+      return `<div style="width:100%;height:100%;box-sizing:border-box;${bgs}padding:${pad};display:grid;place-items:center">${inner}</div>`;
     }
     case "glyph": return `<div style="width:100%;height:100%;display:grid;place-items:center;font-size:${Math.min(l.w,l.h)*.82}px;line-height:1">${esc(l.text||"★")}</div>`;
     case "image": {
@@ -10820,6 +10822,8 @@ async function renderLayersToCanvas(layers, scale){
     if (l.fx && l.fx.chroma && l.fx.chroma.amt > 0){ const c = (l.fx.chroma.amt ?? 4) + 2; ox = Math.max(ox, c); oy = Math.max(oy, c); }
     // the 3D look adds its shadows up: the first 1px, the next 2px, …
     if (l.d3 && l.d3.on){ const d = Math.max(0, l.d3.depth ?? 8), n = Math.min(28, Math.max(3, Math.round(d))), r = (l.d3.style || "extrude") === "extrude" ? n*(n+1)/2 + d*2.5 + 4 : d*2 + 12; ox = Math.max(ox, r); oy = Math.max(oy, r); }
+    // tilted in depth: the near edge comes forward and grows
+    if (l.tiltX || l.tiltY){ const t = Math.max(l.w, l.h) * .6; ox += t; oy += t; }
     // border / stroke are drawn around the edge
     const edge = Math.max((l.border && l.border !== "none") ? (l.borderW ?? 0) : 0, l.strokeW ?? 0);
     ox += edge; oy += edge;
