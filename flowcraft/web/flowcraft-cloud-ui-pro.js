@@ -98,7 +98,8 @@ async function saveNow(){
       else if (window.toast) window.toast(sz.msg);
     }
 
-    const res = await FlowCloud.save(window.doc, { id: currentId, title: CFG.titleOf(), stamp: currentStamp });
+    const photos = window.FCStudio && window.FCStudio.used(window.doc), whole = photos ? { ...window.doc, studio: photos } : window.doc;
+    const res = await FlowCloud.save(whole, { id: currentId, title: CFG.titleOf(), stamp: currentStamp });
     currentId = res.id; currentStamp = res.stamp;
     dirty = false; retries = 0; FCQueue.clear();
     setStatus("saved","Saved " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));

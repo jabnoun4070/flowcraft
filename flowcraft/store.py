@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 END = ".flowcraft"
-TOOLS = ("pro", "poster", "proto", "schema", "data")
+TOOLS = ("pro", "poster", "proto", "schema", "data", "photo")
 META = ("id", "tool", "title", "created_at", "updated_at", "tags", "deleted_at")
 KEEP = 30                                       # versions without a name, for each project
 ID = re.compile(r"[0-9a-f-]{36}")

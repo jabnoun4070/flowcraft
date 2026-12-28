@@ -6,7 +6,7 @@ import re
 
 NAME = "FlowCraft"
 ENDS = (".flowcraft",)
-KIND = {"pro": "Diagram", "poster": "Poster", "proto": "App prototype", "schema": "Database schema", "data": "Dataset"}
+KIND = {"pro": "Diagram", "poster": "Poster", "proto": "App prototype", "schema": "Database schema", "data": "Dataset", "photo": "Picture"}
 
 
 def _words(t):

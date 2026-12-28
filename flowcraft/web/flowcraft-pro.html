@@ -1345,7 +1345,9 @@ document.addEventListener("visibilitychange", ()=>{ if (document.hidden) saveWor
 function pushHistory(){ undoStack.push(JSON.stringify(state)); if (undoStack.length>120) undoStack.shift(); redoStack.length=0; updateHistBtns(); }
 function undo(){ if(!undoStack.length) return; if (sbMode) setShapeBuilderMode(false); redoStack.push(JSON.stringify(state)); state = JSON.parse(undoStack.pop()); sel.clear(); selConn=null; renderAll(); updateHistBtns(); }
 function redo(){ if(!redoStack.length) return; if (sbMode) setShapeBuilderMode(false); undoStack.push(JSON.stringify(state)); state = JSON.parse(redoStack.pop()); sel.clear(); selConn=null; renderAll(); updateHistBtns(); }
-function updateHistBtns(){ $("#undoBtn").disabled = !undoStack.length; $("#redoBtn").disabled = !redoStack.length; }
+/* photographs make a step large: the oldest steps go before the memory is full */
+function lightHist(){ let n = 0, i = undoStack.length; while (i > 0 && (n += undoStack[i-1].length) < 160e6) i--; if (i > 0 && undoStack.length - i >= 2) undoStack.splice(0, i); }
+function updateHistBtns(){ if (typeof lightHist === "function") lightHist(); $("#undoBtn").disabled = !undoStack.length; $("#redoBtn").disabled = !redoStack.length; }
 
 /* ---------------- Icons (mini SVG bodies, 24×24, stroke-based) ---------------- */
 const ICONS = {
@@ -8517,7 +8519,8 @@ svg.addEventListener("dblclick", e => {
      * Node editing is not lost: it is a TOOL, on `C` and `Shift+C`, and the
      * panel button. Text editing had no other way in at all. Giving the
      * ambiguous gesture to the capability that has no alternative is the whole
-     * of the fix. */
+     * of the fix. A picture has no text: it opens in the studio. */
+    if (s.type === "image" && s.href && window.FCStudio){ openPhoto(s); return; }
     openEditor(s); return;
   }
   const ch = e.target.classList?.contains("conn-hit") ? e.target : null;
@@ -16593,6 +16596,20 @@ $("#bgrApply") ?.addEventListener("click", bgrApply);
 $("#bgrOverlay")?.addEventListener("mousedown", e => { if (e.target === $("#bgrOverlay")) closeBgRemove(); });
 $("#bgrOverlay")?.addEventListener("keydown", e => { if (e.key === "Escape"){ e.stopPropagation(); closeBgRemove(); } });
 window.openBgRemove = openBgRemove;
+/* a picture of the drawing, opened in the studio */
+async function openPhoto(preferShape, then){
+  const s = preferShape || (sel.size === 1 ? byId([...sel][0]) : null);
+  if (!s || s.type !== "image" || !s.href){ toast("Select a picture to edit it"); return; }
+  if (!window.FCStudio){ toast("The studio is still loading. Try again in a moment."); return; }
+  const id = s.id, note = { photo: s.photo }, r = await FCStudio.open({ src: s.href, name: s.name || "Picture", item: note, then });
+  if (!r) return;
+  const t = byId(id); if (!t){ toast("That picture is no longer on the canvas"); return; }
+  pushHistory();
+  t.href = r.href; if (note.photo) t.photo = note.photo; else delete t.photo;
+  const h = t.w * r.height / r.width; if (Math.abs(h - t.h) > 1){ t.y += (t.h - h) / 2; t.h = Math.max(4, h); }
+  renderAll(); renderFormat(); scheduleAutosave();
+}
+window.openPhoto = openPhoto;
 
 /* ===== FCLetter — inlined VERBATIM from flowcraft-letterpress.js. Do not edit here; run
    node tools/sync-inline.mjs after changing the module. The IIFE scope is
@@ -23436,6 +23453,7 @@ function renderFormatBody(){
   if (showBody || isTexty || isLine) html += fxPanelHTML(s);
   if (isImg){
     html += `<div class="fsec"><h4>Image</h4>
+      ${shapes.length === 1 ? `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-photo-open title="Layers, masks, retouching, filters and AI tools. Double-click on the picture does the same.">Edit the picture…</button></div>` : ""}
       <div class="frow"><label>Opacity</label><input type="range" min="0.1" max="1" step="0.05" data-p="opacity" value="${s.opacity}"><span class="val">${Math.round(s.opacity*100)}%</span></div>
       <div class="frow"><label class="checkline"><input type="checkbox" data-p="shadow" ${s.shadow?"checked":""}> Drop shadow</label></div>
       ${shapes.length === 1 ? `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-vec-open title="Trace this image into editable vector paths. The image itself is kept.">▲ Vectorize to paths…</button></div>
@@ -24163,6 +24181,7 @@ function renderFormatBody(){
   fmt.querySelector("[data-eq-edit]")?.addEventListener("click", () => openEquationEditor(s));
   fmt.querySelector("[data-vec-open]")?.addEventListener("click", () => openVectorize(s));
   fmt.querySelector("[data-msk-open]")?.addEventListener("click", () => openMaskTrace(s));
+  fmt.querySelector("[data-photo-open]")?.addEventListener("click", () => openPhoto(s));
   fmt.querySelector("[data-bgr-open]")?.addEventListener("click", () => openBgRemove(s));
 
   /* Effects. Dotted paths, so this cannot share the flat `data-p` loop above.
@@ -26407,6 +26426,7 @@ svg.addEventListener("contextmenu", e => {
       <button class="mi" data-cx="toposter">🖼 Send to Poster</button>
       <button class="mi" data-cx="flatten">🧊 Flatten to image <span class="hint">one-way</span></button>` +
       (s.type === "image" ? `
+      <button class="mi" data-cx="photo">Edit the picture…</button>
       <button class="mi" data-cx="vectorize">▲ Vectorize to paths…</button>
       <button class="mi" data-cx="masktrace">◑ Mask / outline…</button>
       <button class="mi" data-cx="bgremove">◍ Remove background…</button>` : "") +
@@ -26535,6 +26555,7 @@ ctxMenu.addEventListener("click", e => {
   }
   if (act === "maskrestore"){ imgMaskClear(s); return; }
   if (act === "maskflatten"){ imgMaskFlatten(s).catch(err => toast("Flatten failed: " + (err && err.message || err))); return; }
+  if (act === "photo"){ openPhoto(s); return; }
   if (act === "bgremove"){ openBgRemove(s); return; }            // ditto
   switch(act){
     case "edit":
@@ -27034,7 +27055,7 @@ function selBarHtml(list, conn){
   if (conn) return colourDot("cstroke", conn.stroke, "Colour of the line") + sbtn("clabel", "Write on the arrow", "Text") + sbtn("rev", "Turn the arrow round") + sbtn("dash", "Full, dashed or dotted line", { solid:"——", dashed:"– –", dotted:"···" }[conn.dash] || "——") + `<span class="bs"></span>` + sbtn("del", "Delete (Del)");
   const q = list[0], one = list.length === 1, pic = one && q.type === "image", data = one && (q.type === "table" || q.type === "chart");
   let h = "";
-  if (pic) h = sbtn("bg", "Take the background away", "Remove background") + sbtn("vec", "Turn the picture into shapes you can edit", "To shapes");
+  if (pic) h = sbtn("photo", "Layers, retouching, filters, AI tools (double-click)", "Edit picture") + sbtn("bg", "Take the background away", "Remove background") + sbtn("vec", "Turn the picture into shapes you can edit", "To shapes");
   else if (data) h = sbtn("edit", "Change the numbers", "Edit data");
   else { const text = list.every(o => o.type === "text"); if (!text) h = colourDot("fill", q.fillType === "gradient" ? "" : q.fill, "Fill") + colourDot("stroke", q.stroke, "Border"); if (list.some(o => o.text) || text) h += colourDot("tColor", q.tColor || "#171A21", "Text colour"); if (one && q.type !== "path") h += sbtn("edit", "Write in it (double click)", "Text"); }
   h += `<span class="bs"></span>`;
@@ -27072,7 +27093,7 @@ selBar.addEventListener("click", e => {
   const q = chosen()[0], conn = state.conns.find(c => c.id === selConn), k = b.dataset.sb; menuAt = b.getBoundingClientRect();
   if (k === "dup") $("#dupBtn").click(); else if (k === "del") deleteSel(); else if (k === "front") $("#frontBtn").click();
   else if (k === "align") $("#alignBtn").click(); else if (k === "group") groupSel(); else if (k === "ungroup") ungroupSel();
-  else if (k === "bg") openBgRemove(q); else if (k === "vec") openVectorize(q);
+  else if (k === "photo") openPhoto(q); else if (k === "bg") openBgRemove(q); else if (k === "vec") openVectorize(q);
   else if (k === "edit"){ if (q.type === "table") openTableEditor(q); else if (q.type === "chart") editChartData(q); else openEditor(q); }
   else if (k === "rev" && conn){ pushHistory(); [conn.from, conn.to] = [conn.to, conn.from]; if (conn.wps) conn.wps.reverse(); renderAll(); }
   else if (k === "dash" && conn){ pushHistory(); conn.dash = { solid:"dashed", dashed:"dotted" }[conn.dash] || "solid"; renderAll(); }
@@ -27222,6 +27243,7 @@ window.renderAll = renderAll;
 window.fitAll = (typeof zoomToFit!=="undefined")?zoomToFit:function(){};
 window.fcApplyDoc = function(d){
   if(!d || !Array.isArray(d.pages) || !d.pages.length) return false;
+  if (window.FCStudio) FCStudio.learn(d);
   doc = d;
   doc.cur = Math.min(doc.cur||0, doc.pages.length-1);
   state = doc.pages[doc.cur].state;
@@ -27362,6 +27384,7 @@ window.FC_TOOL = { tool:"pro", label:"diagram",
   valid:d=>Array.isArray(d.pages),
   titleOf:()=> (doc && doc.title) || (doc && doc.pages && doc.pages[0] && doc.pages[0].name) || "Untitled diagram" };
 </script>
+<script type="module" src="./flowcraft-studio.js"></script>
 <script type="module" src="./flowcraft-picture.js"></script>
 <script type="module" src="./flowcraft-cloud-ui-pro.js"></script>
 <script type="module">
