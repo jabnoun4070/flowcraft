@@ -29,6 +29,11 @@ const host = {
   freshImage(o) { const s = makeShape({ t: "image", w: o.w, h: o.h, href: o.href }, 0, 0); s.opacity = o.opacity; return s; },
   fresh(cs, filled) { const s = makeShape({ t: "path", w: 10, h: 10, subpaths: [] }, 0, 0); s.fill = filled ? "#DCE6FF" : "none"; s.stroke = "#3B4252"; s.strokeW = 2; s.radius = 0; return s; },
   canGrad: s => !nonPathType(s.type), fillOf: s => has(s.fill) ? s.fill : null,
+  hasText: s => !!String(s.text || "").trim() && !["equation", "ml", "frame", "svggroup", "emoji", "table", "chart", "image"].includes(s.type), fromText(n, s) { n.opacity = s.opacity ?? 1; if (s.shadow) n.shadow = s.shadow; },
+  textElement(s) { const el = document.createElement("div"); el.style.cssText = `position:fixed;left:0;top:0;width:${s.w}px;height:${s.h}px;opacity:0;pointer-events:none;z-index:-1`; el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${s.w}" height="${s.h}" style="overflow:visible;display:block">${textMarkup(s)}</svg>`; return { el, off: [0, 0] }; },
+  lettersElse: (L, why) => { const n = traceText(L); if (n) toast(`${why}. The letters were traced from the picture instead`); return n; },
+  /* every colour of a shape, with the way to change it */
+  colours(s, f) { for (const k of ["fill", "stroke", "tColor"]) if (typeof s[k] === "string" && s[k][0] === "#" && (k !== "tColor" || s.text) && !(k === "fill" && s.fillType === "gradient") && !(k === "stroke" && s.strokeType === "gradient")) f(s[k], c => { s[k] = c; }); for (const [t, k] of [["fillType", "grad"], ["strokeType", "strokeGrad"]]) if (s[t] === "gradient" && s[k]) for (const q of [...(s[k].type === "points" ? s[k].pts || [] : s[k].stops || [])]) f(q.color, c => { q.color = c; }); }, pop() { undoStack.pop(); },
   push: () => pushHistory(), done() { renderAll(); if (typeof scheduleAutosave === "function") scheduleAutosave(); }, live() { if (!slow) slow = requestAnimationFrame(() => { slow = 0; plain(); }); },
   add(s) { state.shapes.push(s); }, after(s, ...n) { state.shapes.splice(state.shapes.indexOf(s) + 1, 0, ...n); },
   replace(old, news, at) { const ids = new Set(news.map(n => n.id)), gone = new Set(old.map(o => o.id)); let i = state.shapes.indexOf(at || old[0]); if (i < 0) i = state.shapes.length; let k = 0; for (let j = 0; j < i; j++) if (!gone.has(state.shapes[j].id)) k++; state.shapes = state.shapes.filter(s => !gone.has(s.id)); state.shapes.splice(k, 0, ...news); state.conns = state.conns.filter(c => ![c.from.shapeId, c.to.shapeId].some(q => gone.has(q) && !ids.has(q))); },
@@ -46,7 +51,7 @@ const D = createDraw(host); D.opt.bcol = "#3D6BFF"; window.FC_DRAW = D;
 /* ---------- drawing the page again ---------- */
 const plain = renderAll; let busy = false;
 renderAll = window.renderAll = function () { follow(); if (pathEditId != null) { const s = byId(pathEditId); pathEditId = null; if (s) { sel = new Set([s.id]); plain(); if (D.tool !== "points") D.use("points"); return; } } plain(); if (D.tool && !busy) { busy = true; try { D.refresh(); } finally { busy = false; } } };
-for (const k of ["undo", "redo"]) { const f = window[k]; window[k] = function () { const keep = [...sel]; f(); if (D.tool || D.dialog) { sel = new Set(keep.filter(i => byId(i))); D.closeDlg(); renderAll(); } }; }
+for (const k of ["undo", "redo"]) { const f = window[k]; window[k] = function () { const keep = [...sel]; f(); if (D.tool || D.dialog) { sel = new Set(keep.filter(i => byId(i))); D.closeDlg(); renderAll(); D.reset(); } }; }
 
 /* ---------- the old commands, by the new tools ---------- */
 const pickThem = L => { const q = (L || []).filter(Boolean); if (q.length) { sel = new Set(q.map(s => s.id)); selConn = null; } };
@@ -58,11 +63,13 @@ window.fcOpenPathFX = t => D.run(t === "roughen" ? "roughen" : "offset");
 window.fillEnclosed = L => { const q = (L || []).filter(D.can); if (q.length > 1) { pickThem(q); D.run("combine", "exclude"); } const s = byId([...sel][0]); if (s && !host.filled(s)) { if (q.length < 2) pushHistory(); s.fill = has(s.stroke) ? s.stroke : "#3D6BFF"; renderAll(); } };
 window.toggleAnchorEdit = one => { if (!one || !host.vector(one)) { toast(one ? "This object has no outline to edit" : "Select a shape to edit its points"); return false; } if (D.tool === "points") { D.use(null); return false; } sel = new Set([one.id]); D.use("points"); return true; };
 
+const traceText = outlineText; window.outlineText = L => { pickThem(L); D.run("letters"); return 0; };
+
 /* ---------- the tools at the left ---------- */
 const btn = (id, tool, name) => { const b = document.createElement("button"); b.className = "tbtn rt"; b.id = id; b.innerHTML = D.tools[tool].icon + `<span class="rl">${name}</span>`; return b; };
 $("#penBtn").after(btn("pointsBtn", "points", "Points")); $("#cornerToolBtn").after(btn("gradBtn", "gradient", "Gradient"), btn("bendBtn", "warp", "Bend")); $("#scissorsBtn").hidden = $("#eraserBtn").hidden = true;
-const hideCss = document.createElement("style"); hideCss.textContent = "#rail .rt[hidden]{display:none}body.fcd-on #overlay,body.fcd-on #selBar{display:none!important}"; document.head.append(hideCss);
-const tools = mountTools(D, { pen: [$("#penBtn"), ["pen", "curve", "pencil", "brush", "smooth"]], points: [$("#pointsBtn"), ["points"]], builder: [$("#sbuildBtn"), ["builder"]], cut: [$("#knifeBtn"), ["knife", "scissors", "eraser"]], colour: [$("#gradBtn"), ["gradient"]], bend: [$("#bendBtn"), ["warp", "width", "measure"]] }, { warp: "Bend", width: "Width", curve: "Curve", builder: "Build" });
+const hideCss = document.createElement("style"); hideCss.textContent = "#rail .rt[hidden]{display:none}body.fcd-on #overlay,body.fcd-on #selBar{display:none!important}body.fcd-on #selectBtn{background:none!important;color:inherit!important}#wordMenu{max-height:calc(100vh - 66px);overflow-y:auto}"; document.head.append(hideCss);
+const tools = mountTools(D, { pen: [$("#penBtn"), ["pen", "curve", "pencil", "brush", "smooth"]], points: [$("#pointsBtn"), ["points"]], builder: [$("#sbuildBtn"), ["builder"]], cut: [$("#knifeBtn"), ["knife", "scissors", "eraser"]], colour: [$("#gradBtn"), ["gradient"]], bend: [$("#bendBtn"), ["warp", "net", "width", "measure"]] }, { warp: "Bend", width: "Width", curve: "Curve", builder: "Build" });
 $("#selectBtn").addEventListener("click", () => { if (D.tool) D.use(null); tools.shut(); });
 function rail(t) { tools.show(t); syncRail(); if (t) $("#selectBtn").classList.remove("active"); }
 
@@ -72,9 +79,9 @@ const vec = () => host.selected().filter(D.can), n = k => vec().length >= k, C =
 const shapeMenu = () => [
   ["Join into one", C("combine", "union"), "", n(2)], ["Cut out of the lowest", C("combine", "subtract"), "", n(2)], ["Cut out of the top one", C("combine", "back"), "", n(2)], ["Only the common part", C("combine", "intersect"), "", n(2)], ["Without the common part", C("combine", "exclude"), "", n(2)], ["Put into the lowest shape", putInside, "Ctrl+7", sel.size > 1], ["Take it out", takeOut, "Ctrl+Shift+7", host.selected().some(s => s.inside != null)], 0, ["Take apart again", C("apart"), "", vec().some(s => s.parts)], 0,
   ["Divide into all pieces", C("split", "divide"), "", n(2)], ["Remove what is hidden", C("split", "trim"), "", n(2)], ["Same, and join equal colours", C("split", "merge"), "", n(2)], ["Crop to the top shape", C("split", "crop"), "", n(2)], 0,
-  ["Offset, contours…", C("offset"), "", n(1)], ["Outline the line", C("outline"), "Ctrl+Alt+O", n(1)], ["Round corners…", C("round"), "", n(1)], ["Fewer points…", C("simplify"), "", n(1)], ["Bend…", C("distort"), "", n(1)], ["Roughen…", C("roughen"), "", n(1)], ["Zigzag, waves…", C("zigzag"), "", n(1)], 0,
+  ["Offset, contours…", C("offset"), "", n(1)], ["Outline the line", C("outline"), "Ctrl+Alt+O", n(1)], ["Round corners…", C("round"), "", n(1)], ["Fewer points…", C("simplify"), "", n(1)], ["Bend…", C("distort"), "", n(1)], ["Roughen…", C("roughen"), "", n(1)], ["Zigzag, waves…", C("zigzag"), "", n(1)], ["Recolour…", C("recolour"), "", sel.size > 0], 0,
   ["Join open lines", C("join"), "Ctrl+J", n(1)], ["More points", C("points2"), "", n(1)], ["Smooth all points", C("smooth"), "", n(1)], ["Fill the holes", C("noHoles"), "", n(1)], ["Turn the direction round", C("reverse"), "", n(1)]];
-const repeatMenu = () => [["Blend between shapes…", C("blend"), "", n(2)], ["Text on a line", C("text"), "", sel.size > 1], 0, ["Repeat as a grid…", C("grid"), "", sel.size > 0], ["Repeat in a ring…", C("ring"), "", sel.size > 0], ["Repeat along a line…", C("along"), "", sel.size > 1], ["Mirror…", C("mirror"), "", sel.size > 0], ["Scatter…", C("scatter"), "", sel.size > 0]];
+const repeatMenu = () => [["Blend between shapes…", C("blend"), "", n(2)], ["Text on a line", C("text"), "", sel.size > 1], ["Letters into shapes", C("letters"), "Ctrl+Shift+O", host.selected().some(host.hasText)], 0, ["Repeat as a grid…", C("grid"), "", sel.size > 0], ["Repeat in a ring…", C("ring"), "", sel.size > 0], ["Repeat along a line…", C("along"), "", sel.size > 1], ["Mirror…", C("mirror"), "", sel.size > 0], ["Scatter…", C("scatter"), "", sel.size > 0]];
 /* the order of the words is the order for the arrow keys */
 const later = {}; for (const k of Object.keys(WORDS)) { later[k] = WORDS[k]; delete WORDS[k]; } for (const k of Object.keys(later)) { WORDS[k] = later[k]; if (k === "arrange") { WORDS.shape = shapeMenu; const a = WORDS.arrange; WORDS.arrange = () => { const l = a(), i = l.findIndex(q => q && /Lock all/.test(q[0])); return [...l.slice(0, i), ...repeatMenu(), 0, ...l.slice(i)]; }; } }
 /* ---------- text that follows a line; things that show only inside a shape ---------- */

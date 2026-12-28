@@ -19751,23 +19751,11 @@ let blendOpts = { ...BLEND_DEFAULTS };
  *  - OPEN subpaths are kept, and flagged. shapeRings() throws away anything
  *    with no area because the booleans have nothing to do with a line; a blend
  *    between two lines is one of the first things anyone will try.
- *  - flipH / flipV are BAKED IN. They're a render-time transform on the shape's
- *    group and pL2W knows nothing about them, so a mirrored shape flattens to
- *    its unmirrored outline — you'd blend from a shape that isn't the one on
- *    screen. Mirroring in normalised space is just x → 1-x with the handles
- *    negated. (The booleans, the knife and Outline Stroke all still have this
- *    gap; fixing it there changes results that are currently pinned by tests,
- *    so it's flagged in the handoff rather than done quietly here.)
+ *  - flipH / flipV are BAKED IN: pL2W puts the mirror where it is drawn.
  */
 function shapeWorldPolys(s){
   const ps = s.type === "path" ? JSON.parse(JSON.stringify(s)) : toEditablePath(s, true);
   if (!ps || !ps.subpaths || !ps.subpaths.length) return null;
-  if (s.flipH || s.flipV){
-    for (const sp of ps.subpaths) for (const p of sp.pts){
-      if (s.flipH){ p.x = 1 - p.x; if (p.hi) p.hi.x = -p.hi.x; if (p.ho) p.ho.x = -p.ho.x; }
-      if (s.flipV){ p.y = 1 - p.y; if (p.hi) p.hi.y = -p.hi.y; if (p.ho) p.ho.y = -p.ho.y; }
-    }
-  }
   const box = { ...ps, x:s.x, y:s.y, w:s.w, h:s.h, rot:s.rot };
   return ps.subpaths
     .filter(sp => sp.pts.length >= 2)
@@ -23863,7 +23851,7 @@ function renderFormatBody(){
     inp.addEventListener("input", ()=>{
       commitPanel();
       const k = inp.dataset.p;
-      const num = ["letterSp","lineH","strokeW","radius","opacity","fontSize","x","y","w","h","rot","sp1","sp2","cr","miter"].includes(k);
+      const num = ["strokeW","radius","opacity","fontSize","x","y","w","h","rot","sp1","sp2","cr","miter","letterSp","lineH"].includes(k);
       const val = inp.type==="checkbox" ? inp.checked : num ? +inp.value : inp.value;
       // Clearing the field to retype gives val 0. Writing that through
       // collapsed the shape to zero width mid-edit, and — before the aspect was

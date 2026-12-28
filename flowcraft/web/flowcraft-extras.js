@@ -80,6 +80,7 @@ export const FCFonts = {
     // Give layout a beat to apply newly-available faces.
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
     this._emit();
+    this.askComputer();
     return this.installed;
   },
 
@@ -164,7 +165,11 @@ export const FCFonts = {
   },
 
   /** [stack,label] pairs, shaped like each tool's built-in FONTS array. */
-  asPairs() { return this.installed.map(f => [f.stack, f.name + " ⬦"]); },
+  asPairs() { const own = new Set(this.installed.map(f => f.name.toLowerCase())); return this.installed.map(f => [f.stack, f.name + " ⬦"]).concat(this.computer.filter(n => !own.has(n.toLowerCase())).map(n => [`"${n.replace(/["\\<>]/g, "")}", sans-serif`, n])); },
+
+  /** The fonts of this computer, by name. The program lists them; none is sent anywhere. */
+  computer: [],
+  async askComputer() { try { const r = await fetch("/api/fonts"); if (!r.ok) return; const l = (await r.json()).families || []; if (l.length) { this.computer = l; this._emit(); } } catch (e) {} },
 
   _cssCache: new Map(),
 

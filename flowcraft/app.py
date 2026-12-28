@@ -22,6 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import __version__
+from .fonts import Fonts
 from .models import Models
 from .store import END, TOOLS, Conflict, Store
 from .update import MOST as MOST_UPDATE, Updates
@@ -161,7 +162,7 @@ def reveal(p: Path) -> None:
 
 
 class Handler(SimpleHTTPRequestHandler):
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".html": "text/html; charset=utf-8"}      # Windows sometimes calls .js plain text
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".html": "text/html; charset=utf-8"}      # Windows sometimes calls .js plain text
 
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(WEB), **k)
@@ -209,6 +210,18 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({**self.server.updates.about(), "folder": str(self.server.store.folder), "program": str(HERE.parent), "python": platform.python_version(), "system": f"{platform.system()} {platform.release()} {platform.machine()}", "cores": os.cpu_count()})
         if m := re.fullmatch(r"/api/model/(\w+)", path):
             return self._try(lambda: self.server.models.state(m[1]))
+        if path == "/api/fonts":
+            return self._json({"families": self.server.fonts.families()})
+        if path == "/api/font":
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query); one = lambda k, d: q.get(k, [d])[0]
+            f = self.server.fonts.find(one("family", "")[:200], int(float(one("weight", "400") or 400)), one("italic", "0") == "1")
+            if not f or os.path.getsize(f["path"]) > 60_000_000:
+                return self._json({"error": "This font is not on the computer."}, 404)
+            data = Path(f["path"]).read_bytes(); self.send_response(200)
+            for k, v in (("Content-Type", "application/octet-stream"), ("Content-Length", str(len(data))), ("X-Font-Index", str(f["index"])), ("X-Font-Soft", str(int(f["soft"]))), ("Cache-Control", "no-store")):
+                self.send_header(k, v)
+            self.end_headers()
+            return self.wfile.write(data)
         if m := re.fullmatch(r"/models/(\w+)\.onnx", path):
             p = self.server.models.path(m[1])
             if not p:
@@ -320,7 +333,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, port, store):
         super().__init__(("127.0.0.1", port), Handler)
         self.gone = threading.Event()
-        self.models, self.updates = Models(HOME / "models"), Updates(settings, remember)
+        self.models, self.updates, self.fonts = Models(HOME / "models"), Updates(settings, remember), Fonts()
         self.store, self.open, self.last, self.ended, self.count = store, 0, time.monotonic() + 30, False, threading.Lock()
 
     def stop(self):
