@@ -47,6 +47,10 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 **Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, the 137 photos of its two simplest tasks) 83 % of the boxes and 61 % of the arrows were right at once.
 
+## Stencils for sandblasting
+
+*Tools*, then **Stencil for sandblasting**: a drawing, a word or a logo as cutting lines in real millimetres, saved as DXF or SVG. Pieces that would fall out get bridges, places that are too thin are shown in red, and everything can be turned for the back of a mirror.
+
 ## Figures for exams
 
 *Tools*, then **Exam figure**: circuits, logic gates, automata, graphs and binary trees, for the students or with the answers. Say it in a few words, or write it:
