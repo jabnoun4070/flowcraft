@@ -5,7 +5,7 @@ FlowCraft works on your computer. The author receives nothing: no drawings, no p
 ## What it keeps, and where
 
 - **Your projects:** in `Documents\FlowCraft`, or the folder you chose. One file for each project, with its pictures inside. Earlier versions, notes and the trash are in the hidden folder `.flowcraft-more` beside them.
-- **Settings and the model that finds subjects:** in `%LOCALAPPDATA%\FlowCraftApp`.
+- **Settings and the two optional models for pictures:** in `%LOCALAPPDATA%\FlowCraftApp`.
 - **In the window (the storage of your browser, for this program):** your own fonts, saved pictures and styles, a copy of the drawing you had open last, the look you chose, keys you typed for picture services, and the last error messages of the pages.
 
 Nothing of this is encrypted. Whoever can use your account on this computer can read it.
@@ -16,7 +16,7 @@ Only for the things in this list, and only after you ask for them:
 
 | What you do | Who is contacted | What they receive |
 |---|---|---|
-| Download the model that finds subjects | GitHub | that someone asked, with your internet address |
+| Download a model for pictures (finding subjects, erasing things) | GitHub | that someone asked, with your internet address |
 | Look for a new version, or switch that on | GitHub | the same |
 | Search icons online | Iconify | the words you typed |
 | Search pictures online | Openverse and Wikimedia Commons, or Pexels, Pixabay, Unsplash, Icons8 with a key of your own | the words you typed, and your key |

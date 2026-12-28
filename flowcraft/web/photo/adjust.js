@@ -129,7 +129,7 @@ export function adjust(D, kind, params, amount = 1) {
   const f = A.px(p); let r0 = -1, g0 = -1, b0 = -1, o = null;
   for (let i = 0; i < n; i += 4) {
     if (!D[i + 3]) continue; const a = each ? amount[i >> 2] / 255 : amount; if (!a) continue; const r = D[i], g = D[i + 1], b = D[i + 2];
-    if (r !== r0 || g !== g0 || b !== b0) { o = f(r, g, b); r0 = r; g0 = g; b0 = b; }                  // neighbours are often alike
+    if (r !== r0 || g !== g0 || b !== b0) { o = f(r, g, b); o[0] = c8(o[0]); o[1] = c8(o[1]); o[2] = c8(o[2]); r0 = r; g0 = g; b0 = b; }                  // neighbours are often alike
     if (a === 1) { D[i] = o[0]; D[i + 1] = o[1]; D[i + 2] = o[2]; } else { D[i] = r + (o[0] - r) * a; D[i + 1] = g + (o[1] - g) * a; D[i + 2] = b + (o[2] - b) * a; }
   }
   return D;

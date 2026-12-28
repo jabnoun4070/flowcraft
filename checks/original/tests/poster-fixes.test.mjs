@@ -209,7 +209,7 @@ a(dcSrc.trim().length > 0, "double-click detection helpers not found");
 let began = [];
 let drag = null;
 let editors = [], entered = [];
-const dc = new Function("beginInlineEdit", "openImageEditor", "layerImg", "insideEntered",
+const dc = new Function("beginInlineEdit", "editPicture", "layerImg", "insideEntered",
   "selectOnly", "renderAll", "toast", "noteEnter",
   "let enteredGroup=null;\n" + dcSrc +
   "; return { go:maybeInlineEdit, reset:()=>{ lastLayerClick={id:null,t:0}; enteredGroup=null; } };"

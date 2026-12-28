@@ -208,11 +208,11 @@ t("Escape steps out one level, and clicking away leaves the group", () => {
 });
 
 t("double-clicking an image opens the image editor", () => {
-  a(/if \(l\.type === "image" && layerImg\(l\)\)\{\s*\n\s*drag = null; e\.preventDefault\(\);[\s\S]{0,120}openImageEditor\(l\);/.test(poster),
+  a(/if \(l\.type === "image" && layerImg\(l\)\)\{\s*\n\s*drag = null; e\.preventDefault\(\);[\s\S]{0,120}editPicture\(l\);/.test(poster),
     "double-click doesn't open the editor");
   // and the backstop handler agrees
   const back = poster.match(/stage\.addEventListener\("dblclick"[\s\S]*?\n\}\);/);
-  a(back && /openImageEditor\(l\)/.test(back[0]), "the dblclick backstop still only does inline edit");
+  a(back && /editPicture\(l\)/.test(back[0]), "the dblclick backstop still only does inline edit");
   a(back && /if \(l\.grp && !insideEntered\(l\)\)/.test(back[0]), "the backstop doesn't enter groups");
 });
 
@@ -221,7 +221,7 @@ t("double-click order is: into the group, then into the object", () => {
   a(m, "no maybeInlineEdit");
   const body = m[0];
   const iGroup = body.indexOf("enteredGroup = l.grp");
-  const iImage = body.indexOf("openImageEditor");
+  const iImage = body.indexOf("editPicture");
   const iText = body.indexOf("beginInlineEdit");
   a(iGroup > 0 && iImage > iGroup, "entering the group must come before opening the editor");
   a(iText > iImage, "inline text edit should be the last resort");
