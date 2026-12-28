@@ -5131,8 +5131,11 @@ function layerHTML(l){
       }
       if (defs) defs = `<defs>${defs}</defs>`;
       const dash = l.dashStyle==="dashed" ? ` stroke-dasharray="${sw*3} ${sw*2}"` : l.dashStyle==="dotted" ? ` stroke-dasharray="0.1 ${sw*2}" stroke-linecap="round"` : "";
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="-1 -1 ${l.w+2} ${l.h+2}" preserveAspectRatio="none" style="display:block;overflow:visible">${defs}
-        <g fill="${fill}" stroke="${strokeVal}" stroke-width="${sw}"${dash} stroke-linejoin="round">${body}</g></svg>${shapeLabelHTML(l)}`;
+      const own = l.kind==="custom", style = own ? `${l.dashArr ? ` stroke-dasharray="${esc(l.dashArr)}"` : dash} stroke-linejoin="${l.join||"round"}"${l.cap ? ` stroke-linecap="${l.cap}"` : ""}${l.join==="miter" ? ` stroke-miterlimit="${l.miter||4}"` : ""}` : `${dash} stroke-linejoin="round"`;
+      let wide = "";                       // a line whose width changes is drawn as an area
+      if (own && sw>0 && Array.isArray(l.widths) && l.widths.length>1 && window.FC_DRAW){ wide = `<path d="${FC_DRAW.wideD(l)}" fill="${strokeVal}" fill-rule="evenodd"/>`; strokeVal = "none"; }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${l.w} ${l.h}" preserveAspectRatio="none" style="display:block;overflow:visible">${defs}
+        <g fill="${fill}" stroke="${strokeVal}" stroke-width="${sw}"${style}>${body}</g>${wide}</svg>${shapeLabelHTML(l)}`;
     }
     case "shape3d": {
       const kind = l.kind3d || "cube";
@@ -11347,6 +11350,7 @@ window.FC_TOOL = { tool:"poster", label:"poster", valid:d=>d && d.canvas && Arra
 </script>
 
 <script type="module" src="./flowcraft-studio.js"></script>
+<script type="module" src="./flowcraft-draw-poster.js"></script>
 <script type="module" src="./flowcraft-picture.js"></script>
 <script type="module" src="./flowcraft-cloud-ui.js"></script>
 <script type="module">
