@@ -8,6 +8,8 @@ FlowCraft works on your computer. The author receives nothing: no drawings, no p
 - **Settings and the two optional models for pictures:** in `%LOCALAPPDATA%\FlowCraftApp`.
 - **In the window (the storage of your browser, for this program):** your own fonts, saved pictures and styles, a copy of the drawing you had open last, the look you chose, keys you typed for picture services, and the last error messages of the pages.
 
+To show the fonts of this computer in its lists, and to turn letters into shapes, FlowCraft reads the font files that are installed. Their names go nowhere.
+
 Nothing of this is encrypted. Whoever can use your account on this computer can read it.
 
 ## When it uses the internet

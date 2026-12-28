@@ -16,14 +16,18 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 
 | Tool | For |
 |---|---|
-| Pro | diagrams and vector drawing: paths, booleans, knife, pen, image tracing, tables, charts, Mermaid |
+| Pro | diagrams and vector drawing: 16 drawing tools, exact joining and cutting, text on a line, image tracing, tables, charts, Mermaid |
 | Photo | photographs and pictures: layers, masks, retouching, adjustments, 43 filters, text, shapes, AI tools, Photoshop files |
-| Poster | posters and print: templates, bleed, crop marks, CMYK, image editing |
+| Poster | posters and print: templates, bleed, crop marks, CMYK, the same drawing tools as Pro |
 | Prototype | app screens with links you can click through |
 | Schema | database tables and relations, SQL in and out, migrations |
 | Data | clean and check a CSV, then take the steps as pandas or SQL |
 
 **Send to** turns the work of one tool into a project of another one. The original is not touched.
+
+## Drawing, the same in Pro and in Poster
+
+Points, pen, curve pen, pencil, brush, smooth, eraser, knife, scissors, Shape Builder, bend brush, net, round corners, line width, gradient, measure. The menu **Shape** holds the rest: join, cut out, divide, trim, crop, offset, round, roughen, zigzag, bend, blend, repeat in a grid, in a ring, along a line, mirror, scatter, text on a line, letters into shapes, change all colours. **Rulers** (`Ctrl+Alt+R`) give lines that everything snaps to. An SVG file opens as shapes that can be edited.
 
 ## Your projects are files
 
@@ -51,6 +55,10 @@ flowcraft/web/                  the tools, one HTML file each, and their shared 
 flowcraft/web/flowcraft-local.js   answers for the old online database, from the files
 flowcraft/web/flowcraft-picture.js, -picture-worker.js, -trace.js, -cut.js   the picture tools
 flowcraft/web/flowcraft-photo.html, photo/   the picture studio: core.js (layers), adjust.js, filters.js, select.js, retouch.js, paint.js, tools.js, panels.js, io.js, app.js
+flowcraft/web/flowcraft-vector.js   the engine for shapes: joining, cutting, outlines, curves
+flowcraft/web/flowcraft-draw.js, -draw-pro.js, -draw-poster.js   the drawing tools, and what is different in Pro and in Poster
+flowcraft/web/flowcraft-gradient.js, -rulers.js, -letters.js     gradients, rulers and lines, letters into shapes
+flowcraft/fonts.py              finds the fonts of this computer
 flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
 flowcraft/web/vendor/           parts made by others, with their licences
 later/                          working together, not in use
@@ -59,11 +67,11 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py` (the same) · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py` (the same) · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
-To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.4.0`. GitHub makes the installer and the update, and puts them in a release.
+To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.5.0`. GitHub makes the installer and the update, and puts them in a release.
 
 ## Licence, terms and privacy
 

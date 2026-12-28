@@ -1,8 +1,8 @@
 /* The drawing tools in Pro: what a shape is here, where the buttons are, which old commands they take over. */
-import { createDraw, mountTools, shapePanel } from "./flowcraft-draw.js";
+import { createDraw, mountTools, shapePanel } from "./flowcraft-draw.js"; import { createRulers } from "./flowcraft-rulers.js";
 const $ = q => document.querySelector(q), stage = $("#stage"), copy = o => JSON.parse(JSON.stringify(o));
 const PLAIN = ["sp1", "sp2", "radius", "corner", "corners", "cr", "sliceOf", "blendOf"], has = v => v && v !== "none" && v !== "transparent";
-let slow = 0;
+let slow = 0, R = null;
 
 const host = {
   app: "pro", stage, view: () => view, toast: m => toast(m),
@@ -34,7 +34,7 @@ const host = {
   lettersElse: (L, why) => { const n = traceText(L); if (n) toast(`${why}. The letters were traced from the picture instead`); return n; },
   /* every colour of a shape, with the way to change it */
   colours(s, f) { for (const k of ["fill", "stroke", "tColor"]) if (typeof s[k] === "string" && s[k][0] === "#" && (k !== "tColor" || s.text) && !(k === "fill" && s.fillType === "gradient") && !(k === "stroke" && s.strokeType === "gradient")) f(s[k], c => { s[k] = c; }); for (const [t, k] of [["fillType", "grad"], ["strokeType", "strokeGrad"]]) if (s[t] === "gradient" && s[k]) for (const q of [...(s[k].type === "points" ? s[k].pts || [] : s[k].stops || [])]) f(q.color, c => { q.color = c; }); }, pop() { undoStack.pop(); },
-  push: () => pushHistory(), done() { renderAll(); if (typeof scheduleAutosave === "function") scheduleAutosave(); }, live() { if (!slow) slow = requestAnimationFrame(() => { slow = 0; plain(); }); },
+  near: (k, at, d) => R?.near(k, at, d), push: () => pushHistory(), done() { renderAll(); if (typeof scheduleAutosave === "function") scheduleAutosave(); }, live() { if (!slow) slow = requestAnimationFrame(() => { slow = 0; plain(); }); },
   add(s) { state.shapes.push(s); }, after(s, ...n) { state.shapes.splice(state.shapes.indexOf(s) + 1, 0, ...n); },
   replace(old, news, at) { const ids = new Set(news.map(n => n.id)), gone = new Set(old.map(o => o.id)); let i = state.shapes.indexOf(at || old[0]); if (i < 0) i = state.shapes.length; let k = 0; for (let j = 0; j < i; j++) if (!gone.has(state.shapes[j].id)) k++; state.shapes = state.shapes.filter(s => !gone.has(s.id)); state.shapes.splice(k, 0, ...news); state.conns = state.conns.filter(c => ![c.from.shapeId, c.to.shapeId].some(q => gone.has(q) && !ids.has(q))); },
   textOn(t, p) { t.onPath = { id: p.id, at: D.raw(p)[0]?.closed ? 0 : t.tAlign === "center" ? 50 : t.tAlign === "right" ? 100 : 0, side: 1, dy: 0 }; const g = p.grp ?? t.grp ?? host.newGroup(); t.grp = p.grp = g; delete t.letterFx; t.flipH = t.flipV = false; host.select([t]); },
@@ -101,7 +101,7 @@ const shapeMenu = () => [
   ["Join open lines", C("join"), "Ctrl+J", n(1)], ["More points", C("points2"), "", n(1)], ["Smooth all points", C("smooth"), "", n(1)], ["Fill the holes", C("noHoles"), "", n(1)], ["Turn the direction round", C("reverse"), "", n(1)]];
 const repeatMenu = () => [["Blend between shapes…", C("blend"), "", n(2)], ["Text on a line", C("text"), "", sel.size > 1], ["Letters into shapes", C("letters"), "Ctrl+Shift+O", host.selected().some(host.hasText)], ["Drawing or icon into shapes", open_, "", !!svgOf(lone())], 0, ["Repeat as a grid…", C("grid"), "", sel.size > 0], ["Repeat in a ring…", C("ring"), "", sel.size > 0], ["Repeat along a line…", C("along"), "", sel.size > 1], ["Mirror…", C("mirror"), "", sel.size > 0], ["Scatter…", C("scatter"), "", sel.size > 0]];
 /* the order of the words is the order for the arrow keys */
-const later = {}; for (const k of Object.keys(WORDS)) { later[k] = WORDS[k]; delete WORDS[k]; } for (const k of Object.keys(later)) { WORDS[k] = later[k]; if (k === "arrange") { WORDS.shape = shapeMenu; const fm = WORDS.file; WORDS.file = () => { const l = fm(), i = l.findIndex(q => q && /Import a Mermaid/.test(q[0])); return [...l.slice(0, i), ["Open an SVG drawing as shapes…", () => file.click()], ...l.slice(i)]; }; const a = WORDS.arrange; WORDS.arrange = () => { const l = a(), i = l.findIndex(q => q && /Lock all/.test(q[0])); return [...l.slice(0, i), ...repeatMenu(), 0, ...l.slice(i)]; }; } }
+const later = {}; for (const k of Object.keys(WORDS)) { later[k] = WORDS[k]; delete WORDS[k]; } for (const k of Object.keys(later)) { WORDS[k] = later[k]; if (k === "arrange") { WORDS.shape = shapeMenu; const fm = WORDS.file; WORDS.file = () => { const l = fm(), i = l.findIndex(q => q && /Import a Mermaid/.test(q[0])); return [...l.slice(0, i), ["Open an SVG drawing as shapes…", () => file.click()], ...l.slice(i)]; }; const vm = WORDS.view; WORDS.view = () => [...vm(), 0, ["Rulers", () => R.toggle(), "Ctrl+Alt+R", true, R.on], ["Margins and columns…", () => R.layout()], ["Show the lines", () => R.setHide(!R.hide), "", R.lines().length > 0, !R.hide], ["Lock the lines", () => R.setLock(!R.lock), "", R.lines().length > 0, R.lock], ["Remove all lines", () => R.clear(), "", R.lines().length > 0]]; const a = WORDS.arrange; WORDS.arrange = () => { const l = a(), i = l.findIndex(q => q && /Lock all/.test(q[0])); return [...l.slice(0, i), ...repeatMenu(), 0, ...l.slice(i)]; }; } }
 /* ---------- text that follows a line; things that show only inside a shape ---------- */
 const V = window.FCVector, lines = new Map();
 function pathFor(t) {                                         // the line of a text, on the page, beginning where the text needs it
@@ -133,6 +133,10 @@ const format = renderFormat; renderFormat = window.renderFormat = function () {
   }
 };
 addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "Digit7" && !host.quiet()) { e.shiftKey ? takeOut() : putInside(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+/* ---------- rulers and lines that stay ---------- */
+R = window.FC_RULERS = createRulers({ app: "pro", stage, view: () => view, lines: () => state.guides, set(l) { if (l.length) state.guides = l; else delete state.guides; }, push: () => pushHistory(), unpush() { undoStack.pop(); updateHistBtns(); }, done: () => host.done(), toast: m => toast(m), origin: () => state.page || { x: 0, y: 0 },
+  area: () => state.page || (sel.size ? shapesBBox(host.selected()) : state.shapes.length ? shapesBBox(state.shapes) : null), boxes: () => state.shapes.length < 400 ? state.shapes : [], busy: () => !!D.tool || !$("#selectBtn").classList.contains("active"),
+  mine: (t, p) => host.selected().some(s => p.x > s.x - 8 / view.z && p.x < s.x + s.w + 8 / view.z && p.y > s.y - 8 / view.z && p.y < s.y + s.h + 8 / view.z) });
 /* ---------- drawings from other programs, as shapes ---------- */
 const file = document.createElement("input"); file.type = "file"; file.accept = ".svg,image/svg+xml"; file.hidden = true; document.body.append(file);
 const intoView = l => { const b = shapesBBox(l), r = stage.getBoundingClientRect(), W = state.page ? state.page.w : r.width / view.z, H = state.page ? state.page.h : r.height / view.z, cx = state.page ? state.page.x + W / 2 : (r.width / 2 - view.x) / view.z, cy = state.page ? state.page.y + H / 2 : (r.height / 2 - view.y) / view.z, k = Math.min(1, W * .9 / (b.w || 1), H * .9 / (b.h || 1)); for (const s of l) D.moveBy(s, [k, 0, 0, k, cx - k * (b.x + b.w / 2), cy - k * (b.y + b.h / 2)]); renderAll(); };

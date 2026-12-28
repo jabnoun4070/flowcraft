@@ -10,6 +10,7 @@ The code of FlowCraft is under the [MIT licence](LICENSE), copyright 2026 Jihed 
 | [VTracer](https://github.com/visioncortex/vtracer) 1.1.0, by visioncortex | traces photographs | MIT or Apache 2.0 | `flowcraft/web/vendor/vtracer/LICENSE` |
 | [ag-psd](https://github.com/Agamnentzar/ag-psd) 34.4.1, by Agamnentzar | reads and writes Photoshop files | MIT | `flowcraft/web/vendor/psd/LICENSE` |
 | [UTIF](https://github.com/photopea/UTIF.js) (utif2 4.1.0), by Photopea | reads TIFF files | MIT | `flowcraft/web/vendor/tiff/LICENSE` |
+| [HarfBuzz](https://harfbuzz.github.io), in the build of [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 | sets letters exactly, Arabic included, for *Letters into shapes* | MIT | `flowcraft/web/vendor/harfbuzz/LICENSE` |
 | [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), after Segment Anything by Meta | finds the object you click. Converted here to ONNX, with 16-bit weights | Apache 2.0 | `flowcraft/web/photo/models/LICENSE click.txt` |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), the small general model, by Xintao Wang | enlarges with new detail. Converted here to ONNX, with 16-bit weights | BSD 3-Clause | `flowcraft/web/photo/models/LICENSE enlarge.txt` |
 
