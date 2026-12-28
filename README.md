@@ -53,6 +53,10 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 **To PowerPoint:** *Export*, then **PowerPoint**. Shapes, words, lists, tables and arrows can be changed there. Charts come as shapes and words, without their numbers behind them. Mixing of colours with what lies below does not exist in PowerPoint and is left out; 3D looks and picture effects come as pictures.
 
+## Together with Papershelf
+
+[Papershelf](https://github.com/jabnoun4070/papershelf) is a separate, free library for all your documents. When it is on the same computer, *Send to*, then **Put on my shelves**, shows your projects there as books, found by their words. They open here again with one press. The files stay where they are. [What the two may ask of each other](docs/TOGETHER.md).
+
 ## Your projects are files
 
 They are in `Documents\FlowCraft`, one `.flowcraft` file for each project, pictures included. Copy, rename or send them like any file, and double-click one to open it. Work is saved while you draw. Versions, notes and the trash are in the hidden folder `.flowcraft-more` beside them.
@@ -76,7 +80,8 @@ flowcraft/models.py             the optional downloads for pictures and handwrit
 flowcraft/mind.py               the language model: engine, keys, what it is asked
 flowcraft/code.py               reads code as figures
 flowcraft/update.py             new versions
-flowcraft/papershelf_plugin.py  (for later) what Papershelf uses to read a project
+flowcraft/together.py           Papershelf, the library beside this program (see docs/TOGETHER.md)
+flowcraft/papershelf_plugin.py  what Papershelf uses to read a project
 flowcraft/web/                  the tools, one HTML file each, and their shared modules
 flowcraft/web/flowcraft-local.js   answers for the old online database, from the files
 flowcraft/web/flowcraft-picture.js, -picture-worker.js, -trace.js, -cut.js   the picture tools
@@ -100,7 +105,7 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_together.py ../papershelf` (with the source of Papershelf beside it, both programs are tried together) · `python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
