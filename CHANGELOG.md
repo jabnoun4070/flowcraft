@@ -1,3 +1,16 @@
+# 2.1.0
+
+**Together with Papershelf.** [Papershelf](https://github.com/jabnoun4070/papershelf) 2.4 is a separate program: a library for all your documents. Each of the two works alone. When both are on the computer:
+- **Put on my shelves** (*Send to*, the menu *File*, or the list of projects): your projects stand in Papershelf as books, with their picture and words. The files stay in your own folder, and a book is renewed after each change.
+- A PDF, a PowerPoint or a picture can stand beside the project. The next one of the same project takes its place, also after a new name.
+- In Papershelf, **Open in FlowCraft** leads back to the drawing.
+- It also works while Papershelf is closed: the books come when it opens. With a version of Papershelf before 2.4, FlowCraft says which folder to add there.
+- What the two may ask of each other is written down in `docs/TOGETHER.md`. Nothing goes over the internet.
+
+**Repaired**
+- A library of Papershelf in another place than usual is found.
+- From the source, FlowCraft starts with Python 3.10 and 3.11 again. (The installer brings its own Python and was not concerned.)
+
 # 2.0.0
 
 **Make a diagram.** From words, from code, or from a photo of a sketch (*Tools*, or Ctrl+Shift+M in Pro). What comes out are real shapes with arrows that hold on to them, never a picture.

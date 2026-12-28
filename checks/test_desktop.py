@@ -176,9 +176,8 @@ try:
     # Papershelf
     lib, src = T / "home/Papershelf", T / "home/Mes fichiers"; lib.mkdir(); src.mkdir()
     (lib / "source.json").write_text(json.dumps({"folder": str(src)}))
-    n = len(files()); r = ask("api/shelf", {"move": True})[1]
-    ok("connect to Papershelf moves the projects", r.get("inside") and r.get("current") and r["moved"] == n and len(list((src / "FlowCraft").glob("*.flowcraft"))) == n and not files(), str(r))
-    ok("they are still all there for FlowCraft", len(ask("api/table", {"table": "projects"})[1]["rows"]) == n + 1)
+    n = len(files()); r = ask("api/shelf", {"do": "ask"})[1]
+    ok("Papershelf is asked, and the projects stay where they are", r.get("ok") and len(files()) == n and not (src / "FlowCraft").exists(), str(r))      # the rest is in test_together.py
 finally:
     srv.terminate()
     if "--keep" in sys.argv: print("kept", T)

@@ -5,6 +5,7 @@ import json
 import re
 
 NAME = "FlowCraft"
+VERSION = "2"
 ENDS = (".flowcraft",)
 KIND = {"pro": "Diagram", "poster": "Poster", "proto": "App prototype", "schema": "Database schema", "data": "Dataset", "photo": "Picture"}
 

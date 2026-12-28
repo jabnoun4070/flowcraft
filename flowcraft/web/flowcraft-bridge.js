@@ -197,7 +197,8 @@ export const FCBridge = {
   openMenu() {
     const t = this.targets();
     if (!t.length) {
-      FCDialog.modal("Send to", "<p style='color:#8B93A5'>No destinations available from this tool yet.</p>");
+      FCDialog.modal("Send to", "<p style='color:#8B93A5'>No other tool can take this yet.</p>" + (window.FCShelf ? SHELF : ""));
+      if (window.FCShelf) document.getElementById("fcSendShelf").onclick = () => { FCDialog.close(); FCShelf.open(); };
       return;
     }
     FCDialog.modal("Send to", `
@@ -215,11 +216,17 @@ export const FCBridge = {
         </button>`).join("")}
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#4A5160;margin-top:10px;cursor:pointer">
         <input type="checkbox" id="fcSendNew" checked> Open as a new project
-      </label>`);
+      </label>
+      ${window.FCShelf ? SHELF : ""}`);
+    if (window.FCShelf) document.getElementById("fcSendShelf").onclick = () => { FCDialog.close(); FCShelf.open(); };
     document.querySelectorAll(".fcSendTo").forEach(b => b.onclick = () => {
       this.send(b.dataset.t, { newDoc: document.getElementById("fcSendNew").checked });
     });
   }
 };
+
+/* the library beside this program, see flowcraft-shelf.js */
+const SHELF = `<button class="tbtn" id="fcSendShelf" style="display:flex;align-items:center;gap:11px;width:100%;height:auto;text-align:left;padding:11px;margin-top:14px;border:1px solid #E3E6EE;border-radius:10px;background:#fff">
+  <span style="font-size:19px" aria-hidden="true">📚</span><span style="flex:1;font-size:13.5px;font-weight:600">Put on my shelves<br><span style="font-weight:400;color:#4A5160">Papershelf, as a book that opens here again</span></span></button>`;
 
 window.FCBridge = FCBridge;

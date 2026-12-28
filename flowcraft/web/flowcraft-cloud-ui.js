@@ -22,6 +22,7 @@ import { FCExport } from "./flowcraft-export.js";
 import { FCPrefs, FCTheme, FCTokens, FCArrange, FCGuides } from "./flowcraft-uikit.js";
 import { FCHistory, FCComments, FCTrash, FCTags } from "./flowcraft-workspace.js";
 import { FCBridge } from "./flowcraft-bridge.js";
+import { FCShelf } from "./flowcraft-shelf.js";
 
 const CFG = window.FC_TOOL;
 if (!CFG) throw new Error("FC_TOOL not defined");
@@ -322,6 +323,7 @@ const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(sav
 
 /* ---- cross-tool Send to ---- */
 FCBridge.init({ tool: CFG.tool, getDoc: () => DOC_FOR_SEND() });
+FCShelf.init({ tool: CFG.tool, id: () => currentId, title: () => titleOfSafe(), save: () => saveNow() });
 const sendBtn = $("#fcSendBtn");
 if (sendBtn){ sendBtn.dataset.fcNoPal="1"; sendBtn.onclick = () => FCBridge.openMenu(); }
 
@@ -406,6 +408,7 @@ refreshCommentBadge();
 /* ---- palette additions ---- */
 FCPalette.register([
   { label:"Send to another tool", group:"Bridge", run:()=> FCBridge.openMenu() },
+  { label:"Put on my shelves (Papershelf)", group:"Bridge", run:()=> FCShelf.open() },
   { label:"Version history",      group:"File",   run:()=> currentId && FCHistory.open(currentId, d=>{ APPLY_DOC(d); saveNow(); }, ()=>DOC_FOR_SEND(), ()=>titleOfSafe()) },
   { label:"Notes",                group:"Notes", run:()=> currentId && FCComments.open(currentId) },
   { label:"Put a note on the canvas", group:"Notes", run:()=>{ const on=FCComments.togglePinMode(); window.toast && window.toast(on?"Click the canvas to place a note":"Notes: off"); } },

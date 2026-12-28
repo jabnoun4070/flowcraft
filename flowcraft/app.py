@@ -21,7 +21,7 @@ import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, code
+from . import __version__, code, together
 from .fonts import Fonts
 from .mind import Mind
 from .models import Models
@@ -64,36 +64,6 @@ def documents() -> Path:
 
 def folder() -> Path:
     return Path(settings().get("folder") or documents() / "FlowCraft")
-
-
-# ---------------------------------------------------------------- Papershelf
-
-def shelf() -> dict:
-    """The Papershelf library of this computer, if there is one, and whether it can read our projects."""
-    lib = Path(settings().get("papershelf") or Path.home() / "Papershelf")
-    try:
-        files = json.loads((lib / "source.json").read_text(encoding="utf-8"))["folder"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return {"found": False}
-    plug = lib / "plugins" / "flowcraft.py"
-    here = Path(files).resolve()
-    return {"found": True, "library": str(lib), "folder": str(files), "plugin": plug.is_file(),
-            "current": plug.is_file() and plug.read_bytes() == (HERE / "papershelf_plugin.py").read_bytes(),
-            "inside": here == folder().resolve() or here in folder().resolve().parents}
-
-
-def connect(store: Store, move: bool) -> dict:
-    s = shelf()
-    if not s["found"]:
-        raise ValueError("No Papershelf library was found. Open Papershelf once, then try again.")
-    place = Path(s["library"]) / "plugins"
-    place.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(HERE / "papershelf_plugin.py", place / "flowcraft.py")
-    n = 0
-    if move and not s["inside"]:
-        n = store.move(Path(s["folder"]) / "FlowCraft")
-        remember(folder=str(store.folder))
-    return {**shelf(), "moved": n}
 
 
 # ---------------------------------------------------------------- the few questions the pages ask
@@ -205,7 +175,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/alive":
             return self._alive()
         if path == "/api/shelf":
-            return self._json(shelf())
+            return self._json(together.state(self.server.store.folder, settings().get("papershelf") or ""))
         if path == "/api/about":
             import platform
             return self._json({**self.server.updates.about(), "folder": str(self.server.store.folder), "program": str(HERE.parent), "python": platform.python_version(), "system": f"{platform.system()} {platform.release()} {platform.machine()}", "cores": os.cpu_count()})
@@ -315,6 +285,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if n > MOST_UPDATE:
                     raise ValueError("This file is too large for an update.")
                 return self._json(up.take(self.rfile.read(n)))
+            if m := re.fullmatch(r"/api/shelf/(pdf|png|pptx|svg)/([0-9a-f-]{36})", self.path):
+                return self._json({"file": together.put(st, m[2], m[1], self.rfile.read(n))})
             q = json.loads(self.rfile.read(n))
             path = self.path
             if path == "/api/table":
@@ -349,7 +321,8 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/draw":
                 return self._draw(q)
             if path == "/api/shelf":
-                return self._json(connect(st, bool(q.get("move"))))
+                lib = settings().get("papershelf") or ""
+                return self._json({"ok": True, **(together.open_library(lib) or {})} if q.get("do") == "open" else together.ask(st.folder, lib))
             if path == "/api/open":
                 i = st.bring(Path(q["file"]))
                 return self._json({"page": f"flowcraft-{st.read(i)['tool']}.html?id={i}"})
@@ -431,9 +404,10 @@ def pdf(svg: str, w: float, h: float) -> bytes:
     if not (1 <= w <= 19000 and 1 <= h <= 19000):                                  # 5 metres, the largest sheet a PDF may have
         raise ValueError("This drawing is too large for one sheet.")
     mm = 25.4 / 96
+    svg = re.sub(r"^\s*<[?]xml[^>]*>", "", svg)
     # nothing of the drawing may run or load anything
     page = f"""<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
-<style>@page{{size:{w * mm:.3f}mm {h * mm:.3f}mm;margin:0}}html,body{{margin:0;padding:0;overflow:hidden;height:{h - 0.6:.2f}px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}body>svg{{display:block;width:{w:.2f}px;height:{h:.2f}px}}</style>{re.sub(r"^\s*<[?]xml[^>]*>", "", svg)}"""
+<style>@page{{size:{w * mm:.3f}mm {h * mm:.3f}mm;margin:0}}html,body{{margin:0;padding:0;overflow:hidden;height:{h - 0.6:.2f}px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}body>svg{{display:block;width:{w:.2f}px;height:{h:.2f}px}}</style>{svg}"""
     with tempfile.TemporaryDirectory(prefix="flowcraft-", ignore_cleanup_errors=True) as t:
         src, out = Path(t) / "page.html", Path(t) / "page.pdf"
         src.write_text(page, "utf-8")
@@ -608,6 +582,8 @@ def main(argv=None) -> None:
         page = ""
         if srv:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
+            together.show_card(HOME, store.folder)
+            together.renew(settings().get("papershelf") or "")
             srv.updates.now_and_then()
             shutil.rmtree(HERE.parent / "before", ignore_errors=True) if Updates.can() else None
         if a.file and not stay:

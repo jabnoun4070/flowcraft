@@ -2624,6 +2624,7 @@ await initExtras({
         window.dlBlob(new Blob([DataML.qualityReport(ds, window.recipe||[])],{type:"text/markdown"}),
           window.dsBaseName()+"-quality-report.md"); } },
     { label:"Export chart image (PNG, SVG, PDF)", group:"File", run:()=> FCExport.open() },
+    { label:"Put on my shelves (Papershelf)", group:"File", run:async ()=> (await import("./flowcraft-shelf.js")).FCShelf.open() },
     { label:"Open the folder of my projects", group:"File", run:()=> FlowCloud.reveal() },
     { label:"Back to FlowCraft hub", group:"Navigate", run:()=> location.href="flowcraft-hub.html" },
   ]

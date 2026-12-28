@@ -27184,7 +27184,7 @@ const WORDS = {
     ["Save now", press("fcSaveBtn"), "Ctrl+S"], ["Earlier versions…", press("fcHistBtn")], ["Keep this version…", act("toolsMenu", "snapSave")], ["Versions I kept…", act("toolsMenu", "snapList")], 0,
     ["Show the file in its folder", press("fcShareBtn")], ["Open my projects folder", press("fcSignOut")], 0,
     ["Open a diagram (.json)…", act("exportMenu", "loadjson")], ["Import Mermaid or Graphviz…", act("toolsMenu", "mermaidIn")], 0,
-    ["Export…", press("exportBtn")], ["Copy as picture, SVG or code…", press("fcCopyBtn")], ["Send to another tool…", press("fcSendBtn")]],
+    ["Export…", press("exportBtn")], ["Copy as picture, SVG or code…", press("fcCopyBtn")], ["Send to another tool…", press("fcSendBtn")], ["Put on my shelves (Papershelf)…", () => window.FCShelf && FCShelf.open(), "", !!window.FCShelf]],
   edit: () => [
     ["Undo", undo, "Ctrl+Z", undoStack.length > 0], ["Redo", redo, "Ctrl+Y", redoStack.length > 0], 0,
     ["Cut", cutSel, "Ctrl+X", some()], ["Copy", copySel, "Ctrl+C", some()], ["Paste", () => pasteClip(null), "Ctrl+V", !!clipboard], ["Paste in place", () => pasteClip(null, { inPlace:true }), "Ctrl+Shift+V", !!clipboard],

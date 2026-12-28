@@ -143,6 +143,22 @@ export const FCExport = {
     return new Blob([out], { type: "application/pdf" });
   },
 
+  /** The drawing as one file: "pdf", "png" or "svg". Null when there is nothing to export. */
+  async blob(kind) {
+    const got = this._src && await this._src.svgString({ transparent: false });
+    if (!got || !got.str) return null;
+    const { str, w, h } = got;
+    if (kind === "svg") return new Blob([str], { type: "image/svg+xml" });
+    if (kind === "png") return this.toPNG(str, w, h, Math.round(Math.min(w * 2, 4000)), "#FFFFFF");
+    try {
+      const a = await fetch("/api/pdf", { method: "POST", headers: { "Content-Type": "application/json", "X-FlowCraft": "1" }, body: JSON.stringify({ svg: apartShadows(str), w, h }) });
+      if (a.ok && (a.headers.get("Content-Type") || "").includes("pdf")) return a.blob();
+    } catch (e) { /* the page is open without the program */ }
+    const W = Math.round(w * 150 / 96), H = Math.round(h * 150 / 96), jpg = await this._toJPEG(await this.toPNG(str, w, h, W, "#FFFFFF"));
+    jpg._w = W; jpg._h = H;
+    return this.toPDF(jpg, w * 72 / 96, h * 72 / 96);
+  },
+
   /** Run a preset. */
   async run(presetId, { selectionOnly = false } = {}) {
     const p = PRESETS.find(x => x.id === presetId);

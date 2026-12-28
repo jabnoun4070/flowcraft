@@ -637,9 +637,11 @@ try {
         <option value="all">All tools</option>
         ${Object.entries(TOOLS).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("")}
       </select>
+      <button class="tbtn" id="wsShelf" style="height:38px;padding:0 14px;border:1px solid #D3D8E3;border-radius:10px;background:#fff;font-size:13.5px;cursor:pointer">📚 On my shelves</button>
       <button class="tbtn" id="wsTrash" style="height:38px;padding:0 14px;border:1px solid #D3D8E3;border-radius:10px;background:#fff;font-size:13.5px;cursor:pointer">🗑 Trash</button>`;
     document.getElementById("wsSearch").addEventListener("input", e=>{ query=e.target.value; paint(); });
     document.getElementById("wsTool").addEventListener("change", e=>{ filterTool=e.target.value; paint(); });
+    document.getElementById("wsShelf").onclick = async ()=> (await import("./flowcraft-shelf.js")).FCShelf.open();
     document.getElementById("wsTrash").onclick = async ()=>{
       const { FCTrash } = await import("./flowcraft-workspace.js");
       FCTrash.open();
