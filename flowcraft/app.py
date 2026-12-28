@@ -21,8 +21,9 @@ import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__
+from . import __version__, code
 from .fonts import Fonts
+from .mind import Mind
 from .models import Models
 from .store import END, TOOLS, Conflict, Store
 from .update import MOST as MOST_UPDATE, Updates
@@ -210,6 +211,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({**self.server.updates.about(), "folder": str(self.server.store.folder), "program": str(HERE.parent), "python": platform.python_version(), "system": f"{platform.system()} {platform.release()} {platform.machine()}", "cores": os.cpu_count()})
         if m := re.fullmatch(r"/api/model/(\w+)", path):
             return self._try(lambda: self.server.models.state(m[1]))
+        if path == "/api/mind":
+            return self._json(self.server.mind.about())
         if path == "/api/fonts":
             return self._json({"families": self.server.fonts.families()})
         if path == "/api/font":
@@ -270,6 +273,27 @@ class Handler(SimpleHTTPRequestHandler):
                 self.server.open -= 1
                 self.server.last = time.monotonic()
 
+    def _draw(self, q):
+        """The words of the model as they come. When the page stops listening, the model stops too."""
+        it = self.server.mind.draw(str(q.get("words") or ""), str(q.get("kind") or "auto"), str(q.get("now") or ""))
+        first = next(it)                          # what cannot begin is answered as an error
+        more = next(it, None)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        try:
+            self.wfile.write(json.dumps(first).encode() + b"\n")
+            while more is not None:
+                self.wfile.write(more.encode())
+                self.wfile.flush()
+                more = next(it, None)
+        except ValueError as e:
+            self.wfile.write(b"\x00" + json.dumps({"error": str(e)}).encode())
+        except OSError:
+            pass
+        finally:
+            it.close()
+
     def do_POST(self):
         if not self._own() or self.headers.get("X-FlowCraft") != "1":
             return self._json({"error": "This page may not ask."}, 403)
@@ -306,6 +330,15 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/model":
                 do = {"get": "fetch", "stop": "stop", "remove": "remove"}[q["do"]]
                 return self._json(getattr(self.server.models, do)(str(q["name"])))
+            if path == "/api/code":
+                return self._json(code.read(list(q["files"]), q.get("want"), str(q.get("say") or "en")))
+            if path == "/api/mind":
+                m, k = self.server.mind, lambda n: str(q.get(n) or "")
+                do = {"get": lambda: m.fetch(k("name")), "stop": m.stop, "remove": lambda: m.remove(k("name")), "use": lambda: m.use(k("name")), "key": lambda: m.connect(k("place"), k("key"), k("url")),
+                      "pick": lambda: m.pick(k("place"), k("model")), "drop": lambda: m.drop(k("place")), "sleep": lambda: (m.sleep(), m.about())[1]}[q["do"]]
+                return self._json(do())
+            if path == "/api/draw":
+                return self._draw(q)
             if path == "/api/shelf":
                 return self._json(connect(st, bool(q.get("move"))))
             if path == "/api/open":
@@ -333,6 +366,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, port, store):
         super().__init__(("127.0.0.1", port), Handler)
         self.gone = threading.Event()
+        self.mind = Mind(HOME / "mind")
         self.models, self.updates, self.fonts = Models(HOME / "models"), Updates(settings, remember), Fonts()
         self.store, self.open, self.last, self.ended, self.count = store, 0, time.monotonic() + 30, False, threading.Lock()
 
@@ -341,6 +375,7 @@ class Server(ThreadingHTTPServer):
         threading.Thread(target=self._close, daemon=True).start()
 
     def _close(self):
+        self.mind.sleep()
         self.shutdown()
         self.server_close()                                             # the address is free for the next one
         self.gone.set()

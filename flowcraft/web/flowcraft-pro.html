@@ -929,12 +929,18 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
 <div class="menu" id="lintPanel" style="max-width:360px; max-height:62vh; overflow-y:auto"></div>
 
 <div class="menu" id="toolsMenu">
+  <div class="mtitle">Make a diagram</div>
+  <button class="mi" data-tool="makeWords">From words or text…</button>
+  <button class="mi" data-tool="makeCode">From code…</button>
+  <button class="mi" data-tool="makeSketch">From a photo of a sketch…</button>
+  <button class="mi" data-tool="makeEdit">Change this drawing as text…</button>
+  <div class="sep"></div>
   <div class="mtitle">Layout</div>
   <button class="mi" data-tool="layoutV">Auto-layout · top → down</button>
   <button class="mi" data-tool="layoutH">Auto-layout · left → right</button>
   <div class="sep"></div>
   <div class="mtitle">Mermaid</div>
-  <button class="mi" data-tool="mermaidIn">Import Mermaid flowchart…</button>
+  <button class="mi" data-tool="mermaidIn">Import Mermaid or Graphviz…</button>
   <button class="mi" data-tool="mermaidOut">Copy diagram as Mermaid</button>
   <div class="sep"></div>
   <div class="mtitle">Document</div>
@@ -25992,6 +25998,8 @@ function copyMermaid(){
   if (navigator.clipboard?.writeText) (window.FCClip ? window.FCClip.write : navigator.clipboard.writeText.bind(navigator.clipboard))(code).then(done, ()=>{ console.log(code); toast("Clipboard blocked — Mermaid printed to the console"); });
   else { console.log(code); toast("Clipboard unavailable — Mermaid printed to the console"); }
 }
+function makeDiagram(tab, o){ import("./flowcraft-make.js").then(m => m.openMake(tab, o)).catch(e => { console.error(e); toast("Make a diagram: " + (e && e.message || e)); }); }
+window.makeDiagram = makeDiagram;
 function openMermaid(){ $("#mermaidOverlay").classList.add("open"); setModalOpen("mermaid"); setTimeout(()=>$("#mermaidText").focus(), 40); }
 function closeMermaid(){ $("#mermaidOverlay").classList.remove("open"); setModalOpen(null); }
 $("#mermaidClose").onclick = closeMermaid;
@@ -26146,9 +26154,12 @@ $("#toolsMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-tool]"); if (!b) return;
   $("#toolsMenu").classList.remove("open");
   const t = b.dataset.tool;
-  if (t === "layoutV") autoLayout(false);
-  else if (t === "layoutH") autoLayout(true);
-  else if (t === "mermaidIn") openMermaid();
+  if (t === "layoutV" || t === "layoutH") import("./flowcraft-figure-draw.js").then(m => { const r = m.tidy(t === "layoutH" ? "LR" : "TD"); toast(r.why || r.n + " boxes put in order"); }).catch(e => { console.error(e); autoLayout(t === "layoutH"); });
+  else if (t === "mermaidIn") makeDiagram("words");
+  else if (t === "makeWords") makeDiagram("words");
+  else if (t === "makeCode") makeDiagram("code");
+  else if (t === "makeSketch") makeDiagram("sketch");
+  else if (t === "makeEdit") makeDiagram("words", { edit: true });
   else if (t === "mermaidOut") copyMermaid();
   else if (t === "snapSave") saveSnapshot();
   else if (t === "snapList") openSnapshots();
@@ -27153,6 +27164,8 @@ svg.addEventListener("pointerdown", e => {
   sel.clear(); selConn = null;
   e.stopImmediatePropagation();
 }, true);
+window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyM" && !editorActive && !document.querySelector("dialog[open]")){ e.preventDefault(); makeDiagram(); } });
+{ const q = new URLSearchParams(location.search).get("make"); if (q) addEventListener("load", () => setTimeout(() => { window.FCStarters && document.querySelectorAll("dialog[open]").forEach(d => d.close()); makeDiagram(["words", "code", "sketch"].includes(q) ? q : ""); const u = new URL(location.href); u.searchParams.delete("make"); history.replaceState(null, "", u); }, 500)); }
 window.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || editorActive || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
   const k = e.key.toLowerCase();
@@ -27167,10 +27180,10 @@ const chosen = () => [...sel].map(byId).filter(Boolean), some = () => sel.size >
 const flipNow = axis => { pushHistory(); flipSelection(chosen(), axis); renderAll(); };
 const WORDS = {
   file: () => [
-    ["My projects…", press("fcProjectsBtn")], ["Start from a template…", () => window.FCStarters && FCStarters.open(), "", !!window.FCStarters], 0,
+    ["My projects…", press("fcProjectsBtn")], ["Start from a template…", () => window.FCStarters && FCStarters.open(), "", !!window.FCStarters], ["Make a diagram from words, code or a sketch…", () => makeDiagram(), "Ctrl+Shift+M"], 0,
     ["Save now", press("fcSaveBtn"), "Ctrl+S"], ["Earlier versions…", press("fcHistBtn")], ["Keep this version…", act("toolsMenu", "snapSave")], ["Versions I kept…", act("toolsMenu", "snapList")], 0,
     ["Show the file in its folder", press("fcShareBtn")], ["Open my projects folder", press("fcSignOut")], 0,
-    ["Open a diagram (.json)…", act("exportMenu", "loadjson")], ["Import a Mermaid flowchart…", act("toolsMenu", "mermaidIn")], 0,
+    ["Open a diagram (.json)…", act("exportMenu", "loadjson")], ["Import Mermaid or Graphviz…", act("toolsMenu", "mermaidIn")], 0,
     ["Export…", press("exportBtn")], ["Copy as picture, SVG or code…", press("fcCopyBtn")], ["Send to another tool…", press("fcSendBtn")]],
   edit: () => [
     ["Undo", undo, "Ctrl+Z", undoStack.length > 0], ["Redo", redo, "Ctrl+Y", redoStack.length > 0], 0,
@@ -27191,6 +27204,7 @@ const WORDS = {
     ["Shapes", press("shapesBtn"), "", true, !document.body.classList.contains("side-hidden")], ["Map", press("mapBtn"), "", true, minimapOn], ["Grid", press("gridBtn"), "", true, gridOn], ["Stick to the grid", press("snapBtn"), "", true, snapOn],
     ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["As a grey print", () => setSeeAs(seeAs === "grey" ? "" : "grey"), "", true, seeAs === "grey"], ["As without green, the most frequent", () => setSeeAs(seeAs === "deutan" ? "" : "deutan"), "", true, seeAs === "deutan"], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
   tools: () => [
+    ["Diagram from words…", () => makeDiagram("words")], ["Diagram from code…", () => makeDiagram("code")], ["Diagram from a photo of a sketch…", () => makeDiagram("sketch")], ["Change this drawing as text…", () => makeDiagram("words", { edit: true }), "", state.shapes.length > 0], 0,
     ["Check the drawing…", () => showTab("check")], ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
     ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
   help: () => [
