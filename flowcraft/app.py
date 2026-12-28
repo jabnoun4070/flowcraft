@@ -393,7 +393,7 @@ class Server(ThreadingHTTPServer):
         with open(p, "rb") as f:
             head = f.read(1024)
         end = p.suffix.lower()
-        kind = "pdf" if b"%PDF" in head else "picture" if head.startswith((b"\x89PNG", b"\xff\xd8\xff")) or head[:4] == b"RIFF" and head[8:12] == b"WEBP" else "svg" if end == ".svg" and b"<svg" in head + p.read_bytes()[:200_000] else "code" if end in CODE and b"\0" not in head else ""
+        kind = "pdf" if b"%PDF" in head else "picture" if head.startswith((b"\x89PNG", b"\xff\xd8\xff")) or head[:4] == b"RIFF" and head[8:12] == b"WEBP" else "svg" if end == ".svg" and b"<svg" in head + p.read_bytes()[:200_000] else "page" if end == ".json" and re.match(rb'\s*\{\s*"papershelf"\s*:\s*"page"', head) else "code" if end in CODE and b"\0" not in head else ""
         if not kind:
             raise ValueError("FlowCraft cannot draw this kind of file.")
         box = [float(x) for x in q.get("box") or []]

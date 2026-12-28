@@ -35,8 +35,17 @@ export async function take(token, { save, id }) {
   window.FCStarters?.close?.(); document.querySelectorAll("dialog[open]").forEach(d => d.close());
   const title = t => { if (!t) return; doc.title = t; const i = document.querySelector("#fcDocTitle"); if (i) i.value = t; }, given = m.title || m.name.replace(/\.[^.]+$/, "");
   if (m.kind === "code") { title(given); return makeDiagram("code", { files: [new File([bytes], m.name, { type: "text/plain" })] }); }
+  if (m.kind === "page") {
+    let q; try { q = JSON.parse(new TextDecoder().decode(bytes)); } catch { q = null; } const g = q?.page; if (!g || !(g.w > 0 && g.w < 1e4 && g.h > 0 && g.h < 1e4) || !Array.isArray(g.items) || g.items.length > 5000) throw new Error("This page was not understood.");
+    m.sheet = { g, show: q.show || {} };
+  }
   let notes = []; title(given); pushHistory(); const n = undoStack.length;
-  if (m.kind === "pdf") {
+  if (m.kind === "page") {
+    const { build } = await import("./flowcraft-page.js"), { fit } = await import("./flowcraft-pdf-open.js"), { g, show } = m.sheet, D = window.FC_DRAW;
+    const r = await build(g, show, { K, fit, place: S => D.placeScene(S, { loose: true, k: K, x: 0, y: 0 }), group: () => "g" + state.nextId++ }), c = r.count;
+    state.shapes = r.shapes; state.page = { kind: "custom", x: 0, y: 0, w: +(g.w * K).toFixed(2), h: +(g.h * K).toFixed(2), bg: /^#[0-9a-f]{6}$/i.test(g.paper || "") ? g.paper : "#FFFFFF" };
+    notes.push(`${r.shapes.length} parts, each can be changed`); if (c.printed) notes.push(`${c.printed} formula${c.printed > 1 ? "s stay" : " stays"} as printed`); if (c.hidden) notes.push("What was written by hand is there but hidden: Layers, the eye beside it"); if (r.missing.length) notes.push(`a similar font is used for ${r.missing.slice(0, 2).join(", ")}`);
+  } else if (m.kind === "pdf") {
     const { openPDF, secret } = await import("./flowcraft-pdf.js"), { fit } = await import("./flowcraft-pdf-open.js"); let d;
     try { d = await openPDF(bytes); } catch (e) { if (e.message === secret) throw new Error("This PDF asks for a password. Open it with File, Open a PDF or SVG as shapes."); throw e; }
     try {

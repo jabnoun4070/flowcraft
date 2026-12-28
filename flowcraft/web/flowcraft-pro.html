@@ -1455,7 +1455,8 @@ const TEX = (() => {
   const BB = { R:"ℝ",N:"ℕ",Z:"ℤ",Q:"ℚ",C:"ℂ",P:"ℙ",E:"𝔼",F:"𝔽",H:"ℍ",B:"𝔹",D:"𝔻" };
   const CAL = { A:"𝒜",B:"ℬ",C:"𝒞",D:"𝒟",E:"ℰ",F:"ℱ",G:"𝒢",H:"ℋ",I:"ℐ",J:"𝒥",K:"𝒦",L:"ℒ",M:"ℳ",
     N:"𝒩",O:"𝒪",P:"𝒫",Q:"𝒬",R:"ℛ",S:"𝒮",T:"𝒯",U:"𝒰",V:"𝒱",W:"𝒲",X:"𝒳",Y:"𝒴",Z:"𝒵" };
-  const ACC = { hat:"ˆ", widehat:"ˆ", bar:"¯", tilde:"˜", widetilde:"˜", dot:"˙", ddot:"¨", check:"ˇ", breve:"˘" };
+  const ACC = { hat:"ˆ", bar:"¯", tilde:"˜", dot:"˙", ddot:"¨", check:"ˇ", breve:"˘" };
+  const WIDE = { overrightarrow:"r", overleftarrow:"l", overleftrightarrow:"lr", widehat:"hat", widetilde:"tilde" };   // marks as wide as what they stand on
   const SPC = { "sp,":0.17, "sp:":0.22, "sp;":0.28, "sp!":-0.14, "sp ":0.35, quad:1, qquad:2, enspace:0.5 };
   const RELS = "=<>≤≥≠≈≡∼≃≅∝≪≫∈∉∋⊂⊃⊆⊇→←↔⇒⇐⇔↦⊢⊨∥∴∵↑↓⟶∣:";
   const BINS = "+−±∓×·÷∗⋆•∘⊕⊖⊗⊙⊘∪∩∧∨∖¬";
@@ -1543,6 +1544,7 @@ const TEX = (() => {
       let sup = null, sub = null, primes = 0;
       for (;;){
         const t = this.peek();
+        if (t && t.t === "cmd" && (t.v === "limits" || t.v === "nolimits") && (base.k === "big" || base.k === "func")){ this.next(); if (base.k === "big") base.side = t.v === "nolimits"; else base.lim = t.v === "limits"; continue; }
         if (t && t.t === "ch" && t.v === "'"){ this.next(); primes++; continue; }
         if (t && t.t === "^"){ this.next(); if (sup) throw new Error("double superscript"); sup = this.parseArg(); continue; }
         if (t && t.t === "_"){ this.next(); if (sub) throw new Error("double subscript"); sub = this.parseArg(); continue; }
@@ -1607,8 +1609,10 @@ const TEX = (() => {
       if (ACC[v]) return { k:"acc", ch:ACC[v], body:this.parseArg() };
       if (v === "vec") return { k:"acc", ch:"→", vec:true, body:this.parseArg() };
       if (v === "overline") return { k:"over", body:this.parseArg() };
+      if (WIDE[v]) return { k:"over", how:WIDE[v], body:this.parseArg() };
       if (v === "underline") return { k:"under", body:this.parseArg() };
       if (SPC[v] != null) return { k:"spc", em:SPC[v] };
+      if (/^[bB]igg?[lrm]?$/.test(v)){ const c = this.delimTok(); return c === "." ? { k:"spc", em:0 } : { k:"bigd", ch:c, z:{ b:1.2, B:1.8, bg:2.4, Bg:3 }[v[0] + (v.includes("gg") ? "g" : "")] }; }
       if (v === "left"){
         const l = this.delimTok();
         const body = { k:"row", items:this.parseList(["right"]) };
@@ -1638,7 +1642,8 @@ const TEX = (() => {
         return { k:"mat", rows, type:MAT[name] };
       }
       if (v === "end") throw new Error("\\end without \\begin");
-      if (v === "displaystyle" || v === "textstyle" || v === "limits" || v === "nolimits" || v === "scriptstyle")
+      if (v === "mathsf" || v === "mathtt") return { k:"sty", st:"up", body:this.parseArg() };
+      if (v === "displaystyle" || v === "textstyle" || v === "limits" || v === "nolimits" || v === "scriptstyle" || v === "nonumber")
         return { k:"spc", em:0 };
       return { k:"unk", v };
     },
@@ -1779,6 +1784,13 @@ const TEX = (() => {
       case "over": case "under": {
         const b = L(n.body, sz, st), lw = Math.max(1, 0.055*sz);
         const y = n.k === "over" ? -(b.a + 0.18*sz) : (b.d + 0.18*sz);
+        if (n.how){
+          const w = b.w, k = 0.13*sz, e = `fill="none" stroke="currentColor" stroke-width="${fx(lw)}" stroke-linecap="round" stroke-linejoin="round"`, Y = y - (n.how === "hat" || n.how === "tilde" ? 0 : 0.04*sz);
+          const p = n.how === "hat" ? `M${fx(w*.04)} ${fx(Y)}L${fx(w/2)} ${fx(Y - .2*sz)}L${fx(w*.96)} ${fx(Y)}`
+            : n.how === "tilde" ? `M${fx(w*.06)} ${fx(Y)}C${fx(w*.3)} ${fx(Y - .3*sz)} ${fx(w*.62)} ${fx(Y + .12*sz)} ${fx(w*.94)} ${fx(Y - .16*sz)}`
+            : `M0 ${fx(Y)}H${fx(w)}` + (n.how.includes("r") ? `M${fx(w - k*1.2)} ${fx(Y - k)}L${fx(w)} ${fx(Y)}L${fx(w - k*1.2)} ${fx(Y + k)}` : "") + (n.how.includes("l") ? `M${fx(k*1.2)} ${fx(Y - k)}L0 ${fx(Y)}L${fx(k*1.2)} ${fx(Y + k)}` : "");
+          return { w, a:-Y + (n.how === "hat" || n.how === "tilde" ? .22*sz : k) + lw, d:b.d, m:b.m + `<path d="${p}" ${e}/>`, cls:"ord" };
+        }
         const m = b.m + `<line x1="0" y1="${fx(y)}" x2="${fx(b.w)}" y2="${fx(y)}" stroke="currentColor" stroke-width="${fx(lw)}"/>`;
         return { w:b.w, a: n.k === "over" ? -y + lw : b.a, d: n.k === "under" ? y + lw : b.d, m, cls:"ord" };
       }
@@ -1787,6 +1799,7 @@ const TEX = (() => {
         const grown = { ...b, a:Math.max(b.a, 0.62*sz), d:Math.max(b.d, 0.14*sz) };
         return wrapDelims(grown, n.l, n.r, sz);
       }
+      case "bigd": { const h = n.z*sz, ax = AXK*sz; return mkDelim(n.ch, h/2 + ax, h/2 - ax, sz); }
       case "mat": {
         const cases = n.type === "cases", alignL = cases || n.type === "align";
         const cells = n.rows.map(r => r.map(c => L(c, sz, st)));
@@ -1867,7 +1880,7 @@ const TEX = (() => {
       });
       const h = a0 + y + boxes[boxes.length-1].d;
       out = { svg:`<g fill="${col}" color="${col}" font-family="${FF}"><g transform="translate(0,${fx(a0)})">${m}</g></g>`,
-              w: wAll, h: Math.max(1, h) };
+              w: wAll, h: Math.max(1, h), a: a0, odd: boxes.some(b => b.m.includes('fill="#E5484D"')) };
     } catch (e){
       out = { err: (e && e.message) || "syntax error" };
     }
@@ -9029,7 +9042,7 @@ const EQ_PAL = [
   ["∫","\\int_{a}^{b} • \\, dx","Integral"], ["lim","\\lim_{x \\to •} ","Limit"],
   ["(⠇)","\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}","Matrix"],
   ["{⠇","\\begin{cases} • & x > 0 \\\\ 0 & x \\leq 0 \\end{cases}","Cases / piecewise"],
-  ["( )","\\left( • \\right)","Auto-sized parentheses"], ["x̂","\\hat{•}","Hat"], ["x̄","\\bar{•}","Bar"], ["v⃗","\\vec{•}","Vector arrow"],
+  ["( )","\\left( • \\right)","Auto-sized parentheses"], ["x̂","\\hat{•}","Hat"], ["x̄","\\bar{•}","Bar"], ["v⃗","\\vec{•}","Vector arrow"], ["A⃗B⃗","\\overrightarrow{•}","Arrow over several letters"], ["ÂB̂","\\widehat{•}","Hat over several letters (angle)"],
   ["Tt","\\text{•}","Upright text"],
   ["α","\\alpha "], ["β","\\beta "], ["γ","\\gamma "], ["θ","\\theta "], ["λ","\\lambda "], ["μ","\\mu "],
   ["π","\\pi "], ["σ","\\sigma "], ["φ","\\varphi "], ["ω","\\omega "], ["Δ","\\Delta "], ["Ω","\\Omega "],
