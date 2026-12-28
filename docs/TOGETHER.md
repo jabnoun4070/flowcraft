@@ -78,4 +78,4 @@ It opens a project with `start` and the path of the file, or through the file ty
 
 | FlowCraft | Papershelf | Agreement |
 |---|---|---|
-| 2.1.0 | 2.4.0 | 1 |
+| 2.1.0, 2.2.0 | 2.4.0 | 1 |

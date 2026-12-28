@@ -3952,9 +3952,10 @@ function endInfo(end){ // {shapeId, side} or {x,y}
 function smartConn(c){
   return c.style === "elbow" && c.route !== "plain" && !(c.wps && c.wps.length) && (c.from.shapeId != null || c.to.shapeId != null) && typeof FCRoute !== "undefined";
 }
-let routeSheet = null, routeStamp = 0, routeTrust = false, routeSeen = -1;
+let routeSheet = null, routeStamp = 0, routeTrust = false, routeSeen = -1, routeLooked = false;
 function connRoutes(){
   if (routeTrust && routeSheet) return routeSheet;
+  routeLooked = true;
   /* A stamp of everything a way depends on. Numbers only, so asking once for every arrow stays cheap. */
   let h = 17, g = 31;
   const put = v => { h = Math.imul(h ^ v, 16777619); g = Math.imul(g + v, 2654435761) ^ (g >>> 13); };
@@ -4112,7 +4113,8 @@ function layConns(list){
 /* All arrows are painted in one go, in order. Nothing can change between two of them, so only the first one looks whether the drawing changed. */
 function connMarkup(c, forExport=false){
   const at = state.conns[routeSeen + 1] === c ? routeSeen + 1 : 0;
-  routeTrust = at > 0 && state.conns[at] === c; routeSeen = state.conns[at] === c ? at : -1;
+  if (!at) routeLooked = false;               // the first arrow may be a straight one that asks for no way: then the next one looks
+  routeTrust = at > 0 && routeLooked && state.conns[at] === c; routeSeen = state.conns[at] === c ? at : -1;
   try { return connMarkup1(c, forExport); } finally { routeTrust = false; }
 }
 function connMarkup1(c, forExport){
@@ -8083,6 +8085,17 @@ function addPage(){
   loadPage(doc.pages.length-1); scheduleAutosave();
   toast("Page added — double-click its tab to rename");
 }
+/** A copy of this page, right behind it. The things on it keep their numbers, so that Animate can move them from one page to the next. */
+function copyPage(){
+  if (editorActive) commitEditor();
+  syncPage(); const p = doc.pages[doc.cur], a = p.state.anim || (p.state.anim = {}); a.line = a.line || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+  const s = JSON.parse(JSON.stringify(p.state)); s.anim = { line: a.line, copy: 1 };
+  const base = p.name.replace(/ \(\d+\)$/, ""); let n = 2; while (doc.pages.some(q => q.name === `${base} (${n})`)) n++;
+  doc.pages.splice(doc.cur + 1, 0, { name: `${base} (${n})`, state: s, view: { ...p.view } });
+  loadPage(doc.cur + 1); scheduleAutosave();
+}
+function openAnimate(){ import("./flowcraft-animate.js").then(m => m.openAnimate()).catch(e => { console.error(e); toast("Animate: " + (e && e.message || e)); }); }
+window.copyPage = copyPage; window.openAnimate = openAnimate;
 function renamePage(i){
   const n = prompt("Page name:", doc.pages[i].name);
   if (n !== null && n.trim()){ doc.pages[i].name = n.trim(); buildPageBar(); scheduleAutosave(); }
@@ -8097,12 +8110,13 @@ function deletePage(i){
 function buildPageBar(){
   $("#pageBar").innerHTML = doc.pages.map((p,i)=>
     `<div class="pchip${i===doc.cur?" on":""}" data-pg="${i}" title="Double-click to rename">${escXml(p.name)}${(doc.pages.length>1 && i===doc.cur) ? `<span class="px" data-pgdel="${i}" title="Delete page">✕</span>` : ""}</div>`
-  ).join("") + `<div class="pchip" id="pageAdd" title="Add page">＋</div>`;
+  ).join("") + `<div class="pchip" id="pageAdd" title="Add page">＋</div><div class="pchip" id="pageCopy" title="Copy this page: the next step of an animation">⧉</div>`;
 }
 $("#pageBar").addEventListener("click", e => {
   const del = e.target.closest("[data-pgdel]");
   if (del){ e.stopPropagation(); deletePage(+del.dataset.pgdel); return; }
   if (e.target.closest("#pageAdd")){ addPage(); return; }
+  if (e.target.closest("#pageCopy")){ copyPage(); toast("A copy of the page. What you change here glides in Tools, Animate."); return; }
   const ch = e.target.closest("[data-pg]"); if (ch) switchPage(+ch.dataset.pg);
 });
 $("#pageBar").addEventListener("dblclick", e => {
@@ -27164,6 +27178,7 @@ svg.addEventListener("pointerdown", e => {
   sel.clear(); selConn = null;
   e.stopImmediatePropagation();
 }, true);
+window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyA" && !editorActive && !document.querySelector("dialog[open]")){ e.preventDefault(); openAnimate(); } });
 window.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === "KeyM" && !editorActive && !document.querySelector("dialog[open]")){ e.preventDefault(); makeDiagram(); } });
 { const q = new URLSearchParams(location.search).get("make"); if (q) addEventListener("load", () => setTimeout(() => { window.FCStarters && document.querySelectorAll("dialog[open]").forEach(d => d.close()); makeDiagram(["words", "code", "sketch"].includes(q) ? q : ""); const u = new URL(location.href); u.searchParams.delete("make"); history.replaceState(null, "", u); }, 500)); }
 window.addEventListener("keydown", e => {
@@ -27205,6 +27220,7 @@ const WORDS = {
     ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["As a grey print", () => setSeeAs(seeAs === "grey" ? "" : "grey"), "", true, seeAs === "grey"], ["As without green, the most frequent", () => setSeeAs(seeAs === "deutan" ? "" : "deutan"), "", true, seeAs === "deutan"], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
   tools: () => [
     ["Diagram from words…", () => makeDiagram("words")], ["Diagram from code…", () => makeDiagram("code")], ["Diagram from a photo of a sketch…", () => makeDiagram("sketch")], ["Change this drawing as text…", () => makeDiagram("words", { edit: true }), "", state.shapes.length > 0], 0,
+    ["Animate, step by step…", () => openAnimate(), "Ctrl+Shift+A"], 0,
     ["Check the drawing…", () => showTab("check")], ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
     ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
   help: () => [
