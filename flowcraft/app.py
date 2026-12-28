@@ -18,6 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -33,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 WEB = HERE / "web"
 PORT = 8790
 MOST = 400 << 20                                # the largest project, in bytes
+CODE = {".py", ".ipynb", ".java", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".cs", ".js", ".mjs", ".jsx", ".ts", ".tsx", ".sql", ".json"}
 QUIET = 25                                      # seconds without a window before the program closes
 HOME = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "FlowCraftApp"
 
@@ -172,6 +174,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "This page may not ask."}, 403)
         if path == "/api/where":
             return self._json({"flowcraft": __version__, "folder": str(self.server.store.folder)})
+        if m := re.fullmatch(r"/api/take/([0-9a-f]{32})(/data)?", path):
+            return self._take(m[1], bool(m[2]))
         if path == "/api/alive":
             return self._alive()
         if path == "/api/shelf":
@@ -233,6 +237,24 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
 
+    def _take(self, token, data):
+        """A file that was given to us with its page and border: first what it is, then the file itself, once."""
+        t = self.server.given.get(token)
+        if not t or time.monotonic() - t["at"] > 900:
+            return self._json({"error": "This piece was taken already. Send it again."}, 404)
+        if not data:
+            return self._json({k: v for k, v in t.items() if k not in ("path", "at")})
+        self.server.given.pop(token, None)
+        try:
+            b = Path(t["path"]).read_bytes()
+        except OSError:
+            return self._json({"error": "The file is no longer there."}, 404)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
     def _alive(self):
         """A window keeps this open. When the last one closes, the program can end."""
         self.send_response(200)
@@ -287,6 +309,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(up.take(self.rfile.read(n)))
             if m := re.fullmatch(r"/api/shelf/(pdf|png|pptx|svg)/([0-9a-f-]{36})", self.path):
                 return self._json({"file": together.put(st, m[2], m[1], self.rfile.read(n))})
+            if m := re.fullmatch(r"/api/figure/([0-9a-f-]{36})/([0-9.]{1,12})", self.path):
+                together.figure(st, m[1], self.rfile.read(n), float(m[2]))
+                return self._json({"ok": True})
             q = json.loads(self.rfile.read(n))
             path = self.path
             if path == "/api/table":
@@ -294,8 +319,10 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/preview":
                 png = str(q.get("png") or "")
                 if base64.b64decode(png[:16]).startswith(b"\x89PNG") and len(png) < 4 << 20:
+                    if q.get("w"):
+                        png = base64.b64encode(together.sized(base64.b64decode(png), float(q["w"]))).decode()
                     st.save(q["id"], {"preview": png})
-                return self._json({"ok": True})
+                return self._json({"ok": True, "sharp": together.wanted(str(q.get("id")), settings().get("papershelf") or "")})
             if path == "/api/pdf":
                 b = pdf(str(q["svg"]), q["w"], q["h"])
                 self.send_response(200)
@@ -323,6 +350,8 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/shelf":
                 lib = settings().get("papershelf") or ""
                 return self._json({"ok": True, **(together.open_library(lib) or {})} if q.get("do") == "open" else together.ask(st.folder, lib))
+            if path == "/api/open" and not str(q.get("file")).lower().endswith(END):
+                return self._json({"page": f"flowcraft-pro.html?new=1&take={self.server.give(q)}"})
             if path == "/api/open":
                 i = st.bring(Path(q["file"]))
                 return self._json({"page": f"flowcraft-{st.read(i)['tool']}.html?id={i}"})
@@ -350,7 +379,32 @@ class Server(ThreadingHTTPServer):
         self.gone = threading.Event()
         self.mind = Mind(HOME / "mind")
         self.models, self.updates, self.fonts = Models(HOME / "models"), Updates(settings, remember), Fonts()
+        self.given = {}                                                 # pieces on their way to a window
         self.store, self.open, self.last, self.ended, self.count = store, 0, time.monotonic() + 30, False, threading.Lock()
+
+    def give(self, q: dict) -> str:
+        """A PDF page, a picture or a program that another program wants to have drawn. Nothing is copied before the window asks for it."""
+        p = Path(str(q["file"]))
+        if not p.is_file():
+            raise ValueError("This file was not found.")
+        size = p.stat().st_size
+        if size > MOST:
+            raise ValueError(f"This file is larger than {MOST >> 20} MB.")
+        with open(p, "rb") as f:
+            head = f.read(1024)
+        end = p.suffix.lower()
+        kind = "pdf" if b"%PDF" in head else "picture" if head.startswith((b"\x89PNG", b"\xff\xd8\xff")) or head[:4] == b"RIFF" and head[8:12] == b"WEBP" else "svg" if end == ".svg" and b"<svg" in head + p.read_bytes()[:200_000] else "code" if end in CODE and b"\0" not in head else ""
+        if not kind:
+            raise ValueError("FlowCraft cannot draw this kind of file.")
+        box = [float(x) for x in q.get("box") or []]
+        if box and (len(box) != 4 or not all(-1e5 < x < 1e5 for x in box) or box[2] - box[0] < 1 or box[3] - box[1] < 1):
+            raise ValueError("The border of the piece was not understood.")
+        src = q.get("source") if isinstance(q.get("source"), dict) else {}
+        token = uuid.uuid4().hex
+        self.given = {k: v for k, v in self.given.items() if time.monotonic() - v["at"] < 900}
+        self.given[token] = {"path": str(p), "at": time.monotonic(), "kind": kind, "name": p.name, "page": max(1, int(q.get("page") or 1)), "box": box, "title": " ".join(str(q.get("title") or "").split())[:120],
+                             "source": {k: src[k] if k == "page" and isinstance(src[k], int) else str(src[k])[:300] for k in ("file", "title", "page") if k in src}}
+        return token
 
     def stop(self):
         self.ended = True
@@ -544,7 +598,11 @@ def _server(port: int, store: Store) -> tuple[Server | None, int]:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="flowcraft", description="Diagrams, posters, prototypes, schemas and data on your own computer.")
-    ap.add_argument("file", nargs="?", help="a .flowcraft project to open, or: install, uninstall, serve, quit")
+    ap.add_argument("file", nargs="?", help="a .flowcraft project to open; a PDF, a picture or a program to draw; or: install, uninstall, serve, quit")
+    ap.add_argument("--page", type=int, default=1, help="with a PDF: the page")
+    ap.add_argument("--box", help="with a page or a picture: only this part, x0,y0,x1,y1 in points from the top left (pixels in a picture)")
+    ap.add_argument("--title", default="", help="the name of the new project")
+    ap.add_argument("--source", default="", help="where it comes from, as JSON: file, title, page")
     ap.add_argument("--folder", type=Path, help="keep the projects in this folder from now on")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--version", action="version", version=__version__)
@@ -587,7 +645,8 @@ def main(argv=None) -> None:
             srv.updates.now_and_then()
             shutil.rmtree(HERE.parent / "before", ignore_errors=True) if Updates.can() else None
         if a.file and not stay:
-            page = _ask(port, "/api/open", {"file": str(Path(a.file).resolve())})["page"]
+            more = {} if a.file.lower().endswith(END) else {"page": a.page, "title": a.title, "box": [float(x) for x in a.box.split(",")] if a.box else [], "source": json.loads(a.source) if a.source else {}}
+            page = _ask(port, "/api/open", {"file": str(Path(a.file).resolve()), **more})["page"]
         url = f"http://127.0.0.1:{port}/{page or 'flowcraft-hub.html'}"
         print(f"FlowCraft {__version__} is open at {url}\nYour projects: {store.folder}", flush=True)
         if not stay and not behind:

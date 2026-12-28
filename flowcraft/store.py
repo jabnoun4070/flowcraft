@@ -17,7 +17,7 @@ from pathlib import Path
 
 END = ".flowcraft"
 TOOLS = ("pro", "poster", "proto", "schema", "data", "photo")
-META = ("id", "tool", "title", "created_at", "updated_at", "tags", "deleted_at")
+META = ("id", "tool", "title", "created_at", "updated_at", "tags", "source", "deleted_at")
 KEEP = 30                                       # versions without a name, for each project
 ID = re.compile(r"[0-9a-f-]{36}")
 
@@ -185,6 +185,8 @@ class Store:
                 new["tags"] = [str(t)[:40] for t in change["tags"] or []][:12]
             if "data" in change or new:
                 new["updated_at"] = now()
+            if isinstance(change.get("source"), dict):              # the book a figure was taken from; not a change of the drawing
+                new["source"] = {k: v if k == "page" and isinstance(v, int) else str(v)[:300] for k, v in change["source"].items() if k in ("file", "title", "page")}
             m = self._change(p, data=change.get("data"), preview=change.get("preview"), **new)
             if "title" in new:
                 to = self._free(m["title"], but=p, place=p.parent)

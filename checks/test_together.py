@@ -47,7 +47,7 @@ try:
     home = Path(os.environ["LOCALAPPDATA"]) / "FlowCraftApp"
     until(lambda: (home / "together.json").is_file(), 10)
     c = json.loads((home / "together.json").read_text(encoding="utf-8"))
-    ok("the card says who, where and how", c["program"] == "flowcraft" and c["together"] == 1 and Path(c["projects"]) == F.resolve() and Path(c["plugin"]).is_file() and Path(c["start"][0]).is_file(), c)
+    ok("the card says who, where and how", c["program"] == "flowcraft" and c["together"] == 2 and Path(c["projects"]) == F.resolve() and Path(c["plugin"]).is_file() and Path(c["start"][0]).is_file(), c)
     # nobody there
     ok("no Papershelf: it is said", ask("api/shelf")[1]["found"] is False and ask("api/shelf", {"do": "ask"})[0] == 400)
     row = ask("api/table", {"table": "projects", "do": "insert", "row": {"tool": "pro", "title": "Lamp / plan", "data": {"pages": [{"state": {"shapes": [{"t": "rect", "text": "Light the lamp"}], "conns": []}}]}}})[1]["rows"][0]
