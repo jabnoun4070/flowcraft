@@ -155,7 +155,7 @@ function draw(s, D, measure) {
   /* ---- grids of numbers ---- */
   if (kind === "heatmap" || kind === "confusion") {
     const cm = kind === "confusion", R = labels.length, C = D.names.length, val = (r, c) => { const v = D.vals[c]?.[r]; return ok(v) ? v : null; }, all = D.vals.flat().filter(ok), lo = Math.min(...all), hi = Math.max(...all), two = !cm && lo < 0 && hi > 0, most = Math.max(Math.abs(lo), Math.abs(hi)) || 1;
-    const yT = s.yTitle ?? (cm ? "True class" : ""), xT = s.xTitle ?? (cm ? "Predicted class" : ""), lw = Math.min(W * .32, Math.max(...labels.map(l => wide(l)))) + fs * .8, x0 = lw + fs * .6 + (yT ? fs * 1.6 : 0), bot = H - fs * .6;
+    const yT = s.yTitle || (cm ? "True class" : ""); let xT = s.xTitle || (cm ? "Predicted class" : ""), lw = Math.min(W * .32, Math.max(...labels.map(l => wide(l)))) + fs * .8, x0 = lw + fs * .6 + (yT ? fs * 1.6 : 0), bot = H - fs * .6;
     let cw = (W - x0 - fs * .8) / C; const turn = D.names.some(n => wide(n) > cw - 4), hh = (turn ? Math.min(H * .3, Math.max(...D.names.map(n => wide(n))) * .72 + fs) : fs * 1.6), xb = xT ? fs * 1.8 : 0;
     let rh = (bot - top - hh - xb) / R; if (cm || s.square) cw = rh = Math.max(4, Math.min(cw, rh));
     if (!(rh > 1.5 && cw > 1.5)) return back + T(W / 2, H / 2, "Make the chart larger", { c: FAINT });
@@ -167,8 +167,9 @@ function draw(s, D, measure) {
         m += `<rect x="${f1(gx + c * cw)}" y="${f1(y0 + r * rh)}" width="${f1(Math.max(.4, cw - 1))}" height="${f1(Math.max(.4, rh - 1))}" fill="${fill}"/>`;
         if (v == null) continue; const pct = (part * 100).toFixed(s.dec && s.dec !== "auto" ? +s.dec : part >= .995 || part < .0005 ? 0 : 1) + "%", how = s.norm || (cm ? "row" : ""), big = cm ? (how === "count" ? num(v) : pct) : num(v), z = Math.min(fs * (cm ? 1.1 : 1), rh * .5, (cw - 4) / Math.max(1, wide(big, 1, 600))), second = cm && how === "both" && rh > z * 2.6;
         if (z >= fs * .5) m += T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * (second ? .05 : .35), big, { z, b: cm && r === c ? 700 : 500, c: on(fill) }) + (second ? T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * 1.05, num(v), { z: z * .8, c: on(fill) }) : ""); } }
-    if (cm) { const hit = labels.reduce((a, _, i) => a + (i < C ? val(i, i) || 0 : 0), 0), tot = labels.reduce((a, _, r) => a + sum(r), 0); if (s.score !== false && R === C && tot) m += T(gx + cw * C - 1, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4, `Accuracy ${(hit / tot * 100).toFixed(1)}%`, { a: "end", b: 600, c: SOFT }); }
-    if (xT) m += T(cm && s.score !== false ? gx : gx + cw * C / 2, cm ? Math.min(H - fs * .5, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4) : H - fs * .6, xT, { b: 600, a: cm && s.score !== false ? "start" : "middle" });
+    if (cm) { const hit = labels.reduce((a, _, i) => a + (i < C ? val(i, i) || 0 : 0), 0), tot = labels.reduce((a, _, r) => a + sum(r), 0), y = Math.min(H - fs * .5, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4), all = cw * C; let q = s.score !== false && R === C && tot ? `Accuracy ${(hit / tot * 100).toFixed(1)}%` : ""; const both = () => wide(xT, fs, 600) + wide(q, fs, 600) + fs * 1.5 <= all; if (q && !both() && !s.xTitle) xT = "Predicted"; if (q && !both()) q = "";
+      m += T(q ? gx : gx + all / 2, y, xT, { b: 600, a: q ? "start" : "middle" }) + (q ? T(gx + all - 1, y, q, { a: "end", b: 600 }) : ""); }
+    else if (xT) m += T(gx + cw * C / 2, H - fs * .6, xT, { b: 600 });
     if (yT) { const x = gx - lw - fs * .5, y = y0 + rh * R / 2; m += T(Math.max(fs, x), y, yT, { b: 600, r: -90 }); }
     return m;
   }

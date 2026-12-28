@@ -393,7 +393,7 @@ function compHTML(c){
     case "rect": {
       return `<div style="position:relative;width:100%;height:100%;background:${c.fill||"#EAF0FF"};border-radius:${r}px;${bord(c)}overflow:hidden">${c.img?imgFill(c,0):""}</div>`;
     }
-    case "text": return `<div style="font-size:${c.size||15}px;color:${c.color||"#171A21"};font-weight:${c.bold?700:400};line-height:1.35;text-align:${c.align||"left"};width:100%;overflow:hidden">${esc(c.text)}</div>`;
+    case "text": return `<div style="font-size:${c.size||15}px;color:${c.color||"#171A21"};font-weight:${c.bold?700:400};line-height:1.35;text-align:${c.align||"left"};width:100%;overflow:hidden;white-space:pre-wrap">${esc(c.text)}</div>`;
     case "button": {
       return `<div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${c.fill||"#3D6BFF"};color:${c.color||"#fff"};font-weight:600;font-size:${c.size||14.5}px;border-radius:${c.radius??11}px;${bord(c)}overflow:hidden">${c.img?imgFill(c,0):""}<span style="position:relative;z-index:1;${c.img?"text-shadow:0 1px 6px rgba(0,0,0,.45)":""}">${esc(c.text)}</span></div>`;
     }
@@ -2179,20 +2179,22 @@ window.FC_EXPORT_SOURCE = {
               <circle cx="${bx}" cy="${by}" r="4" fill="#7A5CFF"/>`;
     }).join("");
 
+    /* The screens with everything on them, drawn with the same HTML as on the canvas. An SVG must be strict XML, so a parser writes it out. */
     const frames = ss.map(s => {
-      const b = box(s);
+      const b = box(s), d = document.createElement("div");
+      d.style.cssText = `position:relative;width:${b.w}px;height:${b.h}px;border-radius:20px;overflow:hidden;background:${s.bg || "#FFFFFF"};font-family:Inter,system-ui,sans-serif;color:#171A21`;
+      d.innerHTML = (s.comps||[]).map(c => `<div style="position:absolute;${esc(compStyle(c))}">${compHTML(c)}</div>`).join("");
       return `<g>
         <text x="${b.x}" y="${b.y-9}" font-family="Inter,sans-serif" font-size="14"
           font-weight="600" fill="#171A21">${e2(s.name||"Screen")}</text>
-        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="20"
-          fill="#FFFFFF" stroke="#D3D8E3" stroke-width="1.5"/>
-        <rect x="${b.x+b.w/2-38}" y="${b.y+10}" width="76" height="6" rx="3" fill="#E3E6EE"/>
+        <foreignObject x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}">${new XMLSerializer().serializeToString(d)}</foreignObject>
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="20" fill="none" stroke="#C5CBD6" stroke-width="1.5"/>
       </g>`;
     }).join("");
 
     const bg = transparent ? "" : `<rect x="${x1}" y="${y1}" width="${W}" height="${H}" fill="#F5F6F9"/>`;
     return { w:W, h:H, str:
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${W} ${H}" width="${Math.ceil(W)}" height="${Math.ceil(H)}">${bg}${wires}${frames}</svg>` };
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x1} ${y1} ${W} ${H}" width="${Math.ceil(W)}" height="${Math.ceil(H)}"><style>foreignObject *{box-sizing:border-box}</style>${bg}${wires}${frames}</svg>` };
   }
 };
 
@@ -2247,43 +2249,10 @@ window.FC_TOOL = { tool:"proto", label:"prototype", valid:d=>Array.isArray(d.scr
 <script type="module" src="./flowcraft-cloud-ui.js"></script>
 <script type="module">
 import { FCStarters } from "./flowcraft-starters.js";
+import { PROTO, buildProto } from "./flowcraft-templates-more.js";
 
 /* ---- Prototyper starters ---- */
-FCStarters.register("proto", [
-  { id:"onboarding", name:"Onboarding flow", note:"Splash → sign up → home",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="20" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="31" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="78" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="89" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="136" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="147" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><line x1="54" y1="48" x2="78" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="112" y1="48" x2="136" y2="48" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
-    build(){
-      doc.links=[]; doc.startId="s1"; doc.screens=[
-        {id:"s1",name:"Splash",x:60,y:60,w:320,h:640,comps:[]},
-        {id:"s2",name:"Sign up",x:460,y:60,w:320,h:640,comps:[]},
-        {id:"s3",name:"Home",x:860,y:60,w:320,h:640,comps:[]},
-      ];
-      renderAll(); fitAll();
-    } },
-  { id:"tabs", name:"Tab bar app", note:"Home, Search, Profile",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="19" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="56" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="67" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="104" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="115" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="152" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="163" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/></svg>`,
-    build(){
-      doc.links=[]; doc.startId="s1"; doc.screens=[
-        {id:"s1",name:"Home",x:60,y:60,w:320,h:640,comps:[]},
-        {id:"s2",name:"Search",x:460,y:60,w:320,h:640,comps:[]},
-        {id:"s3",name:"Profile",x:860,y:60,w:320,h:640,comps:[]},
-        {id:"s4",name:"Settings",x:1260,y:60,w:320,h:640,comps:[]},
-      ];
-      renderAll(); fitAll();
-    } },
-  { id:"checkout", name:"Checkout", note:"Cart → payment → confirm",
-    svg:`<svg viewBox="0 0 190 96" width="190" height="96"><rect x="8" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="19" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="56" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="67" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="104" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="115" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><rect x="152" y="10" width="34" height="76" rx="6" fill="#fff" stroke="#D3D8E3" stroke-width="1.5"/><rect x="163" y="15" width="12" height="3" rx="1.5" fill="#E3E6EE"/><line x1="42" y1="48" x2="56" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="90" y1="48" x2="104" y2="48" stroke="#8B93A5" stroke-width="1.5"/><line x1="138" y1="48" x2="152" y2="48" stroke="#8B93A5" stroke-width="1.5"/></svg>`,
-    build(){
-      doc.links=[]; doc.startId="s1"; doc.screens=[
-        {id:"s1",name:"Cart",x:60,y:60,w:320,h:640,comps:[]},
-        {id:"s2",name:"Shipping",x:460,y:60,w:320,h:640,comps:[]},
-        {id:"s3",name:"Payment",x:860,y:60,w:320,h:640,comps:[]},
-        {id:"s4",name:"Confirmed",x:1260,y:60,w:320,h:640,comps:[]},
-      ];
-      renderAll(); fitAll();
-    } },
-]);
-
+FCStarters.register("proto", PROTO.map(t => ({ ...t, build: () => buildProto(t) })));
 </script>
 </body>
 </html>

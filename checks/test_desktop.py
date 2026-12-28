@@ -75,11 +75,11 @@ try:
         # send it to the vector editor
         p.evaluate("FCBridge.send('pro',{newDoc:true})"); p.wait_for_timeout(5000)
         s = p.evaluate("({n:doc.pages[0].state.shapes.length,c:doc.pages[0].state.conns.length,drawn:[...document.querySelectorAll('#canvas path, svg path')].length})")
-        ok("schema sent to the vector editor: tables and links", s["n"] == 4 and s["c"] == 3, str(s))
+        ok("schema sent to the vector editor: tables and links", s["n"] == 6 and s["c"] == 5, str(s))
         ends = p.evaluate("doc.pages[0].state.conns.map(c=>typeof c.from)")
         ok("the links are drawn between their tables", all(e == "object" for e in ends), str(ends))
         p.wait_for_timeout(1500); p.screenshot(path="/tmp/sent.png")
-        for a, z, probe, n in (("pro", "schema", "doc.tables.length", 4), ("schema", "poster", "doc.layers.length", 1), ("proto", "pro", "state.shapes.length*10+state.conns.length", 22), ("proto", "poster", "doc.layers.length", 4), ("pro", "proto", "doc.screens.length", 5)):
+        for a, z, probe, n in (("pro", "schema", "doc.tables.length", 6), ("schema", "poster", "doc.layers.length", 1), ("proto", "pro", "state.shapes.length*10+state.conns.length", 22), ("proto", "poster", "doc.layers.length", 4), ("pro", "proto", "doc.screens.length", 6)):
             if a != "schema":
                 p.goto(U + f"flowcraft-{a}.html?" + ("new=1" if a == "proto" else "starter=flowchart" if z == "proto" else "id=" + p.evaluate("new URLSearchParams(location.search).get('id')"))); p.wait_for_timeout(2600)
             p.evaluate(f"FCBridge.send('{z}',{{newDoc:true}})"); p.wait_for_timeout(5200)
@@ -118,7 +118,7 @@ try:
         p.evaluate("FCHistory.snapshot(new URLSearchParams(location.search).get('id'),doc,'v','first')"); p.wait_for_timeout(400)
         p.evaluate("doc.tables=doc.tables.slice(0,1);renderAll();fcAutoSave()"); p.wait_for_timeout(2500)
         p.evaluate("document.querySelector('#fcHistBtn').click()"); p.wait_for_timeout(500); p.click(".fcVRest >> nth=0"); p.wait_for_timeout(2500)
-        ok("an older version comes back", p.evaluate("doc.tables.length") == 4 and len(files()["Nommé dans Explorer"]["data"]["tables"]) == 4)
+        ok("an older version comes back", p.evaluate("doc.tables.length") == 6 and len(files()["Nommé dans Explorer"]["data"]["tables"]) == 6)
         p.evaluate(f"FCComments.add('{i}','Check this')"); p.wait_for_timeout(300)
         ok("a comment is kept", p.evaluate(f"FCComments.count('{i}')") == 1)
         # the same project in two windows

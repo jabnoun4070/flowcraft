@@ -35,6 +35,7 @@ let saveTimer = null, dirty = false, retryTimer = null, retries = 0, warnedSize 
 const titleOf = () => (CFG.titleOf ? CFG.titleOf() : "Untitled");
 const setStatus = (state, text) => FCStatus.set(state, text);
 
+let handed = false;      // something came from another tool
 const FRESH = !!new URLSearchParams(location.search).get("new");   // read now: the first save cleans the address
 const user = await FlowCloud.gate("login.html");
 
@@ -330,7 +331,7 @@ if (sendBtn){ sendBtn.dataset.fcNoPal="1"; sendBtn.onclick = () => FCBridge.open
   if (!m) return;
   try {
     if (typeof window.fcImportPayload === "function"){
-      window.fcImportPayload(m.payload, m.from, FRESH);
+      handed = true; window.fcImportPayload(m.payload, m.from, FRESH);
       window.renderAll && window.renderAll();
       window.fitAll && requestAnimationFrame(()=>window.fitAll());
       window.toast && window.toast("Imported from " + m.from);
@@ -442,6 +443,8 @@ FCStarters.init({
 setTimeout(()=>{
   // A ?starter= link from the hub builds that example straight away.
   if (FCStarters.fromURL()) return;
+  // A new prototype begins with two sample screens, so it is never empty; it is offered the templates all the same.
+  if (FRESH && CFG.newDoc && !handed) { FCStarters._shown = true; FCStarters.show(); return; }
   FCStarters.maybeShow();
 }, 350);
 FCPalette.register([
