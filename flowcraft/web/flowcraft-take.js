@@ -40,7 +40,10 @@ export async function take(token, { save, id }) {
     m.sheet = { g, show: q.show || {} };
   }
   let notes = []; title(given); pushHistory(); const n = undoStack.length;
-  if (m.kind === "page") {
+  if (m.kind === "exam") {
+    let q; try { q = JSON.parse(new TextDecoder().decode(bytes)); } catch { q = null; } if (typeof q?.text !== "string" || q.text.length > 40000) throw new Error("This figure was not understood.");
+    const { onPage } = await import("./flowcraft-exam-panel.js"); state.shapes = []; state.page = null; onPage(q.text, { answers: !!q.answers, more: !!q.more, lang: q.lang }); notes.push("Every part can be moved. To change the text of the figure, choose a part of it, then Tools, Exam figure");
+  } else if (m.kind === "page") {
     const { build } = await import("./flowcraft-page.js"), { fit } = await import("./flowcraft-pdf-open.js"), { g, show } = m.sheet, D = window.FC_DRAW;
     const r = await build(g, show, { K, fit, place: S => D.placeScene(S, { loose: true, k: K, x: 0, y: 0 }), group: () => "g" + state.nextId++ }), c = r.count;
     state.shapes = r.shapes; state.page = { kind: "custom", x: 0, y: 0, w: +(g.w * K).toFixed(2), h: +(g.h * K).toFixed(2), bg: /^#[0-9a-f]{6}$/i.test(g.paper || "") ? g.paper : "#FFFFFF" };

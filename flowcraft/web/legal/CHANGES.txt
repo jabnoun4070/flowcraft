@@ -1,3 +1,14 @@
+# 2.5.0
+
+**Figures for exams.** *Tools*, then **Exam figure**: electric circuits, logic gates, automata, graphs and binary trees, from a few words in French, English or Arabic, or from a short text.
+- **For the students, or with the answers.** What stands in `{ }` is for the answers only. Hide all values, letters or names at once, or the whole figure.
+- **The answers are calculated:** resistance, currents and voltages; truth table and short formula; transitions, accepted and refused words, the deterministic automaton; shortest ways, spanning tree, degrees; the orders of a tree, its height, whether it is balanced.
+- An automaton can be given by its words (*ends with ab and even number of a*, *divisible by 3*) or by an expression, `(a|b)*ab`.
+- Common requests need no model. On the page every part can be moved, and the figure opens again with its text.
+- [Papershelf](https://github.com/jabnoun4070/papershelf) 2.9 draws them inside its exercise sheets with this part of FlowCraft, after you said yes once.
+
+Not for bridges, sources inside branches, transistors, or more than 24 parts.
+
 # 2.4.1
 
 **Pages from Papershelf 2.7.** Tinted cells of a table keep their colour, a line of dots to write on stays dotted, and coloured grounds lie under everything else.

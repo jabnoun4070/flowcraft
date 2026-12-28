@@ -188,7 +188,7 @@ def kind_of(words: str) -> str:
     return "flow"
 
 
-def question(words: str, kind="auto", now="", wide=False) -> tuple[list[dict], str]:
+def question(words: str, kind="auto", now="", wide=False, rule=None) -> tuple[list[dict], str]:
     """The messages for the model, and the kind of figure they ask for."""
     words = re.sub(r"[ \t]+", " ", words).strip()[:60000 if wide else 7000]
     if now.strip():
@@ -198,8 +198,11 @@ def question(words: str, kind="auto", now="", wide=False) -> tuple[list[dict], s
                 {"role": "user", "content": "The diagram:\nStart -> Read the file\nRead the file -> Empty?\nEmpty? -yes-> End\nEmpty? -no-> Print it\n\nThe change: after printing, close the file"},
                 {"role": "assistant", "content": "Start -> Read the file\nRead the file -> Empty?\nEmpty? -yes-> End\nEmpty? -no-> Print it\nPrint it -> Close the file\nClose the file -> End"},
                 {"role": "user", "content": f"The diagram:\n{now.strip()}\n\nThe change: {words}"}], ""
-    k = kind if kind in SHOW else kind_of(words)
-    what, more, shown = SHOW[k]
+    if rule:                                    # a figure for an exam: its rule stands beside the drawing (flowcraft-exam.js)
+        k, what, more, shown = "exam", str(rule.get("what"))[:400], str(rule.get("how"))[:2000], [(str(a)[:600], str(b)[:600]) for a, b in list(rule.get("shows") or [])[:6]]
+    else:
+        k = kind if kind in SHOW else kind_of(words)
+        what, more, shown = SHOW[k]
     m = [{"role": "system", "content": RULE.format(what=what) + "\n" + more}]
     for a, b in shown:
         m += [{"role": "user", "content": a}, {"role": "assistant", "content": b}]
@@ -686,12 +689,12 @@ class Mind:
         except (OSError, json.JSONDecodeError):
             raise ValueError(f"{name} stopped in the middle. Try again.") from None
 
-    def draw(self, words: str, kind="auto", now=""):
+    def draw(self, words: str, kind="auto", now="", rule=None):
         """Asks for a figure. First the kind, then the words of the model."""
         if not words.strip():
             raise ValueError("Say first what the diagram should show.")
         c = self.choice()
         wide = bool(c and c["how"] == "key")
-        m, k = question(words, kind, now, wide)
+        m, k = question(words, kind, now, wide, rule)
         yield {"kind": k}
-        yield from self.say(m, 6000 if wide else 2200 if now else 1600)
+        yield from self.say(m, 6000 if wide else 2200 if now else 400 if rule else 1600)
