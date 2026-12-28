@@ -40,6 +40,9 @@ ITEMS = [
     {"id": 40, "type": "path", "kind": "figure", "d": "M300 300L400 300L400 302L300 302Z", "fill": "#161616", "box": [300, 300, 400, 302], "g": 3}, text(41, [A(296, 296, 8, {"t": "A"})], g=3, kind="figure_letter"),
     {"id": 50, "type": "mark", "x": 60, "y": 290, "w": 80, "h": 14, "fill": "#ffe45c", "layer": "notes", "by": "mark"},
     {"id": 51, "type": "path", "d": "M300 400L340 400L340 420Z", "fill": "#3355aa", "box": [300, 400, 340, 420], "layer": "notes", "by": "hand", "t": "see page 4"},
+    {"id": 60, "type": "table", "x": 60, "y": 500, "w": 100, "h": 40, "xs": [0, 50, 100], "ys": [0, 20, 40], "cells": [[0, 0, 1, 1], [0, 1, 1, 2], [1, 0, 2, 1], [1, 1, 2, 2]], "tints": ["#ccddee", None, None, None], "stroke": "#161616", "sw": 1, "g": 6}, cell(61, 6, 0, 66, 514, "Blue"),
+    {"id": 62, "type": "line", "x0": 60, "y0": 600, "x1": 260, "y1": 600, "stroke": "#161616", "sw": 1.2, "dots": 1},
+    {"id": 63, "type": "path", "d": "M300 600L400 600L400 640Z", "fill": "#fff0cc", "box": [300, 600, 400, 640], "back": 1},
     {"id": 52, "type": "something new"}, {"id": 53, "type": "image", "x": 1, "y": 1, "w": 5, "h": 5, "src": "https://example.org/a.png"},
 ]
 page = lambda name, items, **k: (T / name).write_text(json.dumps({"papershelf": "page", "together": 2, "page": {"w": 595, "h": 842, "items": items, **k}, "show": {"mark": True, "line": True, "hand": False}}), encoding="utf-8")
@@ -72,6 +75,9 @@ try:
         q = next((s for x, s in t.items() if "first line" in x), {}); ok("a paragraph is one text, set in, with its bold word", q.get("text", "").count("\n") == 1 and q["text"].startswith("\u00a0") and any(r[2].get("b") for r in q.get("rich", {}).get("r", [])), q)
         f = [s for s in S if s.get("name") == "Figure"]; ok("a figure moves with its letters", len(f) == 1 and f[0]["grp"] == t["A"]["grp"], f)
         h = [s for s in S if s.get("hidden")]; ok("handwriting is there, hidden", len(h) == 1 and h[0]["name"] == "Handwriting" and not next(s for s in S if s.get("name") == "Highlight").get("hidden"), h)
+        tc = [s for s in S if s.get("name") == "Cell" and near(s["y"], 500 * K, 4)]; ok("a tinted cell keeps its colour", len(tc) == 2 and sorted(str(s.get("fill")).lower() for s in tc)[0] == "#ccddee", [(s.get("fill"), s["x"]) for s in tc])
+        d = [s for s in S if s.get("name") == "Line to write on"]; ok("a line to write on is dotted", len(d) == 1 and d[0].get("dash") == "dotted", d)
+        ok("a coloured ground lies under everything", S.index(next(s for s in S if str(s.get("fill")).lower() == "#fff0cc")) == 0)
         ok("nothing comes from the internet", not by("image"))
         ok("the page has its size", p.evaluate("[state.page.w,state.page.h].map(Math.round)") == [793, 1123])
         p.evaluate("undo()"); p.wait_for_timeout(300); ok("no broken state after undo", p.evaluate("Array.isArray(state.shapes)"))
