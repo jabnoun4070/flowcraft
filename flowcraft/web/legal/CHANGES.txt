@@ -1,3 +1,24 @@
+# 2.0.0
+
+**Make a diagram.** From words, from code, or from a photo of a sketch (*Tools*, or Ctrl+Shift+M in Pro). What comes out are real shapes with arrows that hold on to them, never a picture.
+
+**From words**
+- Say what you want, in English, French or Arabic, and a model writes the diagram as a short text, which you can change by hand. The picture beside it follows while you write. "Change the diagram" keeps the rest and changes one thing.
+- Nine kinds: steps with questions, parts with arrows, mind map, tree, cycle, sequence, timeline, classes, tables.
+- The model works on this computer, without internet, after one download (0.5, 1.3 or 2.7 GB). Those of Papershelf and Ollama are used if they are there. Or use a key of your own: Gemini, Groq, OpenRouter, Mistral, Claude, OpenAI, or your own server.
+- Without a model, the text alone is enough: `Paid? -yes-> Send it`. Mermaid and Graphviz text is read too.
+- **Change this drawing as text** writes an existing drawing down, and puts it back with the old boxes where they were.
+
+**From code**, which is read and never run
+- PyTorch and Keras networks as layers with their sizes, repeated blocks once with "× 4". Classes, steps of a function, and who calls whom, in Python, Java, C, C++, C#, JavaScript and TypeScript. Tables from SQL. Notebooks and several files at once.
+
+**From a sketch**
+- A photo of a drawing on paper or on a board becomes boxes, arrows and words. What was understood is drawn over the photo: press a box or an arrow to correct it, pull a new one from box to box. Handwriting needs one download of 27 MB; Arabic handwriting is not read yet.
+
+**Better in Pro**
+- *Lay out from top to bottom* and *left to right* have a new engine: fewer crossings, room for words on arrows, frames keep their boxes, groups stay whole.
+- New ends for arrows: one, and many.
+
 # 1.6.0
 
 **Documents.** What comes in and what goes out stays real: words are words, shapes are shapes.

@@ -16,7 +16,7 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 
 | Tool | For |
 |---|---|
-| Pro | diagrams and vector drawing: 16 drawing tools, exact joining and cutting, text on a line, image tracing, tables, charts, Mermaid, PDF and PowerPoint |
+| Pro | diagrams and vector drawing: 16 drawing tools, exact joining and cutting, text on a line, image tracing, tables, charts, diagrams from words, code or a sketch, PDF and PowerPoint |
 | Photo | photographs and pictures: layers, masks, retouching, adjustments, 43 filters, text, shapes, AI tools, Photoshop files |
 | Poster | posters and print: templates, bleed, crop marks, CMYK, the same drawing tools as Pro |
 | Prototype | app screens with links you can click through |
@@ -28,6 +28,24 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 ## Drawing, the same in Pro and in Poster
 
 Points, pen, curve pen, pencil, brush, smooth, eraser, knife, scissors, Shape Builder, bend brush, net, round corners, line width, gradient, measure. The menu **Shape** holds the rest: join, cut out, divide, trim, crop, offset, round, roughen, zigzag, bend, blend, repeat in a grid, in a ring, along a line, mirror, scatter, text on a line, letters into shapes, change all colours. **Rulers** (`Ctrl+Alt+R`) give lines that everything snaps to. An SVG file opens as shapes that can be edited.
+
+## A diagram from words, code or a sketch
+
+In Pro: *Tools*, or `Ctrl+Shift+M`.
+
+**Words.** A small language model turns a request in English, French or Arabic into a diagram. It runs on this computer after one download, or with a key of your own. It writes plain text, which you can also write yourself:
+
+```
+Register -> Papers complete?
+Papers complete? -yes-> Give the card #end
+Papers complete? -no-> Send an e-mail -> Papers complete?
+```
+
+`#db #doc #cloud #person #io` give a form, `#red #green` a colour, `Server: API, Base` an area. Lines moved in make a mind map, dates a timeline. Mermaid and Graphviz are read too. Small models make mistakes, above all with questions and branches: check what comes out.
+
+**Code.** PyTorch, Keras, classes, functions, SQL, notebooks. It is read, never run.
+
+**Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, 50 drawings with 9 to 14 boxes) 86 % of the boxes and 65 % of the arrows were right at once.
 
 ## PDF and PowerPoint
 
@@ -54,7 +72,9 @@ Older projects saved as `.json`: open the tool, press **Open**.
 ```
 flowcraft/app.py                the server (127.0.0.1 only), the window, the icon, the file type
 flowcraft/store.py              projects, versions, notes and trash as files
-flowcraft/models.py             the two optional downloads
+flowcraft/models.py             the optional downloads for pictures and handwriting
+flowcraft/mind.py               the language model: engine, keys, what it is asked
+flowcraft/code.py               reads code as figures
 flowcraft/update.py             new versions
 flowcraft/papershelf_plugin.py  (for later) what Papershelf uses to read a project
 flowcraft/web/                  the tools, one HTML file each, and their shared modules
@@ -68,6 +88,9 @@ flowcraft/web/flowcraft-rich.js, -write.js     several styles in one text, and w
 flowcraft/web/flowcraft-pdf.js, -pdf-open.js     reads PDF pages as shapes and paragraphs
 flowcraft/web/flowcraft-poster-pdf.js            the PDF of Poster
 flowcraft/web/flowcraft-pptx.js, -pptx-text.js, -pptx-make.js    PowerPoint files: the file, the words, and from Pro and Poster to slides
+flowcraft/web/flowcraft-make.js                  the window that makes diagrams
+flowcraft/web/flowcraft-figure.js, -figure-draw.js, -layout.js   diagrams as text, as shapes, and in order
+flowcraft/web/flowcraft-sketch.js, -sketch-read.js, -sketch-worker.js, -ocr.js   photographed drawings
 flowcraft/fonts.py              finds the fonts of this computer
 flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
 flowcraft/web/vendor/           parts made by others, with their licences
@@ -77,11 +100,11 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py` (the same) · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
-To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.6.0`. GitHub makes the installer and the update, and puts them in a release.
+To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v2.0.0`. GitHub makes the installer and the update, and puts them in a release.
 
 ## Licence, terms and privacy
 
