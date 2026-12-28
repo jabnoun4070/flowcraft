@@ -47,6 +47,10 @@ Papers complete? -no-> Send an e-mail -> Papers complete?
 
 **Sketch.** A photo of boxes and arrows on paper. Photographed from above in good light, simple drawings come out nearly whole; squared paper with dark lines, crowded pages and swimming lanes need corrections, which are made beside the photo. On real photos of others (hdBPMN, the 137 photos of its two simplest tasks) 83 % of the boxes and 61 % of the arrows were right at once.
 
+## In steps: Animate
+
+*Tools*, then **Animate** (`Ctrl+Shift+A`). Things come one after the other, along the arrows or in your own order, with words under each step. A copy of a page (⧉) is the next step: what you change there glides. Out comes a web page that needs no internet, a GIF, or PowerPoint with a slide for each step. The gallery has three examples: a pointer in C++, sharding, a queue.
+
 ## PDF and PowerPoint
 
 **A PDF page as shapes:** in Pro *File*, in Poster *Shape*, then **Open a PDF or SVG as shapes**, or drop the file on the drawing. Words come as paragraphs you can type in, or, if you choose, every letter as a shape. If a font is not on this computer, a similar one takes its place. A scanned page has no words inside: it opens as a picture.
@@ -95,6 +99,7 @@ flowcraft/web/flowcraft-poster-pdf.js            the PDF of Poster
 flowcraft/web/flowcraft-pptx.js, -pptx-text.js, -pptx-make.js    PowerPoint files: the file, the words, and from Pro and Poster to slides
 flowcraft/web/flowcraft-make.js                  the window that makes diagrams
 flowcraft/web/flowcraft-figure.js, -figure-draw.js, -layout.js   diagrams as text, as shapes, and in order
+flowcraft/web/flowcraft-animate.js, -play.js, -gif.js   a drawing in steps: the window, the player (also inside saved web pages), the GIF
 flowcraft/web/flowcraft-sketch.js, -sketch-read.js, -sketch-worker.js, -ocr.js   photographed drawings
 flowcraft/fonts.py              finds the fonts of this computer
 flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
@@ -105,7 +110,7 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_together.py ../papershelf` (with the source of Papershelf beside it, both programs are tried together) · `python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_together.py ../papershelf` (with the source of Papershelf beside it, both programs are tried together) · `python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py`, `python checks/test_draw.py`, `python checks/test_windows.py`, `python checks/test_text.py pro`, `python checks/test_pdf.py`, `python checks/test_pptx.py`, `python checks/test_make.py` (the same) · `python checks/test_animate.py` (needs playwright, Chrome, pillow, lxml) · `python checks/test_mind.py` · `python checks/test_code.py` · `node checks/test_figure.mjs` · `node checks/test_layout.mjs` · `node checks/test_rich.mjs` · `node checks/test_vector.mjs` · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 

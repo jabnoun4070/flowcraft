@@ -1,3 +1,14 @@
+# 2.2.0
+
+**Drawings in steps.** *Tools*, then **Animate** (Ctrl+Shift+A in Pro). For a lesson, a talk or a web page.
+- **One by one:** FlowCraft proposes the order along the arrows, or the order of reading. Change it with the buttons, or click things in your own order. Each step can have words under it, and its own time.
+- **What moves:** a copy of a page (the sign ⧉ beside the pages) is the next step. What you move, resize, recolour or rewrite there glides from one page to the next, and arrows bend along.
+- **Three ways out:** a web page that opens anywhere without internet and is led with the arrow keys, a GIF, and PowerPoint with one slide for each step. PowerPoint 2019 and later glides between them ("Morph"), older ones fade.
+- **Three examples** in the gallery, *In motion*: a pointer in C++, sharding, and a queue with its clock.
+
+**Repaired**
+- When the first arrow of a page was a straight one, the arrows after it could take the ways of the page shown before.
+
 # 2.1.0
 
 **Together with Papershelf.** [Papershelf](https://github.com/jabnoun4070/papershelf) 2.4 is a separate program: a library for all your documents. Each of the two works alone. When both are on the computer:

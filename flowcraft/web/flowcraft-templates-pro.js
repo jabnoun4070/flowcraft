@@ -7,7 +7,7 @@
  *
  * Names, numbers and results in them are examples.
  * ============================================================ */
-/* global FCDoctor, state, makeShape, eqAutosize, setPage, renderAll, fitAll, pushHistory, addPage, PAGES, MM */
+/* global FCDoctor, state, doc, makeShape, eqAutosize, setPage, renderAll, fitAll, pushHistory, addPage, loadPage, syncPage, toast, PAGES, MM */
 const INK = "#1F2430", SOFT = "#5A6270", LINE = "#4A5468";
 const TONE = { b: ["#DCE9F8", "#0B5C94"], a: ["#FCEBC8", "#8A5700"], g: ["#D5EEE4", "#00694E"], v: ["#E9E0F5", "#62449B"], r: ["#F9DFE6", "#A32E54"], n: ["#EEF0F4", "#5B6270"], w: ["#FFFFFF", "#4A5468"], d: ["#1F3A5F", "#1F3A5F"], o: ["none", "#8B93A5"] };
 
@@ -38,7 +38,8 @@ function kit(size = 11) {
 }
 
 const T = [];
-const add = (id, cat, name, note, build) => T.push({ id, cat, name, note, build });
+/* film: what differs on each following page. Animate (Tools) then goes from one to the next. */
+const add = (id, cat, name, note, build, film) => T.push({ id, cat, name, note, build, film });
 
 /* ======================= general ======================= */
 add("flowchart", "Diagrams", "Flowchart", "Start, a decision, a way back", () => {
@@ -199,6 +200,46 @@ add("exam-sheet", "Exams", "Exam sheet", "A4, header, exercises, room to answer"
   ex(708, 3, 8, "Write a function that returns the largest value of an array of n integers. Then write a main program that reads the array and calls it."); for (let y = 820; y < 1075; y += 30) k.path([[50, y], [744, y]], { c: "#B9C0CE", w: .9, dash: "dotted" }); k.text(46, 1082, 700, 26, "Good luck", { al: "center", i: true, s: 14, c: SOFT });
 });
 
+/* ======================= in motion: each page is a step, open them with Tools, Animate ======================= */
+const words = (t, ms = 2500) => { Object.assign(state.anim ||= {}, { how: "all", say: [t], ms: [ms] }); }, put = (n, o) => Object.assign(state.shapes.find(s => s.name === n), o), drop = (...n) => { const gone = new Set(n.map(x => state.shapes.find(s => s.name === x)?.id)); state.shapes = state.shapes.filter(s => !gone.has(s.id)); state.conns = state.conns.filter(c => !gone.has(c.from.shapeId) && !gone.has(c.to.shapeId)); };
+const named = (s, n) => { s.name = n; return s; }, to = (n, id) => { const c = state.conns.find(c => c.tag === n); c.to = { ...c.to, shapeId: id }; return c; }, idOf = n => state.shapes.find(s => s.name === n).id;
+
+add("pointer-steps", "In motion", "A pointer in C++", "Six steps: address, change, new, delete", () => {
+  const k = kit(17), code = ["int x = 5;", "int *p = &x;", "*p = 7;", "p = new int(3);", "delete p;", "p = nullptr;"];
+  k.page("slide"); k.text(50, 26, 900, 46, "What a pointer does", { b: true, s: 30 }); k.box(50, 110, 380, 400, "", "n", { r: 12, sw: 1 }); named(k.box(62, 134, 356, 48, "", "a", { r: 8, sw: 0 }), "bar");
+  code.forEach((t, i) => k.text(76, 134 + i * 60, 330, 48, t, { font: MONO, s: 22 }));
+  k.text(520, 104, 330, 30, "Stack", { b: true, s: 18, c: SOFT }); k.text(900, 104, 320, 30, "Heap", { b: true, s: 18, c: SOFT }); k.path([[870, 104], [870, 510]], { c: "#C5CBD6", w: 1.4, dash: "dashed" });
+  k.text(520, 146, 60, 70, "x", { font: MONO, s: 24, b: true }); named(k.box(590, 146, 150, 70, "5", "b", { t: "rect", s: 26, font: MONO, sw: 1.8 }), "x"); k.text(746, 168, 110, 26, "at 0x7ff0", { font: MONO, s: 14, c: SOFT });
+  words("x is a cell in memory. It holds 5, and it has an address.");
+}, [
+  k => { put("bar", { y: 194 }); named(k.text(520, 356, 60, 70, "p", { font: MONO, s: 24, b: true }), "pn"); const p = named(k.box(590, 356, 150, 70, "0x7ff0", "v", { t: "rect", s: 21, font: MONO, sw: 1.8 }), "p"); k.arrow(p, { id: idOf("x") }, "", { from: "n", to: "s", w: 2.6, c: "#62449B", st: "straight" }).tag = "a"; words("p is a cell too. What it holds is the address of x: p points to x."); },
+  () => { put("bar", { y: 254 }); put("x", { text: "7", fill: "#D5EEE4", stroke: "#00694E" }); words("*p is the cell that p points to. Writing there changes x."); },
+  k => { put("bar", { y: 314 }); put("x", { fill: "#DCE9F8", stroke: "#0B5C94" }); const h = named(k.box(980, 356, 150, 70, "3", "g", { t: "rect", s: 26, font: MONO, sw: 1.8 }), "h"); named(k.text(980, 430, 150, 26, "at 0x5a10", { font: MONO, s: 14, c: SOFT, al: "center" }), "ha"); put("p", { text: "0x5a10" }); const c = to("a", h.id); c.from = { ...c.from, side: "e" }; c.to = { ...c.to, side: "w" }; words("new makes a cell on the heap, without a name. Only p knows where it is."); },
+  () => { put("bar", { y: 374 }); put("h", { text: "?", fill: "#FFFFFF", stroke: "#A32E54", tColor: "#A32E54", dash: "dashed" }); const c = state.conns.find(c => c.tag === "a"); c.stroke = "#A32E54"; c.dash = "dashed"; words("delete gives the cell back. p still holds the old address: it must not be used any more.", 4000); },
+  () => { put("bar", { y: 434 }); drop("h", "ha"); state.conns = state.conns.filter(c => c.tag !== "a"); put("p", { text: "nullptr", fill: "#EEF0F4", stroke: "#5B6270" }); words("nullptr says it plainly: p points to nothing.", 4000); },
+]);
+
+add("sharding-steps", "In motion", "Sharding, step by step", "Three documents find their server", () => {
+  const k = kit(17); k.page("slide"); k.text(50, 26, 1100, 46, "Which server gets the document?", { b: true, s: 30 }); named(k.text(50, 78, 1100, 36, "server = id mod 3", { font: MONO, s: 22, c: SOFT }), "rule");
+  const app = k.box(50, 300, 150, 84, "Application", "w", { r: 10 }), r = k.box(400, 300, 170, 84, "Router", "v", { b: true, r: 10 }); k.arrow(app, r, "", { st: "straight", w: 1.8 });
+  [0, 1, 2].forEach(i => { const s = k.box(830, 140 + i * 145, 330, 120, "", "g", { r: 12 }); k.text(846, 144 + i * 145, 200, 32, "Server " + i, { b: true, s: 17, c: "#00694E" }); k.arrow(r, s, "", { w: 1.6 }); named(s, "S" + i); });
+  [17, 4, 9].forEach((n, i) => named(k.box(62 + i * 42, 420 + i * 46, 104, 38, "id " + n, ["b", "a", "r"][i], { r: 19, b: true, s: 16 }), "d" + n)); words("Three documents are waiting. The rest of a division by 3 decides where each one goes.");
+}, [
+  () => { put("d17", { x: 433, y: 400 }); words("17 = 5 × 3 + 2. The rest is 2."); }, () => { put("d17", { x: 850, y: 490 }); put("d4", { x: 433, y: 400 }); words("So 17 lives on server 2. And 4 = 1 × 3 + 1."); }, () => { put("d4", { x: 850, y: 345 }); put("d9", { x: 433, y: 400 }); words("4 goes to server 1. 9 = 3 × 3 + 0."); }, () => { put("d9", { x: 850, y: 200 }); words("9 goes to server 0. To find a document again, the same division is enough."); },
+  k => { put("rule", { text: "server = id mod 4" }); const y = [116, 232, 348, 464]; [0, 1, 2].forEach(i => { const s = state.shapes.find(q => q.name === "S" + i), t = state.shapes.find(q => q.text === "Server " + i); s.y = y[i]; s.h = 104; t.y = y[i] + 2; }); put("d9", { y: y[0] + 52 }); put("d4", { y: y[1] + 52 }); put("d17", { y: y[2] + 52 }); const s = named(k.box(830, 580, 330, 104, "", "a", { r: 12 }), "S3"); k.text(846, 582, 200, 32, "Server 3", { b: true, s: 17, c: "#8A5700" }); k.arrow({ id: state.shapes.find(q => q.text === "Router").id }, s, "", { w: 1.6 }); words("A fourth server comes. Now the division is by 4.", 4000); },
+  () => { put("d17", { y: 284, x: 970 }); put("d4", { y: 168 }); put("d9", { y: 284, x: 850 }); words("17 → 1, 4 → 0, 9 → 1: all three must move. That is why real systems divide ranges, or use consistent hashing.", 6000); },
+]);
+
+add("queue-steps", "In motion", "A queue, event by event", "Three clients, one server, a clock", () => {
+  const k = kit(17); k.page("slide"); k.text(50, 26, 800, 46, "One server, first come, first served", { b: true, s: 30 }); named(k.box(1010, 24, 180, 56, "t = 0", "d", { b: true, s: 24, r: 28 }), "t");
+  k.text(330, 150, 420, 30, "Waiting", { b: true, s: 18, c: SOFT, al: "center" }); k.path([[330, 190], [750, 190]], { w: 2, c: LINE }); k.path([[330, 310], [750, 310]], { w: 2, c: LINE }); named(k.box(830, 180, 160, 140, "", "n", { r: 14, sw: 2 }), "srv"); k.text(830, 150, 160, 30, "Server", { b: true, s: 18, c: SOFT, al: "center" }); k.text(1040, 230, 150, 40, "Leaves →", { s: 17, c: SOFT }); k.text(60, 230, 180, 40, "Arrives →", { s: 17, c: SOFT });
+  named(k.table(230, 390, 740, 200, [["Client", "Arrives", "Begins", "Leaves", "Waited"], ["A", "0", "", "", ""], ["B", "2", "", "", ""], ["C", "3", "", "", ""]], { cols: [148, 148, 148, 148, 148], s: 17 }), "tab"); k.text(230, 606, 740, 34, "Each one is served for 4 minutes.", { al: "center", c: SOFT });
+  named(k.box(870, 210, 80, 80, "A", "b", { t: "ellipse", b: true, s: 24, sw: 1.8 }), "A"); const T = state.shapes.find(s => s.name === "tab"); T.data[1][2] = "0"; T.data[1][3] = "4"; T.data[1][4] = "0"; words("t = 0. A arrives, the server is free: A begins at once and will leave at 4.");
+}, (() => { const cell = (r, v) => { const T = state.shapes.find(s => s.name === "tab"); T.data = T.data.map((row, i) => i === r ? [row[0], row[1], ...v] : [...row]); }; return [
+  k => { put("t", { text: "t = 2" }); named(k.box(650, 210, 80, 80, "B", "a", { t: "ellipse", b: true, s: 24, sw: 1.8 }), "B"); words("t = 2. B arrives. The server is busy, so B waits."); }, k => { put("t", { text: "t = 3" }); named(k.box(550, 210, 80, 80, "C", "g", { t: "ellipse", b: true, s: 24, sw: 1.8 }), "C"); words("t = 3. C arrives and stands behind B."); },
+  () => { put("t", { text: "t = 4" }); put("A", { x: 1180, opacity: 0 }); put("B", { x: 870 }); put("C", { x: 650 }); cell(2, ["4", "8", "2"]); words("t = 4. A leaves, B begins. B has waited 2 minutes."); }, () => { put("t", { text: "t = 8" }); drop("A"); put("B", { x: 1180, opacity: 0 }); put("C", { x: 870 }); cell(3, ["8", "12", "5"]); words("t = 8. B leaves, C begins after 5 minutes of waiting."); },
+  () => { put("t", { text: "t = 12" }); drop("B"); put("C", { x: 1180, opacity: 0 }); put("srv", { fill: "#D5EEE4", stroke: "#00694E" }); words("t = 12. C leaves. The mean waiting time is (0 + 2 + 5) / 3 = 2.33 minutes.", 6000); }]; })());
+
 /* ======================= business ======================= */
 add("org", "Business", "Organisation chart", "Three levels, with roles", () => {
   const k = kit(13), card = (x, y, n, r, t) => k.box(x, y, 160, 58, n + "\n" + r, t, { r: 8 }), d = card(410, 0, "Director", "Decides and signs", "d"), h = [["Production", "b"], ["Sales", "a"], ["Finance", "g"]].map(([n, t], i) => { const x = 110 + i * 300, m = k.box(x, 120, 160, 50, n, t, { b: true, r: 8, s: 15 }); k.arrow(d, m, "", { end: "none" }); return [x, m, t]; }), W = [["Cutting", "Sandblasting", "Lights"], ["Shop", "Online"], ["Accounts", "Purchases"]]; h.forEach(([x, m, t], i) => W[i].forEach((n, j) => { const q = k.box(x + 24, 210 + j * 62, 136, 44, n, "w", { r: 8, stroke: TONE[t][1] }); k.path([[x + 8, 170], [x + 8, 232 + j * 62], [x + 24, 232 + j * 62]], { c: TONE[t][1], w: 1.3 }); }));
@@ -231,5 +272,11 @@ export function buildPro(t) {
   delete state.page; t.build();
   // edges that are a hair apart are brought together, as the figure doctor would
   for (let i = 0; i < 2; i++) for (const f of FCDoctor.examine({ shapes: state.shapes, conns: state.conns, texts: [], box: q => q, page: null })) if (f.kind === "line" || f.kind === "size") f.fix();
-  renderAll(); fitAll();
+  renderAll();
+  if (t.film) {
+    const first = doc.cur; doc.pages[first].name = "Step 1"; const k = kit(17);
+    t.film.forEach((f, i) => { window.copyPage(); state.nextId = Math.max(state.nextId, 1000 * (i + 1)); f(k); doc.pages[doc.cur].name = `Step ${i + 2}`; syncPage(); });
+    loadPage(first); toast("Each page is a step. Tools, Animate, plays them.");
+  }
+  fitAll();
 }
