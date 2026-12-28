@@ -35,7 +35,7 @@ const near = (x, y, tol, m) => a(Math.abs(x - y) <= tol, `${m}: ${x} vs ${y}`);
 /* The whole sheet-maths band in one lift: colIdx … tableComputed. Lifting the
    band rather than a list of names keeps the harness honest about what it is
    testing — if a helper moves out of the band the lift fails loudly. */
-const F = new Function(grabBand(pro, "function colIdx(a){", "function boxStats(") +
+const F = new Function(grabBand(pro, "function colIdx(a){", "/* The drawing itself is flowcraft-chart.js. */") +
   "\nreturn { evalCell, evalArith, tableComputed, quantile, pearson, linreg, sampleStd, parseNum, fmtNum, AGG_FNS, isCellErr };")();
 
 const cell = (rows, r, c) => F.evalCell({ data: rows }, r, c, new Set());

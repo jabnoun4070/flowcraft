@@ -251,6 +251,7 @@ input[type=range]{flex:1.4; accent-color:var(--accent); height:20px}
 input[type=color]{width:30px; height:26px; border:1px solid var(--border-2); border-radius:6px; padding:1px; background:#fff; cursor:pointer}
 .fsel{height:30px; border:1px solid var(--border-2); border-radius:7px; background:var(--field); padding:0 6px; flex:1.4; outline:none; max-width:140px}
 .fnum{width:58px; height:30px; border:1px solid var(--border-2); border-radius:7px; background:var(--field); padding:0 8px; outline:none}
+.fsel,.fnum{min-width:0}
 .fsel:focus,.fnum:focus{border-color:var(--accent)}
 .seg{display:flex; border:1px solid var(--border-2); border-radius:8px; overflow:hidden; flex:1.4}
 .seg button{flex:1; height:29px; display:grid; place-items:center; color:var(--ink-2); border-left:1px solid var(--border-2)}
@@ -391,7 +392,17 @@ body.dark #toast{background:#E7EAF2; color:#171A21}
 #rtabs button:hover{color:var(--ink)}
 #rtabs button[aria-selected=true]{color:var(--accent-2); border-bottom-color:var(--accent)}
 #right[data-tab=design] #layersPanel{display:none}
-#right[data-tab=layers] #format{display:none}
+#right[data-tab=layers] #format, #right[data-tab=check] #format, #right[data-tab=check] #layersPanel{display:none}
+#checkPanel{display:none; flex:1 1 auto; min-height:0; overflow-y:auto}
+#right[data-tab=check] #checkPanel{display:block}
+.dfind{padding:10px 14px; border-left:3px solid var(--border-2)}
+.dfind.bad{border-left-color:#E08A00}
+.dfind b{font-size:12.5px} .dfind p{margin:3px 0 8px; font-size:12px; line-height:1.45; color:var(--ink-2)}
+.stbtn.go{background:var(--accent); color:#fff; border-color:var(--accent)}
+.stbtn.go:hover{background:var(--accent-2); color:#fff}
+#seeBar{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:24; background:var(--panel); border:1px solid var(--border-2); border-radius:9px; padding:6px 10px; font-size:12px; box-shadow:0 4px 16px rgba(23,26,33,.14)}
+.ucol .fnum{flex:1; min-width:0; width:auto}
+.ucol input[type=color]{flex:0 0 34px}
 #right[data-tab=layers] #layersPanel{max-height:none; flex:1 1 auto; border-bottom:none}
 #layersPanel #lyrHide{display:none}
 #minimap{position:absolute; right:12px; bottom:54px; width:200px; height:140px; background:rgba(255,255,255,.92); border:1px solid var(--border-2); border-radius:10px; box-shadow:0 2px 10px rgba(23,26,33,.10); z-index:20; cursor:crosshair}
@@ -794,7 +805,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   </div>
 
   <div id="right" data-tab="design">
-  <div id="rtabs" role="tablist"><button role="tab" data-rtab="design" aria-selected="true">Design</button><button role="tab" data-rtab="layers" aria-selected="false">Layers</button></div>
+  <div id="rtabs" role="tablist"><button role="tab" data-rtab="design" aria-selected="true">Design</button><button role="tab" data-rtab="layers" aria-selected="false">Layers</button><button role="tab" data-rtab="check" aria-selected="false" title="Finds what is hard to read, and repairs it">Check</button></div>
   <div id="layersPanel">
     <div class="lhead"><span>Layers</span>
       <button class="lb" id="lyrCollapse" title="Collapse every group" aria-label="Collapse every group">⇱</button>
@@ -802,6 +813,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
     </div>
     <div id="layersList"></div>
   </div>
+  <div id="checkPanel"></div>
   <div id="format"><div class="empty">Select a shape or connector to edit its style.<br><br>Tip: drag from a blue port — or from anywhere on a shape's outline — to link that exact point, then slide any endpoint along an edge to fine-tune it. Drop a link on empty canvas to create a connected node, and Alt-drag a shape to duplicate it.</div></div>
   </div>
 </div>
@@ -827,6 +839,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-drop="none">Just the line <span class="hint">Esc</span></button>
 </div>
 <div class="menu" id="exportMenu">
+  <button class="mi" id="exportHint" style="display:none"></button>
   <button class="mi" data-act="pdf">PDF <span class="hint">sharp, text can be selected</span></button>
   <div class="sep"></div>
   <div class="mtitle">Export as PNG</div>
@@ -901,7 +914,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
     <div id="sheetGridWrap"><table id="sheetGrid"></table></div>
     <div id="sheetStats" style="display:none"></div>
     <div id="sheetFoot">
-      <select id="chartKind"><option value="bar">Bar chart</option><option value="hbar">Bar (horizontal)</option><option value="stacked">Bar (stacked)</option><option value="line">Line chart</option><option value="area">Area chart</option><option value="scatter">Scatter plot</option><option value="pie">Pie chart</option><option value="donut">Donut chart</option><option value="histogram">Histogram</option><option value="box">Box plot</option><option value="heatmap">Heatmap</option></select>
+      <select id="chartKind"><option value="bar">Bars</option><option value="hbar">Bars, lying</option><option value="stacked">Bars, stacked</option><option value="dot">Points with error</option><option value="line">Line</option><option value="area">Area</option><option value="scatter">Scatter</option><option value="box">Box plot</option><option value="violin">Violin</option><option value="histogram">Histogram</option><option value="confusion">Confusion matrix</option><option value="heatmap">Heatmap</option><option value="radar">Radar</option><option value="pie">Pie</option><option value="donut">Donut</option></select>
       <button class="stbtn" id="insertChartBtn">Insert linked chart</button>
       <span class="spacer"></span>
       <button class="stbtn" id="sheetCancel">Cancel</button>
@@ -1904,16 +1917,20 @@ const CATALOG = [
  {title:"Data & charts", items:[
   {t:"table", n:"Table / spreadsheet", w:260,h:120},
   {t:"chart", kind:"bar", n:"Bar chart", w:330,h:230},
-  {t:"chart", kind:"hbar", n:"Horizontal bar", w:330,h:230},
-  {t:"chart", kind:"stacked", n:"Stacked bar", w:330,h:230},
+  {t:"chart", kind:"hbar", n:"Horizontal bars", w:330,h:230},
+  {t:"chart", kind:"stacked", n:"Stacked bars", w:330,h:230},
+  {t:"chart", kind:"dot", n:"Points with error bars", w:330,h:230},
   {t:"chart", kind:"line", n:"Line chart", w:330,h:230},
   {t:"chart", kind:"area", n:"Area chart", w:330,h:230},
   {t:"chart", kind:"scatter", n:"Scatter plot", w:330,h:230},
-  {t:"chart", kind:"pie", n:"Pie chart", w:300,h:230},
-  {t:"chart", kind:"donut", n:"Donut chart", w:300,h:230},
-  {t:"chart", kind:"histogram", n:"Histogram", w:330,h:230},
   {t:"chart", kind:"box", n:"Box plot", w:330,h:230},
-  {t:"chart", kind:"heatmap", n:"Heatmap", w:330,h:230},
+  {t:"chart", kind:"violin", n:"Violin plot", w:330,h:230},
+  {t:"chart", kind:"histogram", n:"Histogram", w:330,h:230},
+  {t:"chart", kind:"confusion", n:"Confusion matrix", w:300,h:290},
+  {t:"chart", kind:"heatmap", n:"Heatmap", w:300,h:250},
+  {t:"chart", kind:"radar", n:"Radar chart", w:300,h:270},
+  {t:"chart", kind:"pie", n:"Pie chart", w:280,h:240},
+  {t:"chart", kind:"donut", n:"Donut chart", w:280,h:240},
  ]},
  {title:"Math & equations", items:[
   {t:"equation", n:"Equation", latex:"E = mc^2", w:120,h:46, th:"ƒx"},
@@ -2409,11 +2426,12 @@ function makeShape(def, x, y){
   }
   if (def.t === "chart"){
     s.kind = def.kind || "bar";
-    s.tableId = def.tableId !== undefined ? def.tableId
-      : (state.shapes.filter(x=>x.type==="table").at(-1)?.id ?? null);
-    s.title = def.title || ""; s.legend = true;
-    s.fill = "#FFFFFF"; s.stroke = "#E3E6EE"; s.strokeW = 1;
-    s.snapshot = { labels:["Alpha","Beta","Gamma"], names:["Q1","Q2"], vals:[[120,90,60],[150,130,80]] };
+    const near = def.tableId === undefined ? [...sel].map(i => state.shapes.find(q => q.id === i)).find(q => q?.type === "table") : null;
+    s.tableId = def.tableId !== undefined ? def.tableId : near ? near.id : null;      // a selected table feeds the new chart
+    s.title = def.title || ""; s.legend = true; s.pal = "safe"; s.fs = 11;
+    s.fill = "#FFFFFF"; s.stroke = "none"; s.strokeW = 1;
+    if (s.tableId == null) s.sheet = sheetOf(def.data || chartSample(s.kind));
+    for (const k of Object.keys(def.set || {})) s[k] = def.set[k];
   }
   return s;
 }
@@ -4060,6 +4078,7 @@ function wirePagePanel(){
 }
 function renderAll(){
   paintPage();
+  if (typeof doctorSoon === "function") doctorSoon();
   paintShapes();
   connLayer.innerHTML = layConns(state.conns.map(c=>connMarkup(c)));
   renderOverlay();
@@ -7952,6 +7971,7 @@ function scaleSelPro(factor, anchor){
     if (s.corners) s.corners = scaleCornerRadii(s.corners, factor);
     if (typeof s.strokeW==="number") s.strokeW = Math.max(0, +(s.strokeW*factor).toFixed(2));
     if (typeof s.radius==="number") s.radius = Math.round(s.radius*factor);
+    if (s.type === "chart") s.fs = Math.max(4, +((s.fs || 11)*factor).toFixed(1));
   }
   renderAll();
 }
@@ -8474,8 +8494,7 @@ svg.addEventListener("dblclick", e => {
     if (!s) return;
     if (s.type === "table"){ openTableEditor(s); return; }
     if (s.type === "chart"){
-      const t = state.shapes.find(x=>x.id===s.tableId && x.type==="table");
-      if (t) openTableEditor(t); else toast("This chart has no linked table — pick one in the panel on the right");
+      editChartData(s);
       return;
     }
     if (s.type === "equation"){ openEquationEditor(s); return; }
@@ -8592,6 +8611,10 @@ function libThumb(item){
     if (item.kind === "stacked") return `<svg viewBox="0 0 34 28" fill="currentColor" stroke="none"><rect x="4" y="16" width="7" height="9" rx="1"/><rect x="4" y="8" width="7" height="7" rx="1" opacity=".55"/><rect x="14" y="12" width="7" height="13" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1" opacity=".55"/><rect x="24" y="18" width="7" height="7" rx="1"/><rect x="24" y="11" width="7" height="6" rx="1" opacity=".55"/></svg>`;
     if (item.kind === "donut") return `<svg viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="5"><circle cx="17" cy="14" r="8.5"/></svg>`;
     if (item.kind === "box") return `<svg viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 3v4M11 21v4M6 3h10M6 25h10"/><rect x="5" y="7" width="12" height="14" rx="1.5" fill="currentColor" fill-opacity=".12"/><path d="M5 14h12"/><circle cx="26" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="26" cy="15" r="1.6" fill="currentColor" stroke="none"/><circle cx="26" cy="22" r="1.6" fill="currentColor" stroke="none"/></svg>`;
+    if (item.kind === "dot") return `<svg viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 12v12M4.5 12h5M4.5 24h5M17 7v12M14.5 7h5M14.5 19h5M27 3v9M24.5 3h5M24.5 12h5"/><g fill="currentColor" stroke="none"><circle cx="7" cy="18" r="2.7"/><circle cx="17" cy="13" r="2.7"/><circle cx="27" cy="7.5" r="2.7"/></g></svg>`;
+    if (item.kind === "violin") return `<svg viewBox="0 0 34 28" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.6"><path d="M10 2c0 6 5.5 7 5.5 12S11 20 10 26c-1-6-5.5-7-5.5-12S10 8 10 2Z"/><path d="M25 5c0 4 4 5 4 9s-3 6-4 10c-1-4-4-6-4-10s4-5 4-9Z"/></svg>`;
+    if (item.kind === "confusion") return `<svg viewBox="0 0 34 28" fill="currentColor"><rect x="5" y="2" width="7.5" height="7.5"/><rect x="13.5" y="2" width="7.5" height="7.5" opacity=".22"/><rect x="22" y="2" width="7.5" height="7.5" opacity=".22"/><rect x="5" y="10.5" width="7.5" height="7.5" opacity=".22"/><rect x="13.5" y="10.5" width="7.5" height="7.5"/><rect x="22" y="10.5" width="7.5" height="7.5" opacity=".35"/><rect x="5" y="19" width="7.5" height="7.5" opacity=".22"/><rect x="13.5" y="19" width="7.5" height="7.5" opacity=".22"/><rect x="22" y="19" width="7.5" height="7.5"/></svg>`;
+    if (item.kind === "radar") return `<svg viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M17 2l12 9-4.5 14h-15L5 11Z" opacity=".5"/><path d="M17 7l8 5-3 9-9 1-4-9Z" fill="currentColor" fill-opacity=".2" stroke-width="1.7"/></svg>`;
     if (item.kind === "heatmap") return `<svg viewBox="0 0 34 28" fill="currentColor" stroke="none"><rect x="3" y="3" width="8" height="6.5" rx="1.5"/><rect x="13" y="3" width="8" height="6.5" rx="1.5" opacity=".35"/><rect x="23" y="3" width="8" height="6.5" rx="1.5" opacity=".65"/><rect x="3" y="11" width="8" height="6.5" rx="1.5" opacity=".5"/><rect x="13" y="11" width="8" height="6.5" rx="1.5"/><rect x="23" y="11" width="8" height="6.5" rx="1.5" opacity=".25"/><rect x="3" y="19" width="8" height="6.5" rx="1.5" opacity=".3"/><rect x="13" y="19" width="8" height="6.5" rx="1.5" opacity=".6"/><rect x="23" y="19" width="8" height="6.5" rx="1.5"/></svg>`;
     return `<svg viewBox="0 0 34 28" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="17" cy="14" r="11"/><path d="M17 14V3M17 14l9.5 5.5"/></svg>`;
   }
@@ -9219,19 +9242,6 @@ function niceAxis(vmin, vmax){
   const step = [1,2,2.5,5,10].map(k=>k*nice).find(st => span/st <= 5.5) || nice*10;
   return { min: Math.floor(vmin/step)*step, max: Math.ceil(vmax/step)*step, step };
 }
-function histTransform(D, bins){
-  const v = (D.vals[0] || []).filter(Number.isFinite);
-  if (!v.length) return D;
-  const n = v.length, lo = Math.min(...v), hi = Math.max(...v);
-  let B = bins > 1 ? Math.round(bins) : Math.min(24, Math.max(4, Math.ceil(Math.sqrt(n))));
-  if (hi === lo) B = 1;
-  const wdt = (hi - lo)/B || 1;
-  const counts = Array(B).fill(0);
-  v.forEach(x => { counts[Math.min(B-1, Math.floor((x-lo)/wdt))]++; });
-  const fm = x => { const d = Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : 2; return String(+x.toFixed(d)); };
-  return { labels: counts.map((_,i)=> fm(lo+i*wdt) + "–" + fm(lo+(i+1)*wdt)),
-           names: ["Frequency"], vals: [counts] };
-}
 /* Quotes matter: ten of the forty call sites interpolate into an HTML/SVG
    ATTRIBUTE, and this escaped only & < >. A value carrying a double quote —
    a shape's caption, a font name, and now a title coming back from a third
@@ -9596,325 +9606,359 @@ function tableMarkup(s){
 
 /* --- chart data + SVG --- */
 function chartData(s){
-  const t = s.tableId != null ? state.shapes.find(x => x.id === s.tableId && x.type === "table") : null;
+  const t = s.tableId != null ? state.shapes.find(x => x.id === s.tableId && x.type === "table") : s.sheet || null;
   if (t && t.data.length && t.data[0].length >= 2){
     const m = tableComputed(t), cols = m[0].length, start = t.headerRow ? 1 : 0;
     const names = []; for (let c=1; c<cols; c++) names.push(t.headerRow ? (m[0][c] || "Series "+c) : "Series "+c);
     const labels = [], vals = names.map(()=>[]);
+    /* an empty cell is a gap, not a zero */
+    const num = v => { const t = String(v ?? "").trim(), n = /^[-+]?\d+,\d{1,2}$|^[-+]?0,\d+$/.test(t) ? parseFloat(t.replace(",", ".")) : parseNum(t); return Number.isFinite(n) ? n : null; };
     for (let r=start; r<m.length; r++){
-      labels.push(m[r][0] || "Row "+(r+1));
-      for (let c=1; c<cols; c++) vals[c-1].push(parseFloat(m[r][c]) || 0);
+      if (m[r].every(c => String(c ?? "").trim() === "")) continue;
+      labels.push(m[r][0] || String(r+1-start));
+      for (let c=1; c<cols; c++) vals[c-1].push(num(m[r][c]));
     }
-    if (labels.length) s.snapshot = { labels, names, vals };
+    if (labels.length){ const D = { labels, names, vals }; if (t !== s.sheet) s.snapshot = D; else delete s.snapshot; return D; }
   }
   return s.snapshot;
 }
-/* --- value formatting, color mixing & box-plot helpers --- */
-function fmtVal(v, mode){
-  if (typeof v !== "number" || !isFinite(v)) return "";
-  if (mode === "percent") return fmtNum(v) + "%";
-  if (mode === "plain") return fmtNum(v);
-  const a = Math.abs(v);
-  const unit = a >= 1e9 ? [1e9,"B"] : a >= 1e6 ? [1e6,"M"] : a >= 1e4 ? [1e3,"k"] : null;
-  let out;
-  if (unit){ const q = v/unit[0]; out = String(Math.abs(q) >= 100 ? Math.round(q) : Math.round(q*10)/10) + unit[1]; }
-  else out = fmtNum(v);
-  if (mode === "currency") return v < 0 ? "-$" + out.slice(1) : "$" + out;
+/* The drawing itself is flowcraft-chart.js. */
+/* ===== FCChart — inlined VERBATIM from flowcraft-chart.js. Do not edit here; run
+   node tools/sync-inline.mjs after changing the module. The IIFE scope is
+   deliberate: flattening it collides with same-named helpers on the page. ===== */
+/* ============================================================
+ * flowcraft-chart.js — draws the charts of Pro.
+ *
+ * draw(s, D, measure) → SVG text, in the box 0 0 s.w s.h.
+ *   s        the chart object: kind and the choices of its panel
+ *   D        { labels, names, vals }: rows, series, vals[series][row]; null = nothing there
+ *   measure  (text, size, weight) → width
+ *
+ * It only reads. No page, no state: another program can use it as it is.
+ *
+ * Errors come from the data, never from a setting alone:
+ *   - a column named after another one with ±, sd, std, se, sem, err or ci ("F1 sd") is its error, or
+ *   - when the names of the rows repeat, the rows of one name are repetitions: the mean is drawn
+ *     with their SD, SEM or 95 % interval.
+ * ============================================================ */
+(function (root) {
+"use strict";
+const PALETTES = {
+  classic: { name: "FlowCraft", list: ["#3D6BFF", "#2EA26B", "#F08C2E", "#E5484D", "#7A5CFF", "#12A5B4", "#E5C64D", "#8B93A5"] },
+  safe:    { name: "Safe for colour-blind (Okabe and Ito)", safe: true, list: ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#5B6270"] },
+  muted:   { name: "Muted, safe (Paul Tol)", safe: true, list: ["#332288", "#DDCC77", "#117733", "#CC6677", "#88CCEE", "#882255", "#44AA99", "#999933"] },
+  strong:  { name: "Strong contrast, safe (Paul Tol)", safe: true, list: ["#004488", "#DDAA33", "#BB5566", "#6699CC", "#997700", "#994455", "#EECC66", "#444444"] },
+  steps:   { name: "One colour in steps", safe: true, list: ["#0B3C6F", "#7FB2E5", "#2F74B5", "#C3DCF3", "#1C5890", "#A1C8EC", "#4F93D2", "#E1EDF9"] },
+  grey:    { name: "Greys for print", safe: true, list: ["#2B2F38", "#B4B9C3", "#6B7280", "#DDE0E6", "#474C57", "#9399A5", "#1A1D23", "#C9CDD5"] },
+};
+const KINDS = [["bar", "Bars"], ["hbar", "Bars, lying"], ["stacked", "Bars, stacked"], ["dot", "Points with error"], ["line", "Line"], ["area", "Area"], ["scatter", "Scatter"],
+  ["box", "Box plot"], ["violin", "Violin"], ["histogram", "Histogram"], ["confusion", "Confusion matrix"], ["heatmap", "Heatmap"], ["radar", "Radar"], ["pie", "Pie"], ["donut", "Donut"]];
+const HAS_AXES = ["bar", "hbar", "stacked", "dot", "line", "area", "scatter", "histogram", "box", "violin"];
+const HAS_ERROR = ["bar", "hbar", "dot", "line", "area", "scatter"];
+const FONT = "Inter, system-ui, sans-serif", INK = "#1F2430", SOFT = "#5A6270", FAINT = "#7A8292", GRID = "#E8EBF1", AXIS = "#9AA2B1";
+
+const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const f1 = v => +(+v).toFixed(2);
+const ok = v => typeof v === "number" && Number.isFinite(v);
+const rgb = h => { const v = parseInt(String(h).slice(1), 16) || 0; return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+const mix = (a, b, t) => { const A = rgb(a), B = rgb(b), q = Math.max(0, Math.min(1, t)); return "#" + A.map((x, i) => Math.round(x + (B[i] - x) * q).toString(16).padStart(2, "0")).join(""); };
+const light = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const on = h => light(h) > .36 ? INK : "#FFFFFF";                                        // words that stand on a colour
+const mean = v => v.reduce((a, b) => a + b, 0) / v.length;
+const sd = v => { const m = mean(v); return v.length > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)) : 0; };
+const quant = (v, q) => { const a = [...v].sort((x, y) => x - y), p = (a.length - 1) * q, i = Math.floor(p); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (p - i); };
+/** Two-sided 95 % point of Student's t. */
+const T95 = [0, 12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042];
+const t95 = n => n < T95.length ? T95[n] : 1.95996 + 2.3723 / n + 2.8225 / (n * n);
+const spread = (v, how) => v.length < 2 ? 0 : how === "sd" ? sd(v) : sd(v) / Math.sqrt(v.length) * (how === "ci" ? t95(v.length - 1) : 1);
+
+/** A number the way a person writes it. */
+function show(v, mode, dec) {
+  if (!ok(v)) return "";
+  if (dec != null && dec !== "" && dec !== "auto") { const t = v.toFixed(+dec); return mode === "percent" ? t + "%" : mode === "currency" ? (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(+dec) : t; }
+  const a = Math.abs(v), short = mode !== "plain" && mode !== "percent", u = short && a >= 1e9 ? [1e9, "B"] : short && a >= 1e6 ? [1e6, "M"] : short && a >= 1e4 ? [1e3, "k"] : null;
+  const r = u ? v / u[0] : v, d = Math.abs(r) >= 100 ? (u ? 0 : 1) : Math.abs(r) >= 10 ? 1 : a && a < .01 ? 4 : a < 1 ? 3 : 2;
+  const t = String(+r.toFixed(d)) + (u ? u[1] : "");
+  return mode === "percent" ? t + "%" : mode === "currency" ? (v < 0 ? "-$" + t.slice(1) : "$" + t) : t;
+}
+/** Round steps that cover lo…hi. */
+function steps(lo, hi, want = 5) {
+  if (!(hi > lo)) { const d = Math.abs(lo) || 1; lo -= d * .5; hi += d * .5; }
+  const raw = (hi - lo) / want, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(k => k * p).find(k => k >= raw * .999) || 10 * p;
+  return { lo: Math.floor(lo / st + 1e-9) * st, hi: Math.ceil(hi / st - 1e-9) * st, st };
+}
+const isErr = /^(.*?)[\s_(\-]*(±|\+\/-|err(?:or)?|sd|std|sem?|ci(?:95)?)\)?$/i;
+
+/** Series with their errors: { name, v: [], e: [] | null }, and the labels, repetitions put together. */
+function series(D, s) {
+  let list = D.names.map((name, i) => ({ name: String(name), v: D.vals[i].map(x => ok(x) ? x : null), e: null, raw: null }));
+  if (s.err !== "none") for (let i = 1; i < list.length; i++) {
+    const m = isErr.exec(list[i].name.trim()); if (!m) continue;
+    const base = m[1].trim().toLowerCase(), of = base ? list.slice(0, i).find(o => o && !o.used && o.name.trim().toLowerCase() === base) : list[i - 1];
+    if (of && !of.used && !of.e) { of.e = list[i].v.map(x => ok(x) ? Math.abs(x) : 0); list[i].used = true; }
+  }
+  list = list.filter(o => !o.used);
+  let labels = D.labels.map(String);
+  const kinds = new Set(labels);
+  if (kinds.size < labels.length && ["sd", "sem", "ci"].includes(s.err)) {
+    const names = [...kinds], at = names.map(n => labels.flatMap((l, i) => l === n ? [i] : []));
+    list = list.map(o => { const raw = at.map(ix => ix.map(i => o.v[i]).filter(ok)); return { name: o.name, raw, v: raw.map(v => v.length ? mean(v) : null), e: raw.map(v => spread(v, s.err)) }; });
+    labels = names;
+  }
+  return { labels, list, repeats: kinds.size < D.labels.length };
+}
+/** Groups of numbers for a box or a violin: one for each column, or one for each name when the names repeat. */
+function groups(D) {
+  const labels = D.labels.map(String), kinds = [...new Set(labels)];
+  const g = D.names.length === 1 && kinds.length < labels.length && kinds.length > 1
+    ? kinds.map(n => ({ name: n, v: D.vals[0].filter((x, i) => labels[i] === n && ok(x)) }))
+    : D.names.map((n, i) => ({ name: String(n), v: D.vals[i].filter(ok) }));
+  return g.filter(o => o.v.length > 1);
+}
+function boxOf(v) { const q1 = quant(v, .25), q3 = quant(v, .75), r = 1.5 * (q3 - q1), inl = v.filter(x => x >= q1 - r && x <= q3 + r); return { q1, q3, med: quant(v, .5), lo: Math.min(...inl), hi: Math.max(...inl), out: v.filter(x => x < q1 - r || x > q3 + r) }; }
+/** Density of the numbers, by Silverman's rule, from the smallest to the largest one. */
+function density(v, n = 60) {
+  const s = sd(v), iqr = quant(v, .75) - quant(v, .25), h = .9 * Math.min(s || Infinity, iqr / 1.34 || Infinity) * v.length ** -.2, bw = Number.isFinite(h) && h > 0 ? h : (s || Math.abs(v[0]) * .05 || 1) * .5, lo = Math.min(...v), hi = Math.max(...v), out = [];
+  for (let i = 0; i <= n; i++) { const x = lo + (hi - lo) * i / n; out.push([x, v.reduce((a, y) => a + Math.exp(-.5 * ((x - y) / bw) ** 2), 0) / (v.length * bw * 2.5066)]); }
   return out;
 }
-function mixHex(c1, c2, t){
-  const p = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
-  const A = p(c1), B = p(c2), q = Math.max(0, Math.min(1, t));
-  return "#" + A.map((x,i)=>Math.round(x + (B[i]-x)*q).toString(16).padStart(2,"0")).join("");
-}
-function boxStats(v){
-  const q1 = quantile(v,.25), q3 = quantile(v,.75), iqr = q3 - q1;
-  const loF = q1 - 1.5*iqr, hiF = q3 + 1.5*iqr;
-  const inl = v.filter(x => x >= loF && x <= hiF);
-  return { q1, q3, med: quantile(v,.5),
-           lo: inl.length ? Math.min(...inl) : Math.min(...v),
-           hi: inl.length ? Math.max(...inl) : Math.max(...v),
-           out: v.filter(x => x < loF || x > hiF) };
-}
-const CHART_KINDS = [["bar","Bar"],["hbar","Bar (horizontal)"],["stacked","Bar (stacked)"],["line","Line"],["area","Area"],["scatter","Scatter"],["pie","Pie"],["donut","Donut"],["histogram","Histogram"],["box","Box plot"],["heatmap","Heatmap"]];
-const CHART_AXIS_KINDS = ["bar","hbar","stacked","line","area","scatter","histogram","box"];
+function fit(y, x) { const P = y.map((v, i) => [x[i], v]).filter(p => ok(p[0]) && ok(p[1])), n = P.length; if (n < 2) return null; const mx = mean(P.map(p => p[0])), my = mean(P.map(p => p[1])); let a = 0, b = 0, c = 0; for (const [u, v] of P) { a += (u - mx) * (v - my); b += (u - mx) ** 2; c += (v - my) ** 2; } if (!b) return null; const m = a / b; return { m, b: my - m * mx, r2: c ? a * a / (b * c) : 1 }; }
+/** The same small shifts every time, so points do not jump when the drawing is painted again. */
+const shift = i => ((Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1 - .5;
+const mark = (k, x, y, r, c, open) => { const a = open ? `fill="#fff" stroke="${c}" stroke-width="1.8"` : `fill="${c}"`, q = r * 1.15; return [`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" ${a}/>`, `<rect x="${f1(x - r)}" y="${f1(y - r)}" width="${f1(2 * r)}" height="${f1(2 * r)}" ${a}/>`, `<path d="M${f1(x)},${f1(y - q * 1.1)}L${f1(x + q)},${f1(y + q * .8)}L${f1(x - q)},${f1(y + q * .8)}Z" ${a}/>`, `<path d="M${f1(x)},${f1(y - q * 1.2)}L${f1(x + q * 1.2)},${f1(y)}L${f1(x)},${f1(y + q * 1.2)}L${f1(x - q * 1.2)},${f1(y)}Z" ${a}/>`][k % 4]; };
+const DASH = ["", "7 4", "2 3", "9 3 2 3"];
 
-function chartMarkup(s){
-  let D = chartData(s);
-  if (s.kind === "histogram" && D && D.vals?.[0]?.length) D = histTransform(D, +s.bins || 0);
-  const F = "Inter, system-ui, sans-serif";
-  const VF = s.vFmt || "auto";
-  const fv = v => fmtVal(typeof v === "number" ? v : parseFloat(v), VF);
-  let m = `<rect width="${s.w}" height="${s.h}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="${s.strokeW}" rx="8"/>`;
-  if (!D || !D.labels.length) return m + `<text x="${s.w/2}" y="${s.h/2}" text-anchor="middle" font-family="${F}" font-size="13" fill="#8B93A5">No data — link a table</text>`;
-  const titleH = s.title ? 26 : 8;
-  if (s.title) m += `<text x="${s.w/2}" y="16" text-anchor="middle" font-family="${F}" font-size="13.5" font-weight="700" fill="#171A21">${escXml(s.title)}</text>`;
-  const trendOn = !!s.trend && ["line","area","scatter"].includes(s.kind);
-  const isPieLike = s.kind === "pie" || s.kind === "donut";
-  const dLab = !!s.dataLabels;
-  const showLeg = s.legend && !["box","heatmap"].includes(s.kind) && (D.names.length > 1 || isPieLike);
-  const legW = showLeg ? Math.min(s.w*0.34, 12 + Math.max(...(isPieLike?D.labels:D.names).map(n=>String(n).length + (trendOn?10:0)))*6.4 + 20) : 0;
-  const drawLegend = (items, yFirst, r2s) => {
-    items.forEach((nm,i)=>{
-      const y = yFirst + i*17; if (y > s.h-8) return;
-      const lb = r2s && r2s[i] != null ? `${nm} (R²=${r2s[i].toFixed(2)})` : String(nm);
-      m += `<rect x="${s.w-legW+4}" y="${y-8}" width="10" height="10" rx="2" fill="${CHART_COLORS[i%8]}"/>`+
-           `<text x="${s.w-legW+19}" y="${y}" font-family="${F}" font-size="10.5" fill="#4A5160" dominant-baseline="middle">${escXml(truncToWidth(lb, legW-26, "10.5px "+F))}</text>`;
-    });
-  };
-  const dl = (x,y,v,anchor="middle") => { const t = fv(v); if (t !== "") m += `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${F}" font-size="9" font-weight="600" fill="#5A6270">${escXml(t)}</text>`; };
-  const axisTitles = (padL, padT, pw, ph) => {
-    if (s.xTitle) m += `<text x="${padL+pw/2}" y="${s.h-5}" text-anchor="middle" font-family="${F}" font-size="10.5" font-weight="600" fill="#5A6270">${escXml(s.xTitle)}</text>`;
-    if (s.yTitle) m += `<text transform="translate(11,${padT+ph/2}) rotate(-90)" text-anchor="middle" font-family="${F}" font-size="10.5" font-weight="600" fill="#5A6270">${escXml(s.yTitle)}</text>`;
-  };
-  const xtH = s.xTitle ? 14 : 0, ytW = s.yTitle ? 15 : 0;
+function draw(s, D, measure) {
+  const W = s.w, H = s.h, fs = Math.max(4, +s.fs || 11), kind = s.kind || "bar", pal = Array.isArray(s.colors) && s.colors.length ? s.colors : (PALETTES[s.pal] || PALETTES.classic).list, col = i => pal[i % pal.length];
+  const wide = (t, z = fs, b = 400) => measure(String(t), z, b);
+  const cut = (t, w, z = fs, b = 400) => { t = String(t); if (wide(t, z, b) <= w) return t; while (t.length > 1 && wide(t + "…", z, b) > w) t = t.slice(0, -1); return t + "…"; };
+  const T = (x, y, t, o = {}) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${o.a || "middle"}" font-family="${FONT}" font-size="${f1(o.z || fs)}"${o.b ? ` font-weight="${o.b}"` : ""} fill="${o.c || SOFT}"${o.r ? ` transform="rotate(${o.r} ${f1(x)} ${f1(y)})"` : ""}>${esc(t)}</text>`;
+  const L = (x1, y1, x2, y2, c, w = 1, d = "") => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${c}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ""}/>`;
+  const num = v => show(v, s.vFmt || "auto", s.dec);
+  const back = `<rect width="${W}" height="${H}" fill="${s.fill}" stroke="${s.stroke || "none"}" stroke-width="${s.strokeW || 0}" rx="${Math.min(8, s.stroke && s.stroke !== "none" ? 8 : 0)}"/>`;
+  if (!D || !D.labels.length || !D.names.length) return back + T(W / 2, H / 2, "No data. Link a table", { c: FAINT });
+  let m = back, top = fs * .8;
+  if (s.title) { const z = fs * 1.2; m += T(fs, top + z * .8, cut(s.title, W - 2 * fs, z, 700), { a: "start", z, b: 700, c: INK }); top += z * 1.5; }
 
-  /* ---- pie & donut ---- */
-  if (isPieLike){
-    const vals = D.vals[0].map(v=>Math.max(0,v));
-    const total = vals.reduce((a,b)=>a+b,0) || 1;
-    const cx = (s.w-legW)/2, cy = titleH + (s.h-titleH)/2, R = Math.max(10, Math.min(cx-14, (s.h-titleH)/2 - 12));
-    const r0 = s.kind === "donut" ? R*0.58 : 0;
-    const nz = vals.filter(x=>x>0).length;
-    let a0 = -Math.PI/2;
-    vals.forEach((v,i)=>{
-      const a1 = a0 + v/total*2*Math.PI;
-      if (v>0){
-        const large = (a1-a0) > Math.PI ? 1 : 0;
-        const x0=cx+R*Math.cos(a0), y0=cy+R*Math.sin(a0), x1=cx+R*Math.cos(a1), y1=cy+R*Math.sin(a1);
-        if (nz === 1){
-          m += r0 ? `<circle cx="${cx}" cy="${cy}" r="${(R+r0)/2}" fill="none" stroke="${CHART_COLORS[i%8]}" stroke-width="${R-r0}"/>`
-                  : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${CHART_COLORS[i%8]}"/>`;
-        } else if (r0){
-          const xi0=cx+r0*Math.cos(a0), yi0=cy+r0*Math.sin(a0), xi1=cx+r0*Math.cos(a1), yi1=cy+r0*Math.sin(a1);
-          m += `<path d="M${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} L${xi1},${yi1} A${r0},${r0} 0 ${large} 0 ${xi0},${yi0} Z" fill="${CHART_COLORS[i%8]}" stroke="#fff" stroke-width="1.5"/>`;
-        } else {
-          m += `<path d="M${cx},${cy} L${x0},${y0} A${R},${R} 0 ${large} 1 ${x1},${y1} Z" fill="${CHART_COLORS[i%8]}" stroke="#fff" stroke-width="1.5"/>`;
-        }
-        const mid=(a0+a1)/2, pr = (a1-a0) > 0.35 ? (r0 ? (R+r0)/2 : R*0.62) : -1;
-        if (pr>0) m += `<text x="${cx+pr*Math.cos(mid)}" y="${cy+pr*Math.sin(mid)}" text-anchor="middle" dominant-baseline="middle" font-family="${F}" font-size="10.5" font-weight="600" fill="#fff">${Math.round(v/total*100)}%</text>`;
-      }
-      a0 = a1;
-    });
-    if (r0){
-      const tv = D.vals[0].reduce((a,b)=>a+(isFinite(b)?b:0),0);
-      m += `<text x="${cx}" y="${cy-2}" text-anchor="middle" font-family="${F}" font-size="${Math.max(11, Math.min(17, r0*0.42))}" font-weight="700" fill="#171A21">${escXml(fv(tv))}</text>`+
-           `<text x="${cx}" y="${cy+13}" text-anchor="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">Total</text>`;
-    }
-    if (showLeg) drawLegend(D.labels, titleH + 14);
+  const { labels, list } = series(D, s);
+  const pie = kind === "pie" || kind === "donut", whole = ["box", "violin", "histogram", "heatmap", "confusion"].includes(kind);
+  /* the legend: a line of names above the drawing, or a column beside it, or names at the end of the lines */
+  const keys = pie ? labels : list.map(o => o.name), r2 = [];
+  let place = s.legend === false || whole || (!pie && list.length < 2) ? "none" : s.legPos || "top"; if (place === "ends" && kind !== "line" && kind !== "area") place = "top";
+  let right = 0;
+  if (s.trend && ["line", "area", "scatter"].includes(kind)) list.forEach((o, i) => { const g = fit(o.v, xs()); if (g) r2[i] = g.r2; });
+  const say = i => keys[i] + (r2[i] != null ? ` (R² = ${r2[i].toFixed(2)})` : "");
+  const token = (x, y, i) => ["line", "area"].includes(kind) ? L(x, y, x + fs * 1.6, y, col(i), 2, s.marks === false ? "" : DASH[i % 4]) + (s.marks === false ? "" : mark(i, x + fs * .8, y, fs * .26, col(i))) : ["scatter", "dot"].includes(kind) ? mark(s.marks === false ? 0 : i, x + fs * .7, y, fs * .32, col(i)) : `<rect x="${f1(x + fs * .3)}" y="${f1(y - fs * .42)}" width="${f1(fs * .84)}" height="${f1(fs * .84)}" rx="${f1(fs * .16)}" fill="${col(i)}"/>`;
+  if (place === "top") {
+    let x = fs, y = top + fs * .5; const gap = fs * 1.2, tk = ["line", "area"].includes(kind) ? fs * 2 : fs * 1.5;
+    keys.forEach((k, i) => { const t = cut(say(i), W - 2 * fs - tk), w = tk + wide(t) + gap; if (x + w - gap > W - fs * .5 && x > fs) { x = fs; y += fs * 1.5; } m += token(x, y, i) + T(x + tk, y + fs * .35, t, { a: "start" }); x += w; });
+    top = y + fs * 1.3;
+  } else if (place === "right") {
+    right = Math.min(W * .4, Math.max(...keys.map((k, i) => wide(say(i)))) + fs * 3);
+    keys.forEach((k, i) => { const y = top + fs * (1 + i * 1.6); if (y < H - fs * .5) m += token(W - right + fs * .4, y, i) + T(W - right + fs * 2.4, y + fs * .35, cut(say(i), right - fs * 2.6), { a: "start" }); });
+  } else if (place === "ends") right = Math.min(W * .32, Math.max(...keys.map((k, i) => wide(say(i), fs, 600))) + fs * 1.2);
+  function xs() { const v = D.labels.map(l => parseFloat(String(l).replace(/^(-?\d+),(\d+)$/, "$1.$2"))); return v.every(ok) ? v : v.map((x, i) => i); }
+
+  /* ---- round ones ---- */
+  if (pie) {
+    const v = D.vals[0].map(x => Math.max(0, ok(x) ? x : 0)), sum = v.reduce((a, b) => a + b, 0) || 1, cx = (W - right) / 2, cy = top + (H - top) / 2, R = Math.max(8, Math.min(cx - fs * .8, (H - top) / 2 - fs * .8)), r0 = kind === "donut" ? R * .6 : 0;
+    let a = -Math.PI / 2; const at = (r, q) => `${f1(cx + r * Math.cos(q))},${f1(cy + r * Math.sin(q))}`;
+    v.forEach((x, i) => { if (!x) return; const b = a + x / sum * 2 * Math.PI, big = b - a > Math.PI ? 1 : 0;
+      m += x / sum > .9999 ? (r0 ? `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1((R + r0) / 2)}" fill="none" stroke="${col(i)}" stroke-width="${f1(R - r0)}"/>` : `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(R)}" fill="${col(i)}"/>`)
+        : `<path d="M${at(R, a)}A${f1(R)},${f1(R)} 0 ${big} 1 ${at(R, b)}L${at(r0, b)}${r0 ? `A${f1(r0)},${f1(r0)} 0 ${big} 0 ${at(r0, a)}` : ""}Z" fill="${col(i)}" stroke="#fff" stroke-width="1.5"/>`;
+      const q = (a + b) / 2, rr = r0 ? (R + r0) / 2 : R * .66, t = Math.round(x / sum * 100) + "%"; if ((b - a) * rr > wide(t, fs, 600) + 4 && (R - r0) > wide(t, fs, 600)) m += T(cx + rr * Math.cos(q), cy + rr * Math.sin(q) + fs * .35, t, { b: 600, c: on(col(i)) }); a = b; });
+    if (r0) m += T(cx, cy + fs * .1, num(D.vals[0].reduce((p, q) => p + (ok(q) ? q : 0), 0)), { z: Math.min(fs * 1.7, r0 * .5), b: 700, c: INK }) + T(cx, cy + fs * 1.4, s.centre || "Total", { c: FAINT, z: fs * .9 });
+    return m;
+  }
+  if (kind === "radar") {
+    const n = labels.length, cx = (W - right) / 2, cy = top + (H - top) / 2 + fs * .3, R = Math.max(10, Math.min(cx - fs * 5, (H - top) / 2 - fs * 2)), all = list.flatMap(o => o.v).filter(ok), lo = num0(s.yMin, Math.min(0, ...all)), ax = steps(lo, num0(s.yMax, Math.max(...all)), 4), at = (i, v) => { const q = -Math.PI / 2 + i / n * 2 * Math.PI, r = Math.max(0, (v - ax.lo) / (ax.hi - ax.lo)) * R; return [cx + r * Math.cos(q), cy + r * Math.sin(q)]; };
+    if (n < 3) return m + T(W / 2, H / 2, "A radar needs three rows or more", { c: FAINT });
+    for (let v = ax.lo + ax.st; v <= ax.hi + 1e-9; v += ax.st) m += `<path d="M${labels.map((_, i) => at(i, v).map(f1).join(",")).join("L")}Z" fill="none" stroke="${GRID}"/>`;
+    labels.forEach((l, i) => { const [x, y] = at(i, ax.hi), c = (x - cx) / R; m += L(cx, cy, x, y, GRID) + T(x + c * fs * .7, y + ((y - cy) / R) * fs * .8 + fs * .35, cut(l, fs * 9), { a: Math.abs(c) < .25 ? "middle" : c > 0 ? "start" : "end" }); });
+    list.forEach((o, i) => { const P = o.v.map((v, k) => at(k, ok(v) ? v : ax.lo)); m += `<path d="M${P.map(p => p.map(f1).join(",")).join("L")}Z" fill="${col(i)}" fill-opacity=".14" stroke="${col(i)}" stroke-width="2" stroke-linejoin="round"${s.marks === false ? "" : ` stroke-dasharray="${DASH[i % 4]}"`}/>` + P.map(p => mark(s.marks === false ? 0 : i, p[0], p[1], fs * .24, col(i))).join(""); });
+    for (let v = ax.lo + ax.st; v < ax.hi - ax.st * .5; v += ax.st) { const [x, y] = at(0, v); m += T(x + 3, y + fs * .3, num(v), { a: "start", z: fs * .82, c: FAINT }); }
     return m;
   }
 
-  /* ---- heatmap (matrix: rows = labels, columns = series) ---- */
-  if (s.kind === "heatmap"){
-    const rows = D.labels.length, cols = D.names.length;
-    measureCtx.font = "10px " + F;
-    const rowW = Math.min(115, Math.max(34, ...D.labels.map(l=>measureCtx.measureText(String(l)).width)) + 12);
-    const padL = rowW, padT = titleH + 16, padR = 8, padB = 8;
-    const pw = Math.max(20, s.w - padL - padR), ph = Math.max(20, s.h - padT - padB);
-    const cw = pw/cols, rh = ph/rows;
-    const val = (r,c) => { const v = parseFloat(D.vals[c]?.[r]); return isFinite(v) ? v : NaN; };
-    const fin = [];
-    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){ const v = val(r,c); if (isFinite(v)) fin.push(v); }
-    const vmin = fin.length ? Math.min(...fin) : 0, vmax = fin.length ? Math.max(...fin) : 1;
-    const dvg = vmin < 0 && vmax > 0, mabs = Math.max(Math.abs(vmin), Math.abs(vmax)) || 1;
-    for (let c=0;c<cols;c++)
-      m += `<text x="${padL + cw*(c+.5)}" y="${padT-5}" text-anchor="middle" font-family="${F}" font-size="9.5" font-weight="600" fill="#4A5160">${escXml(truncToWidth(String(D.names[c]), cw-4, "9.5px "+F))}</text>`;
-    for (let r=0;r<rows;r++)
-      m += `<text x="${padL-6}" y="${padT + rh*(r+.5)}" text-anchor="end" dominant-baseline="middle" font-family="${F}" font-size="9.5" fill="#4A5160">${escXml(truncToWidth(String(D.labels[r]), rowW-10, "9.5px "+F))}</text>`;
-    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
-      const v = val(r,c), x = padL + c*cw, y = padT + r*rh;
-      let fillC = "#F1F3F8", strong = 0;
-      if (isFinite(v)){
-        if (dvg){ const t = v/mabs; strong = Math.abs(t); fillC = t < 0 ? mixHex("#FFFFFF","#2D7FF9",-t) : mixHex("#FFFFFF","#E5484D",t); }
-        else { strong = (v - vmin)/((vmax - vmin) || 1); fillC = mixHex("#F4F7FE","#2D6BDF",strong); }
-      }
-      m += `<rect x="${x+1}" y="${y+1}" width="${Math.max(1,cw-2)}" height="${Math.max(1,rh-2)}" rx="2.5" fill="${fillC}"/>`;
-      if (isFinite(v) && cw > 26 && rh > 13)
-        m += `<text x="${x+cw/2}" y="${y+rh/2}" text-anchor="middle" dominant-baseline="middle" font-family="${F}" font-size="${Math.min(10.5, rh*0.55)}" font-weight="600" fill="${strong>0.58?"#fff":"#2B3040"}">${escXml(truncToWidth(fv(v), cw-6, "10px "+F))}</text>`;
-    }
+  /* ---- grids of numbers ---- */
+  if (kind === "heatmap" || kind === "confusion") {
+    const cm = kind === "confusion", R = labels.length, C = D.names.length, val = (r, c) => { const v = D.vals[c]?.[r]; return ok(v) ? v : null; }, all = D.vals.flat().filter(ok), lo = Math.min(...all), hi = Math.max(...all), two = !cm && lo < 0 && hi > 0, most = Math.max(Math.abs(lo), Math.abs(hi)) || 1;
+    const yT = s.yTitle ?? (cm ? "True class" : ""), xT = s.xTitle ?? (cm ? "Predicted class" : ""), lw = Math.min(W * .32, Math.max(...labels.map(l => wide(l)))) + fs * .8, x0 = lw + fs * .6 + (yT ? fs * 1.6 : 0), bot = H - fs * .6;
+    let cw = (W - x0 - fs * .8) / C; const turn = D.names.some(n => wide(n) > cw - 4), hh = (turn ? Math.min(H * .3, Math.max(...D.names.map(n => wide(n))) * .72 + fs) : fs * 1.6), xb = xT ? fs * 1.8 : 0;
+    let rh = (bot - top - hh - xb) / R; if (cm || s.square) cw = rh = Math.max(4, Math.min(cw, rh));
+    if (!(rh > 1.5 && cw > 1.5)) return back + T(W / 2, H / 2, "Make the chart larger", { c: FAINT });
+    const y0 = top + (cm ? 0 : hh), gx = x0 + (cm || s.square ? Math.max(0, (W - x0 - fs * .8 - cw * C) / 2) : 0), sum = r => D.vals.reduce((a, v) => a + (ok(v[r]) ? v[r] : 0), 0), name = (n, c) => { const x = gx + cw * (c + .5), y = cm ? y0 + rh * R + fs * 1.2 : y0 - fs * .5; return turn ? T(x + (cm ? fs * .3 : -fs * .2), y - (cm ? fs * .2 : 0), cut(n, fs * 12), { a: cm ? "end" : "start", r: -40 }) : T(x, y, n); };
+    const ramp = s.pal === "grey" ? ["#F4F5F7", "#2B2F38"] : ["#F3F7FC", mix(col(0), "#0B1F3F", .18)];
+    D.names.forEach((n, c) => { m += name(n, c); });
+    for (let r = 0; r < R; r++) { m += T(gx - fs * .6, y0 + rh * (r + .5) + fs * .35, cut(labels[r], lw), { a: "end" });
+      for (let c = 0; c < C; c++) { const v = val(r, c), part = cm && sum(r) ? (v || 0) / sum(r) : 0, k = v == null ? 0 : cm ? part : two ? Math.abs(v) / most : (v - lo) / (hi - lo || 1), fill = v == null ? "#F1F3F7" : two ? mix("#FFFFFF", v < 0 ? "#2166AC" : "#B2182B", k) : mix(ramp[0], ramp[1], k);
+        m += `<rect x="${f1(gx + c * cw)}" y="${f1(y0 + r * rh)}" width="${f1(Math.max(.4, cw - 1))}" height="${f1(Math.max(.4, rh - 1))}" fill="${fill}"/>`;
+        if (v == null) continue; const pct = (part * 100).toFixed(s.dec && s.dec !== "auto" ? +s.dec : part >= .995 || part < .0005 ? 0 : 1) + "%", how = s.norm || (cm ? "row" : ""), big = cm ? (how === "count" ? num(v) : pct) : num(v), z = Math.min(fs * (cm ? 1.1 : 1), rh * .5, (cw - 4) / Math.max(1, wide(big, 1, 600))), second = cm && how === "both" && rh > z * 2.6;
+        if (z >= fs * .5) m += T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * (second ? .05 : .35), big, { z, b: cm && r === c ? 700 : 500, c: on(fill) }) + (second ? T(gx + cw * (c + .5), y0 + rh * (r + .5) + z * 1.05, num(v), { z: z * .8, c: on(fill) }) : ""); } }
+    if (cm) { const hit = labels.reduce((a, _, i) => a + (i < C ? val(i, i) || 0 : 0), 0), tot = labels.reduce((a, _, r) => a + sum(r), 0); if (s.score !== false && R === C && tot) m += T(gx + cw * C - 1, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4, `Accuracy ${(hit / tot * 100).toFixed(1)}%`, { a: "end", b: 600, c: SOFT }); }
+    if (xT) m += T(cm && s.score !== false ? gx : gx + cw * C / 2, cm ? Math.min(H - fs * .5, y0 + rh * R + (turn ? hh : fs * 1.6) + fs * 1.4) : H - fs * .6, xT, { b: 600, a: cm && s.score !== false ? "start" : "middle" });
+    if (yT) { const x = gx - lw - fs * .5, y = y0 + rh * R / 2; m += T(Math.max(fs, x), y, yT, { b: 600, r: -90 }); }
     return m;
   }
 
-  /* ---- box plot (one box per numeric series) ---- */
-  if (s.kind === "box"){
-    const padL = 46 + ytW, padB = 24 + xtH, padT = titleH + 8, padR = 10;
-    const pw = Math.max(20, s.w - padL - padR), ph = Math.max(20, s.h - padT - padB);
-    const groups = D.vals.map((se,i)=>({ name: D.names[i], v: se.filter(Number.isFinite) })).filter(g => g.v.length >= 2);
-    if (!groups.length) return m + `<text x="${s.w/2}" y="${s.h/2}" text-anchor="middle" font-family="${F}" font-size="12" fill="#8B93A5">Need ≥ 2 numeric values per column</text>`;
-    const sts = groups.map(g => ({ ...boxStats(g.v), name: g.name }));
-    const allv = sts.flatMap(st => [st.lo, st.hi, ...st.out]);
-    const ay = niceAxis(Math.min(...allv), Math.max(...allv));
-    const yOf = v => padT + ph - (v - ay.min)/(ay.max - ay.min)*ph;
-    for (let v=ay.min; v<=ay.max+1e-9; v+=ay.step)
-      m += `<line x1="${padL}" y1="${yOf(v)}" x2="${padL+pw}" y2="${yOf(v)}" stroke="#EAECF2"/>`+
-           `<text x="${padL-6}" y="${yOf(v)}" text-anchor="end" dominant-baseline="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">${fv(v)}</text>`;
-    const n = sts.length, slot = pw/n, bw = Math.min(slot*0.52, 64);
-    sts.forEach((st,i)=>{
-      const cx = padL + slot*(i+.5), col = CHART_COLORS[i%8];
-      m += `<line x1="${cx}" y1="${yOf(st.lo)}" x2="${cx}" y2="${yOf(st.hi)}" stroke="${col}" stroke-width="1.4"/>`+
-           `<line x1="${cx-bw*0.3}" y1="${yOf(st.lo)}" x2="${cx+bw*0.3}" y2="${yOf(st.lo)}" stroke="${col}" stroke-width="1.4"/>`+
-           `<line x1="${cx-bw*0.3}" y1="${yOf(st.hi)}" x2="${cx+bw*0.3}" y2="${yOf(st.hi)}" stroke="${col}" stroke-width="1.4"/>`;
-      const yq3 = yOf(st.q3), yq1 = yOf(st.q1);
-      m += `<rect x="${cx-bw/2}" y="${yq3}" width="${bw}" height="${Math.max(1,yq1-yq3)}" rx="2" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="1.5"/>`;
-      m += `<line x1="${cx-bw/2}" y1="${yOf(st.med)}" x2="${cx+bw/2}" y2="${yOf(st.med)}" stroke="${col}" stroke-width="2.2"/>`;
-      st.out.forEach(o => m += `<circle cx="${cx}" cy="${yOf(o)}" r="2.6" fill="none" stroke="${col}" stroke-width="1.3"/>`);
-      if (dLab) dl(cx + bw/2 + 4, yOf(st.med)+3, st.med, "start");
-      m += `<text x="${cx}" y="${padT+ph+14}" text-anchor="middle" font-family="${F}" font-size="10" fill="#4A5160">${escXml(truncToWidth(String(st.name), slot-6, "10px "+F))}</text>`;
-    });
-    m += `<line x1="${padL}" y1="${padT+ph}" x2="${padL+pw}" y2="${padT+ph}" stroke="#B9C0CE"/>`;
-    axisTitles(padL, padT, pw, ph);
-    return m;
-  }
+  /* ---- everything with two axes ---- */
+  function num0(t, d) { const v = parseFloat(String(t ?? "").replace(",", ".")); return ok(v) ? v : d; }
+  const lying = kind === "hbar", sideways = kind === "box" || kind === "violin", G = sideways ? groups(D) : null;
+  if (sideways && !G.length) return m + T(W / 2, H / 2, "Each group needs two numbers or more", { c: FAINT });
+  let hist = null;
+  if (kind === "histogram") { const v = D.vals[0].filter(ok); if (v.length < 2) return m + T(W / 2, H / 2, "A histogram needs two numbers or more", { c: FAINT }); const lo = Math.min(...v), hi = Math.max(...v), n = +s.bins > 0 ? Math.round(+s.bins) : Math.max(4, Math.min(30, Math.ceil(Math.log2(v.length) + 1))), a = +s.bins > 0 ? { lo, hi: hi > lo ? hi : lo + 1, st: ((hi > lo ? hi : lo + 1) - lo) / n } : steps(lo, hi, n), k = Math.max(1, Math.round((a.hi - a.lo) / a.st)), c = Array(k).fill(0); v.forEach(x => c[Math.min(k - 1, Math.max(0, Math.floor((x - a.lo) / a.st + 1e-9)))]++); hist = { v, a, c }; }
+  const numeric = kind === "scatter" || ((kind === "line" || kind === "area") && s.xNum), X = numeric ? xs() : null;
+  let vals;
+  if (hist) vals = [0, ...hist.c]; else if (sideways) vals = G.flatMap(g => g.v);
+  else if (kind === "stacked") { vals = [0]; labels.forEach((_, i) => { let p = 0, n = 0; list.forEach(o => { const v = o.v[i]; if (ok(v)) v > 0 ? p += v : n += v; }); vals.push(p, n); }); if (s.pct) vals = [0, 100]; }
+  else { vals = list.flatMap(o => o.v.flatMap((v, i) => ok(v) ? [v, v + (o.e?.[i] || 0), v - (o.e?.[i] || 0)] : [])); if (["bar", "hbar", "area"].includes(kind) || (kind === "line" && !s.yFree)) vals.push(0); }
+  if (ok(parseFloat(s.ref))) vals.push(num0(s.ref));
+  if (!vals.length) return m + T(W / 2, H / 2, "No numbers in this table", { c: FAINT });
+  let lo = Math.min(...vals), hi = Math.max(...vals); const log = !!s.yLog && Math.min(...vals.filter(v => v !== 0)) > 0 && !lying && !hist && kind !== "stacked";
+  if (log) lo = Math.min(...vals.filter(v => v > 0));
+  if (!log && lo >= 0 && kind !== "dot" && !sideways && kind !== "scatter" && !s.yFree) lo = 0;
+  const pin = [num0(s.yMin, null), num0(s.yMax, null)]; if (pin[0] != null) lo = pin[0]; if (pin[1] != null) hi = pin[1];
+  const sig = String(s.sig || "").split(/[;\n]/).map(t => /^\s*(.+?)\s*[-–—|]\s*(.+?)\s*:\s*(.+?)\s*$/.exec(t)).filter(Boolean).map(q => ({ a: q[1], b: q[2], t: q[3] })), cats = sideways ? G.map(g => g.name) : labels, room = lying ? 0 : sig.filter(q => cats.includes(q.a) && cats.includes(q.b)).length;
+  const A = log ? { lo: 10 ** Math.floor(Math.log10(lo) + 1e-9), hi: 10 ** Math.ceil(Math.log10(hi) - 1e-9), st: 0 } : steps(lo, hi, Math.max(2, Math.min(6, Math.floor((lying ? W : H) / (fs * (lying ? 7 : 3.6))))));
+  if (pin[0] != null) A.lo = pin[0]; if (pin[1] != null) A.hi = pin[1]; if (!(A.hi > A.lo)) A.hi = A.lo + 1;
+  const ticks = []; if (log) for (let v = A.lo; v <= A.hi * 1.0001; v *= 10) ticks.push(v); else for (let v = Math.ceil(A.lo / A.st - 1e-9) * A.st; v <= A.hi + A.st * 1e-6; v += A.st) ticks.push(Math.abs(v) < A.st * 1e-9 ? 0 : v);
+  const tdec = A.st ? Math.max(0, Math.min(6, -Math.floor(Math.log10(A.st) + 1e-9) + (Math.abs(A.st / 10 ** Math.floor(Math.log10(A.st) + 1e-9) - 2.5) < .01 ? 1 : 0))) : 0;
+  const tick = v => Math.max(Math.abs(A.lo), Math.abs(A.hi)) >= 1e4 && (s.vFmt || "auto") !== "plain" || log ? show(v, s.vFmt || "auto") : show(v, s.vFmt || "auto", tdec);
+  const yT = s.yTitle ? fs * 1.6 : 0, xT = s.xTitle ? fs * 1.6 : 0; let x0 = fs * .7 + (lying ? Math.min(W * .34, Math.max(...labels.map(l => wide(l)))) : Math.max(...ticks.map(v => wide(tick(v))))) + fs * .6 + yT, x1 = W - Math.max(fs * .9, right) - (lying ? Math.max(s.dataLabels ? fs * 2.6 : 0, wide(tick(ticks[ticks.length - 1] || 0)) / 2 - fs * .5) : 0);
+  const n = hist ? hist.c.length : cats.length; let slot = (x1 - x0) / n; let lines = 1, slant = false; const parts = cats.map(c => { const w = String(c).split(/\s+/); return w; });
+  if (!lying && !numeric && !hist) { const one = Math.max(...cats.map(c => wide(c))); if (one > slot - fs * .4) { const words = Math.max(...parts.flat().map(w => wide(w))); if (words <= slot - fs * .4 && parts.every(p => p.length <= 3)) lines = Math.max(...cats.map(c => wrap(c, slot - fs * .4).length)); else slant = true; }
+    if (slant) { const need = Math.min(W * .3, wide(cut(cats[0], fs * 13)) * .82 + 4 - (W - x0) / n / 2); if (need > x0) { x0 = need; slot = (x1 - x0) / n; } } }
+  function wrap(t, w) { const o = [""]; for (const q of String(t).split(/\s+/)) { const j = o[o.length - 1]; if (!j || wide(j + " " + q) <= w) o[o.length - 1] = j ? j + " " + q : q; else o.push(q); } return o; }
+  const foot = xT + fs * .6 + (slant ? Math.min(H * .28, Math.max(...cats.map(c => wide(c))) * .6 + fs * .8) : fs * (.5 + 1.15 * lines)), y1 = H - foot, y0 = top + fs * .5 + room * fs * 1.7 + (s.dataLabels && !lying ? fs * .9 : 0);
+  const at = v => log ? (Math.log(Math.max(v, A.lo)) - Math.log(A.lo)) / (Math.log(A.hi) - Math.log(A.lo)) : (Math.max(A.lo - 1e9, v) - A.lo) / (A.hi - A.lo), clip = v => Math.max(0, Math.min(1, at(v)));
+  const V = v => lying ? x0 + clip(v) * (x1 - x0) : y1 - clip(v) * (y1 - y0), mid = i => x0 + slot * (i + .5), zero = V(log ? A.lo : Math.max(A.lo, Math.min(A.hi, 0)));
+  if (!(y1 > y0 + 4) || !(x1 > x0 + 4)) return back + T(W / 2, H / 2, "Make the chart larger", { c: FAINT });
 
-  /* ---- horizontal bars ---- */
-  if (s.kind === "hbar"){
-    measureCtx.font = "10px " + F;
-    const rowW = Math.min(115, Math.max(34, ...D.labels.map(l=>measureCtx.measureText(String(l)).width)) + 12);
-    const padL = rowW + ytW, padB = 22 + xtH, padT = titleH + 6, padR = 8 + legW + (dLab ? 26 : 0);
-    const pw = Math.max(20, s.w - padL - padR), ph = Math.max(20, s.h - padT - padB);
-    const all = D.vals.flat();
-    let vmax = Math.max(0, ...all), vmin = Math.min(0, ...all);
-    if (vmax === vmin) vmax = vmin + 1;
-    const ax = niceAxis(vmin, vmax);
-    const xOf = v => padL + (v - ax.min)/(ax.max - ax.min)*pw;
-    for (let v=ax.min; v<=ax.max+1e-9; v+=ax.step)
-      m += `<line x1="${xOf(v)}" y1="${padT}" x2="${xOf(v)}" y2="${padT+ph}" stroke="#EAECF2"/>`+
-           `<text x="${xOf(v)}" y="${padT+ph+13}" text-anchor="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">${fv(v)}</text>`;
-    const n = D.labels.length, slot = ph/n, groupH = slot*0.7, bh = groupH/D.vals.length;
-    D.labels.forEach((lb,i)=>{
-      m += `<text x="${padL-6}" y="${padT + slot*(i+.5)}" text-anchor="end" dominant-baseline="middle" font-family="${F}" font-size="10" fill="#4A5160">${escXml(truncToWidth(String(lb), rowW-10, "10px "+F))}</text>`;
-    });
-    D.vals.forEach((series,si)=>{
-      series.forEach((v,i)=>{
-        if (!isFinite(v)) return;
-        const y = padT + slot*(i+.5) - groupH/2 + si*bh;
-        const x0 = xOf(Math.min(0,v)), x1 = xOf(Math.max(0,v));
-        m += `<rect x="${x0}" y="${y}" width="${Math.max(1,x1-x0)}" height="${Math.max(1,bh-2)}" rx="2" fill="${CHART_COLORS[si%8]}"/>`;
-        if (dLab) dl(v >= 0 ? x1+4 : x0-4, y + bh/2 + 2.5, v, v >= 0 ? "start" : "end");
-      });
-    });
-    m += `<line x1="${padL}" y1="${padT+ph}" x2="${padL+pw}" y2="${padT+ph}" stroke="#B9C0CE"/>`;
-    m += `<line x1="${xOf(0)}" y1="${padT}" x2="${xOf(0)}" y2="${padT+ph}" stroke="#B9C0CE"/>`;
-    if (showLeg) drawLegend(D.names, padT + 8);
-    axisTitles(padL, padT, pw, ph);
-    return m;
-  }
+  for (const v of ticks) { if (s.grid !== false) m += lying ? L(V(v), y0, V(v), y1, GRID) : L(x0, V(v), x1, V(v), GRID); m += lying ? T(V(v), y1 + fs * 1.3, tick(v), { c: FAINT }) : T(x0 - fs * .5, V(v) + fs * .35, tick(v), { a: "end", c: FAINT }); }
+  let XA = null, xAt = null;
+  if (numeric || hist) { const lo = hist ? hist.a.lo : Math.min(...X), hi = hist ? hist.a.hi : Math.max(...X), a = steps(lo, hi, Math.max(2, Math.min(8, Math.floor((x1 - x0) / (fs * 5))))); XA = hist || numeric && kind !== "scatter" ? { lo, hi: hi > lo ? hi : lo + 1, st: a.st } : a; xAt = v => x0 + (v - XA.lo) / (XA.hi - XA.lo) * (x1 - x0);
+    const d = Math.max(0, Math.min(6, -Math.floor(Math.log10(a.st) + 1e-9) + (Math.abs(a.st / 10 ** Math.floor(Math.log10(a.st) + 1e-9) - 2.5) < .01 ? 1 : 0))); for (let v = Math.ceil(XA.lo / a.st - 1e-9) * a.st; v <= XA.hi + a.st * 1e-6; v += a.st) m += L(xAt(v), y1, xAt(v), y1 + fs * .3, AXIS) + T(xAt(v), y1 + fs * 1.45, show(Math.abs(v) < a.st * 1e-9 ? 0 : v, "plain", d), { c: FAINT }); }
+  else if (lying) labels.forEach((l, i) => { m += T(x0 - fs * .6, y0 + (y1 - y0) / labels.length * (i + .5) + fs * .35, cut(l, x0 - yT - fs * 1.2), { a: "end" }); });
+  else cats.forEach((c, i) => { const y = y1 + fs * 1.45; if (slant) m += T(mid(i) + fs * .3, y1 + fs * 1.1, cut(c, fs * 13), { a: "end", r: -35 }); else (lines > 1 ? wrap(c, slot - fs * .4) : [c]).forEach((t, k) => { m += T(mid(i), y + k * fs * 1.15, t); }); });
 
-  /* ---- scatter ---- */
-  if (s.kind === "scatter"){
-    const padL = 46 + ytW, padB = 26 + xtH, padR = 10 + legW, padT = titleH + 8;
-    const pw = Math.max(20, s.w - padL - padR), ph = Math.max(20, s.h - padT - padB);
-    const xs = D.labels.map((l,i)=>{ const v = parseFloat(l); return isNaN(v) ? i : v; });
-    const flat = D.vals.flat().filter(Number.isFinite);
-    const ax = niceAxis(Math.min(...xs), Math.max(...xs));
-    const ay = niceAxis(Math.min(...flat), Math.max(...flat));
-    const xOf = v => padL + (v - ax.min)/(ax.max - ax.min)*pw;
-    const yOf = v => padT + ph - (v - ay.min)/(ay.max - ay.min)*ph;
-    for (let v=ay.min; v<=ay.max+1e-9; v+=ay.step)
-      m += `<line x1="${padL}" y1="${yOf(v)}" x2="${padL+pw}" y2="${yOf(v)}" stroke="#EAECF2"/>`+
-           `<text x="${padL-6}" y="${yOf(v)}" text-anchor="end" dominant-baseline="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">${fv(v)}</text>`;
-    for (let v=ax.min; v<=ax.max+1e-9; v+=ax.step)
-      m += `<line x1="${xOf(v)}" y1="${padT}" x2="${xOf(v)}" y2="${padT+ph}" stroke="#F2F3F7"/>`+
-           `<text x="${xOf(v)}" y="${padT+ph+14}" text-anchor="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">${fv(v)}</text>`;
-    m += `<rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="#B9C0CE"/>`;
-    m += `<clipPath id="cclip${s.id}"><rect x="${padL}" y="${padT}" width="${pw}" height="${ph}"/></clipPath>`;
-    const r2s = [];
-    D.vals.forEach((series,si)=>{
-      series.forEach((v,i)=>{ if (Number.isFinite(v)){
-        m += `<circle cx="${xOf(xs[i] ?? i)}" cy="${yOf(v)}" r="3.4" fill="${CHART_COLORS[si%8]}" fill-opacity=".85"/>`;
-        if (dLab) dl(xOf(xs[i] ?? i), yOf(v)-7, v);
-      }});
-      if (trendOn && series.length > 1){
-        const reg = linreg(series, xs.slice(0, series.length));
-        r2s[si] = reg.r2;
-        m += `<line clip-path="url(#cclip${s.id})" x1="${xOf(ax.min)}" y1="${yOf(reg.b + reg.m*ax.min)}" x2="${xOf(ax.max)}" y2="${yOf(reg.b + reg.m*ax.max)}" stroke="${CHART_COLORS[si%8]}" stroke-width="1.6" stroke-dasharray="6 4" opacity=".85"/>`;
-      }
-    });
-    if (showLeg) drawLegend(D.names, padT + 8, r2s);
-    axisTitles(padL, padT, pw, ph);
-    return m;
-  }
+  /* the numbers */
+  const cap = fs * .32, err = (x, a, b, c, flat) => flat ? L(a, x, b, x, c, 1.4) + L(a, x - cap, a, x + cap, c, 1.4) + L(b, x - cap, b, x + cap, c, 1.4) : L(x, a, x, b, c, 1.4) + L(x - cap, a, x + cap, a, c, 1.4) + L(x - cap, b, x + cap, b, c, 1.4);
+  const peak = Array(n).fill(y1), up = (i, y) => { peak[i] = Math.min(peak[i], y); };
+  if (hist) { hist.c.forEach((c, i) => { const a = xAt(hist.a.lo + i * hist.a.st), b = xAt(hist.a.lo + (i + 1) * hist.a.st); m += `<rect x="${f1(a + .5)}" y="${f1(V(c))}" width="${f1(Math.max(1, b - a - 1))}" height="${f1(Math.max(0, y1 - V(c)))}" fill="${col(0)}"/>`; if (s.dataLabels && c) m += T((a + b) / 2, V(c) - fs * .35, String(c), { z: fs * .9 }); });
+    if (s.curve) { const d = density(hist.v), k = hist.v.length * hist.a.st; m += `<path d="M${d.map(p => f1(xAt(p[0])) + "," + f1(V(p[1] * k))).join("L")}" fill="none" stroke="${mix(col(1), "#000000", .1)}" stroke-width="2"/>`; } }
+  else if (sideways) { const bw = Math.min(slot * .62, fs * 7), dens = kind === "violin" ? G.map(g => density(g.v)) : null, most = dens ? Math.max(...dens.flat().map(p => p[1])) : 1;
+    G.forEach((g, i) => { const x = mid(i), c = col(s.oneColour ? 0 : i), b = boxOf(g.v); up(i, V(Math.max(...g.v)));
+      if (dens) { const own = s.same ? Math.max(...dens[i].map(p => p[1])) : most, P = dens[i].map(p => [p[1] / own * bw / 2, V(p[0])]); m += `<path d="M${P.map(p => f1(x + p[0]) + "," + f1(p[1])).join("L")}L${[...P].reverse().map(p => f1(x - p[0]) + "," + f1(p[1])).join("L")}Z" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="1.4"/>`; }
+      if (s.points) g.v.forEach((v, k) => { m += `<circle cx="${f1(x + shift(k + i * 97) * bw * (dens ? .34 : .6))}" cy="${f1(V(v))}" r="${f1(fs * .17)}" fill="${c}" fill-opacity=".55"/>`; });
+      if (dens) m += L(x, V(b.lo), x, V(b.hi), mix(c, "#000000", .35), 1.2) + `<rect x="${f1(x - bw * .055)}" y="${f1(V(b.q3))}" width="${f1(bw * .11)}" height="${f1(Math.max(1, V(b.q1) - V(b.q3)))}" fill="${mix(c, "#000000", .35)}"/><circle cx="${f1(x)}" cy="${f1(V(b.med))}" r="${f1(fs * .24)}" fill="#fff" stroke="${mix(c, "#000000", .35)}" stroke-width="1.2"/>`;
+      else m += err(x, V(b.lo), V(b.q1), c) + err(x, V(b.hi), V(b.q3), c) + `<rect x="${f1(x - bw / 2)}" y="${f1(V(b.q3))}" width="${f1(bw)}" height="${f1(Math.max(1, V(b.q1) - V(b.q3)))}" fill="${mix("#FFFFFF", c, s.points ? .12 : .28)}" fill-opacity="${s.points ? .55 : 1}" stroke="${c}" stroke-width="1.5"/>` + L(x - bw / 2, V(b.med), x + bw / 2, V(b.med), mix(c, "#000000", .25), 2.4) + (s.points ? "" : b.out.map(o => `<circle cx="${f1(x)}" cy="${f1(V(o))}" r="${f1(fs * .22)}" fill="none" stroke="${c}" stroke-width="1.3"/>`).join(""));
+      if (s.dataLabels) m += T(x + bw / 2 + fs * .3, V(b.med) + fs * .3, num(b.med), { a: "start", z: fs * .9 }); }); }
+  else if (kind === "bar" || lying) { const step = lying ? (y1 - y0) / labels.length : slot, gw = step * .72, bw = Math.min(gw / list.length, fs * 6), all = bw * list.length;
+    list.forEach((o, k) => o.v.forEach((v, i) => { if (!ok(v)) return; const c = s.oneColour === false && list.length === 1 ? col(i) : col(k), p = (lying ? y0 + step * (i + .5) : mid(i)) - all / 2 + k * bw, a = Math.min(V(v), zero), b = Math.max(V(v), zero), gap = list.length > 1 ? Math.min(2, bw * .12) : 0, w = Math.max(1, bw - gap), e = o.e?.[i] || 0, x = p + w / 2;
+      m += lying ? `<rect x="${f1(a)}" y="${f1(p)}" width="${f1(Math.max(.5, b - a))}" height="${f1(w)}" fill="${c}"/>` : `<rect x="${f1(p)}" y="${f1(a)}" width="${f1(w)}" height="${f1(Math.max(.5, b - a))}" fill="${c}"/>`;
+      if (s.points && o.raw) o.raw[i].forEach((q, j) => { const d = shift(j + i * 31) * w * .5; m += `<circle cx="${f1(lying ? V(q) : x + d)}" cy="${f1(lying ? x + d : V(q))}" r="${f1(fs * .18)}" fill="#fff" stroke="${INK}" stroke-width=".9"/>`; });
+      if (e) m += err(x, V(v - e), V(v + e), mix(c, "#000000", .55), lying); const edge = V(v >= 0 ? v + e : v - e); if (!lying) up(i, Math.min(edge, zero));
+      if (s.dataLabels) m += lying ? T(edge + (v >= 0 ? fs * .35 : -fs * .35), x + fs * .33, num(v), { a: v >= 0 ? "start" : "end", z: fs * .9 }) : T(x, v >= 0 ? edge - fs * .35 : edge + fs, num(v), { z: Math.min(fs * .9, Math.max(fs * .6, w / Math.max(.1, wide(num(v), 1)))) }); if (s.dataLabels && !lying && v >= 0) up(i, edge - fs * 1.2); })); }
+  else if (kind === "stacked") { const bw = Math.min(slot * .66, fs * 7); labels.forEach((_, i) => { let p = 0, q = 0; const sum = list.reduce((a, o) => a + Math.abs(ok(o.v[i]) ? o.v[i] : 0), 0) || 1; list.forEach((o, k) => { let v = o.v[i]; if (!ok(v) || !v) return; const raw = v; if (s.pct) v = Math.abs(v) / sum * 100; const a = v > 0 ? p : q, b = a + v; v > 0 ? p = b : q = b; const ya = V(Math.max(a, b)), h = Math.abs(V(a) - V(b)), t = s.pct ? Math.round(v) + "%" : num(raw); m += `<rect x="${f1(mid(i) - bw / 2)}" y="${f1(ya)}" width="${f1(bw)}" height="${f1(Math.max(.5, h))}" fill="${col(k)}" stroke="#fff" stroke-width=".8"/>`; if (s.dataLabels && h > fs * 1.2 && wide(t, fs * .9) < bw - 2) m += T(mid(i), ya + h / 2 + fs * .32, t, { z: fs * .9, c: on(col(k)) }); }); up(i, V(p)); if (s.dataLabels && !s.pct && p) m += T(mid(i), V(p) - fs * .35, num(p), { z: fs * .9, b: 600 }); }); }
+  else if (kind === "dot") { const g = Math.min(slot * .6, list.length * fs * 1.6); list.forEach((o, k) => o.v.forEach((v, i) => { if (!ok(v)) return; const x = mid(i) + (list.length > 1 ? (k / (list.length - 1) - .5) * g : 0), e = o.e?.[i] || 0; if (o.raw && s.points) o.raw[i].forEach((q, j) => { m += `<circle cx="${f1(x + shift(j + i * 31) * fs)}" cy="${f1(V(q))}" r="${f1(fs * .17)}" fill="${col(k)}" fill-opacity=".4"/>`; }); if (e) m += err(x, V(v - e), V(v + e), col(k)); m += mark(s.marks === false ? 0 : k, x, V(v), fs * .4, col(k)); up(i, V(v + e)); if (s.dataLabels) m += T(x + fs * .6, V(v) + fs * .3, num(v), { a: "start", z: fs * .9 }); })); }
+  else { const id = "ch" + s.id, px = i => numeric ? xAt(X[i]) : mid(i); m += `<clipPath id="${id}"><rect x="${f1(x0 - 1)}" y="${f1(y0 - 1)}" width="${f1(x1 - x0 + 2)}" height="${f1(y1 - y0 + 2)}"/></clipPath>`; const ends = [];
+    list.forEach((o, k) => { const c = col(k), runs = []; let run = null; const order = o.v.map((_, i) => i); if (numeric && kind !== "scatter") order.sort((a, b) => X[a] - X[b]); for (const i of order) { if (ok(o.v[i])) { if (!run) runs.push(run = []); run.push([px(i), V(o.v[i]), i]); } else if (!s.join) run = null; }
+      if (kind === "scatter") { runs.flat().forEach(p => { const e = o.e?.[p[2]]; if (e) m += err(p[0], V(o.v[p[2]] - e), V(o.v[p[2]] + e), c); m += mark(s.marks === false ? 0 : k, p[0], p[1], fs * .32, c).replace("<", '<g fill-opacity=".82"><') + "</g>"; }); }
+      else for (const P of runs) { const d = P.map(p => f1(p[0]) + "," + f1(p[1])).join("L");
+        if (o.e && s.band !== false) m += `<path clip-path="url(#${id})" d="M${P.map(p => f1(p[0]) + "," + f1(V(o.v[p[2]] + o.e[p[2]]))).join("L")}L${[...P].reverse().map(p => f1(p[0]) + "," + f1(V(o.v[p[2]] - o.e[p[2]]))).join("L")}Z" fill="${c}" fill-opacity=".18"/>`;
+        else if (o.e) P.forEach(p => { const e = o.e[p[2]]; if (e) m += err(p[0], V(o.v[p[2]] - e), V(o.v[p[2]] + e), c); });
+        if (kind === "area" && P.length > 1) m += `<path d="M${d}L${f1(P[P.length - 1][0])},${f1(zero)}L${f1(P[0][0])},${f1(zero)}Z" fill="${c}" fill-opacity=".16"/>`;
+        m += `<path d="M${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.marks === false || !DASH[k % 4] ? "" : ` stroke-dasharray="${DASH[k % 4]}"`}/>`; if (s.marks !== false && P.length <= 24 || P.length === 1) m += P.map(p => mark(k, p[0], p[1], fs * .27, c)).join(""); }
+      if (s.dataLabels) runs.flat().forEach(p => { m += T(p[0], p[1] - fs * .7, num(o.v[p[2]]), { z: fs * .9 }); }); runs.flat().forEach(p => { if (!numeric) up(p[2], p[1]); });
+      const g = s.trend ? fit(o.v, X || o.v.map((_, i) => i)) : null; if (g) { const a = numeric ? XA.lo : 0, b = numeric ? XA.hi : o.v.length - 1, yl = v => y1 - at(v) * (y1 - y0); m += `<g clip-path="url(#${id})">` + L(numeric ? xAt(a) : mid(a), yl(g.b + g.m * a), numeric ? xAt(b) : mid(b), yl(g.b + g.m * b), mix(c, "#000000", .15), 1.5, "5 4") + "</g>"; }
+      const last = runs.length && runs[runs.length - 1].slice(-1)[0]; if (last) ends.push({ x: last[0], y: last[1], k }); });
+    if (s.diag && numeric) m += L(xAt(XA.lo), V(XA.lo), xAt(XA.hi), V(XA.hi), AXIS, 1.2, "4 4");
+    if (place === "ends") { ends.sort((a, b) => a.y - b.y); let y = -1e9; for (const e of ends) { y = Math.max(e.y, y + fs * 1.25); m += T(e.x + fs * .7, y + fs * .35, cut(say(e.k), W - e.x - fs, fs, 600), { a: "start", b: 600, c: mix(col(e.k), "#000000", light(col(e.k)) > .3 ? .35 : 0) }); } } }
 
-  /* ---- bar / stacked / line / area / histogram (shared vertical axes) ---- */
-  const padL = 40 + ytW, padB = 24 + xtH, padR = 8 + legW, padT = titleH + 6;
-  const pw = Math.max(20, s.w - padL - padR), ph = Math.max(20, s.h - padT - padB);
-  let all;
-  if (s.kind === "stacked"){
-    all = [];
-    D.labels.forEach((_,i)=>{
-      let p = 0, ng = 0;
-      D.vals.forEach(se => { const v = se[i]; if (!isFinite(v)) return; if (v >= 0) p += v; else ng += v; });
-      all.push(p, ng);
-    });
-  } else all = D.vals.flat();
-  let vmax = Math.max(0, ...all), vmin = Math.min(0, ...all);
-  if (vmax === vmin) vmax = vmin + 1;
-  const span = vmax - vmin;
-  const nice = Math.pow(10, Math.floor(Math.log10(span/4)));
-  const step = [1,2,2.5,5,10].map(k=>k*nice).find(st => span/st <= 5.5) || nice*10;
-  vmin = Math.floor(vmin/step)*step; vmax = Math.ceil(vmax/step)*step;
-  const yOf = v => padT + ph - (v - vmin)/(vmax - vmin)*ph;
-  for (let v=vmin; v<=vmax+1e-9; v+=step){
-    const y = yOf(v);
-    m += `<line x1="${padL}" y1="${y}" x2="${padL+pw}" y2="${y}" stroke="#EAECF2"/>`+
-         `<text x="${padL-6}" y="${y}" text-anchor="end" dominant-baseline="middle" font-family="${F}" font-size="9.5" fill="#8B93A5">${fv(v)}</text>`;
-  }
-  const n = D.labels.length, slot = pw/n;
-  D.labels.forEach((lb,i)=>{
-    m += `<text x="${padL + slot*(i+.5)}" y="${padT+ph+14}" text-anchor="middle" font-family="${F}" font-size="10" fill="#4A5160">${escXml(truncToWidth(lb, slot-4, "10px "+F))}</text>`;
-  });
-  const drawKind = s.kind === "histogram" ? "bar" : s.kind;
-  const r2s = [];
-  if (drawKind === "bar"){
-    const groupW = slot*0.7, bw = groupW/D.vals.length;
-    D.vals.forEach((series,si)=>{
-      series.forEach((v,i)=>{
-        const x = padL + slot*(i+.5) - groupW/2 + si*bw;
-        const y0 = yOf(Math.max(0,v)), y1 = yOf(Math.min(0,v));
-        m += `<rect x="${x}" y="${y0}" width="${Math.max(1,bw-2)}" height="${Math.max(1,y1-y0)}" rx="2" fill="${CHART_COLORS[si%8]}"/>`;
-        if (dLab) dl(x + Math.max(1,bw-2)/2, v >= 0 ? y0-3 : y1+9, v);
-      });
-    });
-  } else if (drawKind === "stacked"){
-    const bw = slot*0.62;
-    D.labels.forEach((lb,i)=>{
-      let accP = 0, accN = 0;
-      D.vals.forEach((se,si)=>{
-        const v = se[i];
-        if (!isFinite(v) || v === 0) return;
-        const from = v > 0 ? accP : accN, to = from + v;
-        const y0 = yOf(Math.max(from,to)), y1 = yOf(Math.min(from,to));
-        m += `<rect x="${padL + slot*(i+.5) - bw/2}" y="${y0}" width="${Math.max(1,bw)}" height="${Math.max(1,y1-y0)}" fill="${CHART_COLORS[si%8]}" stroke="#fff" stroke-width="1"/>`;
-        if (dLab && (y1-y0) >= 13 && bw >= 24)
-          m += `<text x="${padL + slot*(i+.5)}" y="${(y0+y1)/2+3}" text-anchor="middle" font-family="${F}" font-size="9" font-weight="600" fill="#fff">${escXml(fv(v))}</text>`;
-        if (v > 0) accP = to; else accN = to;
-      });
-      if (dLab && accP > 0) dl(padL + slot*(i+.5), yOf(accP)-4, accP);
-    });
-  } else { // line / area
-    const base = yOf(Math.max(vmin, Math.min(vmax, 0)));
-    if (trendOn) m += `<clipPath id="cclip${s.id}"><rect x="${padL}" y="${padT}" width="${pw}" height="${ph}"/></clipPath>`;
-    D.vals.forEach((series,si)=>{
-      const pts = series.map((v,i)=>[padL + slot*(i+.5), yOf(v)]);
-      if (drawKind === "area" && pts.length > 1)
-        m += `<polygon points="${pts.map(p=>p.join(",")).join(" ")} ${pts[pts.length-1][0]},${base} ${pts[0][0]},${base}" fill="${CHART_COLORS[si%8]}" opacity="0.16"/>`;
-      m += `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${CHART_COLORS[si%8]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      m += pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="${CHART_COLORS[si%8]}" stroke-width="2"/>`).join("");
-      if (dLab) pts.forEach((p,i)=>dl(p[0], p[1]-8, series[i]));
-      if (trendOn && series.length > 1){
-        const reg = linreg(series, series.map((_,i)=>i));
-        r2s[si] = reg.r2;
-        m += `<line clip-path="url(#cclip${s.id})" x1="${pts[0][0]}" y1="${yOf(reg.b)}" x2="${pts[pts.length-1][0]}" y2="${yOf(reg.b + reg.m*(series.length-1))}" stroke="${CHART_COLORS[si%8]}" stroke-width="1.6" stroke-dasharray="6 4" opacity=".85"/>`;
-      }
-    });
-  }
-  m += `<line x1="${padL}" y1="${yOf(vmin)}" x2="${padL+pw}" y2="${yOf(vmin)}" stroke="#B9C0CE"/>`;
-  if (yOf(0) < yOf(vmin)-0.5) m += `<line x1="${padL}" y1="${yOf(0)}" x2="${padL+pw}" y2="${yOf(0)}" stroke="#B9C0CE"/>`;
-  if (showLeg) drawLegend(D.names, padT + 8, r2s);
-  axisTitles(padL, padT, pw, ph);
+  /* the axis, a line of reference, brackets of significance */
+  m += lying ? L(zero, y0, zero, y1, AXIS) : L(x0, y1, x1, y1, AXIS) + (A.lo < 0 && !log ? L(x0, V(0), x1, V(0), AXIS) : "");
+  if (ok(parseFloat(s.ref))) { const v = V(num0(s.ref)); m += lying ? L(v, y0, v, y1, SOFT, 1.3, "5 4") : L(x0, v, x1, v, SOFT, 1.3, "5 4"); if (s.refText) m += lying ? T(v + fs * .3, y0 + fs * .6, s.refText, { a: "start", z: fs * .9 }) : T(x1 - 2, v - fs * .4, s.refText, { a: "end", z: fs * .9 }); }
+  if (room) { const put = []; sig.map(q => ({ ...q, i: cats.indexOf(q.a), j: cats.indexOf(q.b) })).filter(q => q.i >= 0 && q.j >= 0 && q.i !== q.j).sort((a, b) => Math.abs(a.i - a.j) - Math.abs(b.i - b.j)).forEach(q => { const i = Math.min(q.i, q.j), j = Math.max(q.i, q.j); let y = Math.min(...peak.slice(i, j + 1)) - fs * 1; for (const o of put) if (o.i < j + .1 && o.j > i - .1 && Math.abs(o.y - y) < fs * 1.6 || o.i <= j && o.j >= i && y > o.y - fs * 1.6) y = o.y - fs * 1.7; put.push({ i, j, y }); const g = fs * .35; m += `<path d="M${f1(mid(i) + 2)},${f1(y + g)}V${f1(y)}H${f1(mid(j) - 2)}V${f1(y + g)}" fill="none" stroke="${SOFT}" stroke-width="1.1"/>` + T((mid(i) + mid(j)) / 2, y - (/^\*+$/.test(q.t) ? -fs * .15 : fs * .3), q.t, { b: 600, c: INK }); }); }
+  if (s.xTitle) m += T((x0 + x1) / 2, H - fs * .6, s.xTitle, { b: 600 });
+  if (s.yTitle) m += T(fs * 1.1, (y0 + y1) / 2, s.yTitle, { b: 600, r: -90 });
   return m;
 }
+root.FCChart = { draw, series, groups, steps, show, density, PALETTES, KINDS, HAS_AXES, HAS_ERROR, t95, mix, light, on };
+})(typeof window !== "undefined" ? window : globalThis);
+const FCChart = window.FCChart;
+/* ===== end FCChart ===== */
+const chartWide = (t, z, b) => { measureCtx.font = `${b} ${z}px Inter, system-ui, sans-serif`; return measureCtx.measureText(t).width; };
+function chartMarkup(s){ return FCChart.draw(s, chartData(s), chartWide); }
+/** What a chart holds when no table of the drawing feeds it. The numbers are examples and say so by their names. */
+const CHART_SAMPLES = (() => {
+  const rnd = (n, m, d, k) => Array.from({ length:n }, (_, i) => +(m + d*(((Math.sin((i+1)*(12.9898+k))*43758.5453)%1+1)%1 + ((Math.sin((i+1)*(78.233+k))*12543.123)%1+1)%1 - 1)).toFixed(2));
+  const a = rnd(24, 82, 14, 1), b = rnd(24, 74, 18, 2), c = rnd(24, 63, 22, 3);
+  return {
+    base: [["Group","Before","After"],["Alpha","120","150"],["Beta","90","130"],["Gamma","60","80"]],
+    dot: [["Model","Score","Score sd"],["Baseline","71","2.4"],["Text only","78","1.8"],["Text and speech","84","1.5"]],
+    line: [["Epoch","Training","Validation"],["1","1.42","1.51"],["2","1.05","1.20"],["3","0.81","1.02"],["4","0.64","0.93"],["5","0.52","0.90"],["6","0.43","0.91"]],
+    scatter: [["Hours","Mark"],["1","6"],["2","8.5"],["3","8"],["4","11"],["5","12.5"],["6","12"],["7","15"],["8","16"],["9","15.5"]],
+    box: [["","Group A","Group B","Group C"], ...a.map((v, i) => [String(i+1), String(v), String(b[i]), String(c[i])])],
+    histogram: [["","Value"], ...rnd(80, 50, 34, 4).map((v, i) => [String(i+1), String(v)])],
+    confusion: [["","Joy","Anger","Neutral"],["Joy","84","5","11"],["Anger","7","76","17"],["Neutral","9","12","179"]],
+    heatmap: [["","A","B","C"],["A","1","0.42","-0.18"],["B","0.42","1","0.27"],["C","-0.18","0.27","1"]],
+    radar: [["Criterion","Ours","Earlier"],["Accuracy","5","4"],["Speed","4","3"],["Memory","3","4"],["Cost","4","4"],["Ease","5","2"]],
+    pie: [["Part","Share"],["First","46"],["Second","31"],["Third","23"]],
+  };
+})();
+const chartSample = kind => JSON.parse(JSON.stringify(CHART_SAMPLES[{ violin:"box", area:"line", donut:"pie" }[kind] || kind] || CHART_SAMPLES.base));
+const sheetOf = data => ({ data, headerRow:true, colW:data[0].map((_, i) => i ? 78 : 104) });
+/** The table editor works on tables. A chart with its own numbers lends them to it. */
+function editChartData(c){
+  const t = c.tableId != null ? state.shapes.find(x => x.id === c.tableId && x.type === "table") : null;
+  if (t) return openTableEditor(t);
+  if (!c.sheet){ const D = c.snapshot, q = D && D.labels ? [["", ...D.names], ...D.labels.map((l, i) => [String(l), ...D.vals.map(v => v[i] == null ? "" : String(v[i]))])] : chartSample(c.kind); c.sheet = sheetOf(q); }
+  openTableEditor({ ...c.sheet, type:"table", id:c.id, x:c.x, y:c.y, w:c.w, h:c.h, ofChart:c.id });
+}
+/** Rows of a CSV or a copied table. The mark between cells is found: comma, semicolon or tab. With semicolons, 0,85 is a number. */
+function readRows(text){
+  const src = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"), first = src.split("\n", 1)[0].replace(/"[^"]*"/g, ""), n = m => first.split(m).length;
+  const m = n("\t") > 1 ? "\t" : n(";") > n(",") ? ";" : ",", rows = []; let cur = "", q = false, out = [];
+  for (let i = 0; i < src.length; i++){ const ch = src[i];
+    if (q){ if (ch === '"'){ if (src[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"' && !cur) q = true; else if (ch === m){ out.push(cur); cur = ""; } else if (ch === "\n"){ out.push(cur); rows.push(out); out = []; cur = ""; } else cur += ch; }
+  if (cur !== "" || out.length){ out.push(cur); rows.push(out); }
+  const full = rows.filter(r => r.some(c => c.trim() !== "")), w = Math.max(0, ...full.map(r => r.length));
+  return full.map(r => Array.from({ length:w }, (_, i) => { const t = (r[i] ?? "").trim(); return m !== "," && /^[-+]?\d+,\d+$/.test(t) ? t.replace(",", ".") : t; }));
+}
+
+/* ---- a table or a chart that follows a CSV file ----
+   The browser gives a handle to the file the person chose. It is kept on this computer only; the drawing keeps the name. */
+const CSV_MOST = 3000;
+const csvSeen = new Map();
+async function csvLink(id){
+  let h = null, f = null;
+  if (window.showOpenFilePicker){ try { [h] = await showOpenFilePicker({ types:[{ description:"Table", accept:{ "text/csv":[".csv", ".tsv", ".txt"] } }] }); f = await h.getFile(); } catch (e){ if (e.name === "AbortError") return; h = null; } }
+  if (!f) f = await new Promise(res => { const i = document.createElement("input"); i.type = "file"; i.accept = ".csv,.tsv,.txt"; i.onchange = () => res(i.files[0]); i.click(); });
+  if (!f) return;
+  const s = byId(id); if (!s) return;
+  if (h) await DB.put("kv", h, "csv:" + f.name);
+  pushHistory(); csvPut(s, f.name, readRows(await f.text()), f.lastModified); renderAll();
+  toast(`${f.name}: ${(s.type === "table" ? s : s.sheet).data.length - 1} rows${h ? ". Changes of the file are read when you come back to this window" : ""}`);
+}
+function csvPut(s, name, rows, when){
+  if (rows.length < 2 || rows[0].length < 2){ toast("This file has no table with two columns or more"); return false; }
+  const cut = rows.length > CSV_MOST + 1; if (cut){ rows = rows.slice(0, CSV_MOST + 1); toast(`Only the first ${CSV_MOST} rows are used`); }
+  if (s.type === "table"){ const h = s.h/Math.max(1, s.data.length); s.data = rows; if (s.colW.length !== rows[0].length) s.colW = rows[0].map((_, i) => i ? 78 : 104); s.h = Math.round(h*rows.length); s.headerRow = true; }
+  else { s.sheet = sheetOf(rows); s.tableId = null; }
+  s.csv = name; csvSeen.set(name, when); return true;
+}
+async function csvAgain(s, ask){
+  const h = await DB.get("kv", "csv:" + s.csv); if (!h){ if (ask) csvLink(s.id); return false; }
+  try {
+    if ((ask ? await h.requestPermission({ mode:"read" }) : await h.queryPermission({ mode:"read" })) !== "granted") return false;
+    const f = await h.getFile(); if (!ask && csvSeen.get(s.csv) === f.lastModified) return false;
+    const rows = readRows(await f.text()), old = JSON.stringify(s.type === "table" ? s.data : s.sheet?.data), same = JSON.stringify(rows) === old; csvSeen.set(s.csv, f.lastModified);
+    if (same){ if (ask) toast(`${s.csv} has not changed`); return false; }
+    pushHistory(); const all = state.shapes.filter(q => q.csv === s.csv); all.forEach(q => csvPut(q, s.csv, rows, f.lastModified)); renderAll(); toast(`Read again: ${s.csv}`); return true;
+  } catch (e){ if (ask) toast(`${s.csv} cannot be read. Was it moved?`); return false; }
+}
+window.addEventListener("focus", () => { if (dragCtx || editorActive || sheetShape) return; for (const n of new Set(state.shapes.filter(q => q.csv).map(q => q.csv))) csvAgain(state.shapes.find(q => q.csv === n), false); });
 
 /* --- spreadsheet editor modal --- */
 let sheetShape = null, wd = null, wColW = null, wHeader = true, sheetFocusCol = 0, sheetFocusRow = 0;
@@ -10288,20 +10332,8 @@ $("#csvInput").addEventListener("change", e => {
   const fr = new FileReader();
   fr.onload = () => {
     readGrid(); sheetSnapshot(); wSelRows.clear(); wSelCols.clear();
-    // light CSV parse with quote support
-    const rows = [], row = [], src = fr.result.replace(/\r/g,"");
-    let cur = "", inQ = false, out = [];
-    for (let i=0; i<src.length; i++){
-      const ch = src[i];
-      if (inQ){ if (ch === '"'){ if (src[i+1] === '"'){ cur+='"'; i++; } else inQ = false; } else cur += ch; }
-      else if (ch === '"') inQ = true;
-      else if (ch === ","){ out.push(cur); cur = ""; }
-      else if (ch === "\n"){ out.push(cur); rows.push(out); out = []; cur = ""; }
-      else cur += ch;
-    }
-    if (cur !== "" || out.length){ out.push(cur); rows.push(out); }
-    const maxC = Math.max(...rows.map(r=>r.length));
-    wd = rows.map(r=>{ while (r.length<maxC) r.push(""); return r; });
+    wd = readRows(fr.result).slice(0, CSV_MOST + 1); if (!wd.length){ toast("This file is empty"); return; }
+    const maxC = wd[0].length;
     wColW = Array.from({length:maxC},(_,i)=> i===0?96:78);
     buildSheetGrid();
     toast("CSV imported: "+wd.length+" rows × "+maxC+" columns");
@@ -10313,6 +10345,10 @@ function applySheet(){
   readGrid();
   pushHistory();
   const s = sheetShape;
+  if (s.ofChart != null){      // the numbers of a chart that has no table on the drawing
+    const c = byId(s.ofChart); if (!c) return;
+    c.sheet = { data:wd.map(r=>[...r]), headerRow:$("#sheetHeader").checked, colW:[...wColW] }; renderAll(); return;
+  }
   const oldRows = s.data.length || 1, oldSum = s.colW.reduce((a,b)=>a+b,0) || 1;
   s.data = wd.map(r=>[...r]); s.colW = [...wColW]; s.headerRow = $("#sheetHeader").checked;
   const rowH = s.h/oldRows;
@@ -10388,8 +10424,8 @@ function renderSheetStats(){
     const cs = makeShape({ t:"chart", kind:"heatmap", tableId:null, title:"Correlation (Pearson r)", w, h },
                          anchor ? anchor.x + anchor.w/2 : 300,
                          anchor ? anchor.y + anchor.h + 40 + h/2 : 300);
-    cs.snapshot = { labels:[...names], names:[...names], vals };
-    cs.vFmt = "plain";
+    cs.sheet = sheetOf([["", ...names], ...names.map((n, r) => [n, ...vals.map(v => String(v[r]))])]);
+    cs.vFmt = "plain"; cs.dec = "2";
     state.shapes.push(cs);
     renderAll(); toast("Correlation heatmap added to the canvas");
   });
@@ -10414,7 +10450,8 @@ $("#insertChartBtn").onclick = () => {
   const t = sheetShape;
   applySheet();
   const kind = $("#chartKind").value;
-  const s = makeShape({ t:"chart", kind, tableId: t.id, w: 330, h: 230 }, t.x + t.w + 200, t.y + 115);
+  const own = t.ofChart != null ? byId(t.ofChart) : null;
+  const s = makeShape({ t:"chart", kind, tableId: own ? null : t.id, w: 330, h: 230, data: own ? JSON.parse(JSON.stringify(own.sheet.data)) : undefined }, t.x + t.w + 200, t.y + 115);
   pushHistory(); state.shapes.push(s);
   sel = new Set([s.id]); selConn = null;
   closeTableEditor(); renderAll();
@@ -23080,15 +23117,95 @@ function letterFxUnavailableNote(shapes){
   </div>`;
 }
 
+const csvRow = s => `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-csv title="Take the numbers from a file. FlowCraft reads it again when it changes">${s.csv ? "Another CSV…" : "Take a CSV file…"}</button>${s.csv ? `<button class="stbtn" style="flex:1;justify-content:center" data-csv-again title="${escXml(s.csv)}">Read again</button>` : ""}</div>${s.csv ? `<div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">Follows <b>${escXml(s.csv)}</b> <button class="lb" data-csv-off title="Keep the numbers, forget the file">✕</button></span></div>` : ""}`;
+function wireCsvRow(s){
+  fmt.querySelector("[data-csv]").onclick = () => csvLink(s.id);
+  const g = fmt.querySelector("[data-csv-again]"), o = fmt.querySelector("[data-csv-off]"); if (g) g.onclick = () => csvAgain(s, true); if (o) o.onclick = () => { pushHistory(); delete s.csv; renderAll(); };
+}
+/** The panel of a chart. Only what the chosen kind can use is shown. */
+function chartPanel(s){
+  const K = s.kind, D = chartData(s) || { labels:[], names:[], vals:[] }, tables = state.shapes.filter(q => q.type === "table"), axes = FCChart.HAS_AXES.includes(K), errs = FCChart.HAS_ERROR.includes(K);
+  const pick = (k, l, list, v) => `<div class="frow"><label>${l}</label><select class="fsel" data-c2="${k}">${list.map(([a, b]) => `<option value="${escXml(a)}"${String(v ?? list[0][0]) === String(a) ? " selected" : ""}>${escXml(b)}</option>`).join("")}</select></div>`;
+  const tick = (k, l, v) => `<div class="frow"><label class="checkline"><input type="checkbox" data-c2="${k}"${v ? " checked" : ""}> ${l}</label></div>`;
+  const text = (k, l, ph = "") => `<div class="frow"><label>${l}</label><input class="fnum" style="width:124px" data-c2="${k}" value="${escXml(s[k] ?? "")}" placeholder="${ph}"></div>`;
+  const rows = new Set(D.labels.map(String)), again = rows.size < D.labels.length, whole = ["box","violin","histogram","heatmap","confusion"].includes(K), many = ["pie","donut"].includes(K) ? D.labels.length : ["box","violin"].includes(K) ? FCChart.groups(D).length : FCChart.series(D, s).list.length;
+  const now = i => Array.isArray(s.colors) && s.colors[i] || (FCChart.PALETTES[s.pal] || FCChart.PALETTES.classic).list[i % 8];
+  fmt.innerHTML = `
+  <div class="fsec"><h4>Chart</h4>
+    ${pick("kind", "Type", FCChart.KINDS, K)}
+    <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-c2-edit>Edit the numbers…</button></div>
+    ${csvRow(s)}
+    ${tables.length ? pick("tableId", "Numbers from", [["", "This chart itself"], ...tables.map((t, i) => [t.id, `Table ${i+1}: ${String(t.data[0]?.[0] || t.data[0]?.[1] || "").slice(0, 14)} (${t.data.length}×${t.data[0]?.length || 0})`])], s.tableId ?? "") : ""}
+    ${text("title", "Title", "none")}
+    ${axes || K === "confusion" || K === "heatmap" ? text("xTitle", "Name across", K === "confusion" ? "Predicted class" : "none") + text("yTitle", "Name upward", K === "confusion" ? "True class" : "none") : ""}
+  </div>
+  <div class="fsec"><h4>Look</h4>
+    ${pick("pal", "Colours", Object.entries(FCChart.PALETTES).map(([k, p]) => [k, p.name]), s.pal || "classic")}
+    ${K !== "heatmap" && K !== "confusion" ? `<div class="frow" style="flex-wrap:wrap;gap:5px">${Array.from({ length:Math.min(8, Math.max(1, many)) }, (_, i) => `<input type="color" data-cc="${i}" value="${now(i)}" title="Colour ${i+1}" style="width:25px;height:24px;padding:1px">`).join("")}${Array.isArray(s.colors) && s.colors.length ? `<button class="lb" data-cc-off title="Back to the palette">✕</button>` : ""}</div>` : ""}
+    <div class="frow"><label>Text size</label><input class="fnum" type="number" min="4" max="60" step="0.5" data-c2="fs" value="${s.fs || 11}"><span class="val">${state.page ? (Math.round((s.fs || 11)*7.5)/10) + " pt" : ""}</span></div>
+    ${!whole ? pick("legPos", "Names of colours", [["top","Above"],["right","Beside"], ...(K === "line" || K === "area" ? [["ends","At the end of lines"]] : []), ["none","None"]], s.legend === false ? "none" : s.legPos || "top") : ""}
+    ${!["heatmap","radar","confusion"].includes(K) ? tick("dataLabels", K === "pie" || K === "donut" ? "Shares are always shown" : "Write the values", s.dataLabels) : ""}
+    ${pick("vFmt", "Numbers", [["auto","1.2k, 3M"],["plain","Plain"],["percent","With %"],["currency","With $"]], s.vFmt || "auto")}
+    ${pick("dec", "Decimals", [["auto","Automatic"],["0","0"],["1","1"],["2","2"],["3","3"]], s.dec ?? "auto")}
+    ${axes ? tick("grid", "Light lines behind", s.grid !== false) : ""}
+    ${["line","area","scatter","dot","radar"].includes(K) ? tick("marks", "A mark and a dash for each colour", s.marks !== false) : ""}
+    <div class="frow"><label>Background</label><input type="color" data-c2="fill" value="${/^#/.test(s.fill) ? s.fill : "#ffffff"}"><button class="tbtn" style="height:26px" data-c2-none title="No background" aria-label="No background">∅</button></div>
+    <div class="frow"><label>Opacity</label><input type="range" min="0.1" max="1" step="0.05" data-c2="opacity" value="${s.opacity}"><span class="val">${Math.round(s.opacity*100)}%</span></div>
+  </div>
+  ${errs || ["box","violin","confusion","histogram","stacked"].includes(K) ? `<div class="fsec"><h4>Statistics</h4>
+    ${errs ? pick("err", "Error bars", [["auto", "From a column"], ["none", "None"], ["sd", "SD of repeated rows"], ["sem", "SEM of repeated rows"], ["ci", "95% interval of them"]], s.err || "auto") + `<div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">${again ? "Some rows have the same name: they can be drawn as repetitions." : "Name a column like its values plus “sd”, “sem” or “ci”: F1, F1 sd. Or repeat the name of a row for each run."}</span></div>` : ""}
+    ${(["bar","dot"].includes(K) && again) || K === "box" || K === "violin" ? tick("points", "Show every value", s.points) : ""}
+    ${K === "line" || K === "area" ? tick("band", "Error as a band", s.band !== false) : ""}
+    ${K === "violin" ? tick("same", "All equally wide", s.same) : ""}
+    ${["line","area","scatter"].includes(K) ? tick("trend", "Straight trend, with R²", s.trend) : ""}
+    ${K === "histogram" ? `<div class="frow"><label>Columns (0: automatic)</label><input class="fnum" type="number" min="0" max="60" data-c2="bins" value="${s.bins || 0}"></div>` + tick("curve", "Smooth curve", s.curve) : ""}
+    ${K === "confusion" ? pick("norm", "Show", [["row","Share of each row"],["both","Share and number"],["count","Number"]], s.norm || "row") + tick("score", "Accuracy below", s.score !== false) : ""}
+    ${K === "stacked" ? tick("pct", "Each bar as 100%", s.pct) : ""}
+    ${["bar","dot","box","violin"].includes(K) ? text("sig", "Compare", "A - B: **") + `<div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">Draws a bracket. More than one: put ; between them.</span></div>` : ""}
+  </div>` : ""}
+  ${axes ? `<div class="fsec"><h4>Axes</h4>
+    <div class="frow"><label>From, to</label><input class="fnum" data-c2="yMin" value="${escXml(s.yMin ?? "")}" placeholder="auto"><input class="fnum" data-c2="yMax" value="${escXml(s.yMax ?? "")}" placeholder="auto"></div>
+    ${!["hbar","stacked","histogram"].includes(K) ? tick("yLog", "Steps of ten (log)", s.yLog) : ""}
+    ${K === "line" ? tick("yFree", "May start above zero", s.yFree) : ""}
+    ${K === "line" || K === "area" ? tick("xNum", "First column is a number", s.xNum) : ""}
+    ${K === "line" && s.xNum ? tick("diag", "Diagonal, as for a ROC curve", s.diag) : ""}
+    ${text("ref", "Line at", "e.g. chance 0.25")}${s.ref ? text("refText", "Its name") : ""}
+  </div>` : ""}
+  <div class="fsec"><h4>Position &amp; size</h4>
+    <div class="frow"><label>X</label><input class="fnum" type="number" data-c2="x" value="${Math.round(s.x)}"><label style="flex:0 0 auto;padding-left:6px">Y</label><input class="fnum" type="number" data-c2="y" value="${Math.round(s.y)}"></div>
+    <div class="frow"><label>W</label><input class="fnum" type="number" min="80" data-c2="w" value="${Math.round(s.w)}"><label style="flex:0 0 auto;padding-left:6px">H</label><input class="fnum" type="number" min="60" data-c2="h" value="${Math.round(s.h)}"></div>
+    <div class="frow"><label class="checkline"><input type="checkbox" data-c2="shadow" ${s.shadow ? "checked" : ""}> Drop shadow</label></div>
+  </div>`;
+  const paint = () => { paintShapes(); connLayer.innerHTML = layConns(state.conns.map(c => connMarkup(c))); renderOverlay(); };
+  fmt.querySelector("[data-c2-edit]").onclick = () => editChartData(s); wireCsvRow(s);
+  fmt.querySelector("[data-c2-none]").onclick = () => { commitPanel(); s.fill = "none"; paint(); };
+  fmt.querySelectorAll("[data-cc]").forEach(i => i.oninput = () => { commitPanel(); if (!Array.isArray(s.colors) || !s.colors.length) s.colors = Array.from({ length:8 }, (_, k) => now(k)); s.colors[+i.dataset.cc] = i.value; paint(); });
+  const off = fmt.querySelector("[data-cc-off]"); if (off) off.onclick = () => { commitPanel(); delete s.colors; paint(); renderFormat(); };
+  fmt.querySelectorAll("[data-c2]").forEach(inp => inp.addEventListener("input", () => {
+    commitPanel();
+    const k = inp.dataset.c2; let v = inp.type === "checkbox" ? inp.checked : inp.value;
+    if (["opacity","x","y","w","h","bins","fs"].includes(k)){ v = +v; if (["w","h","fs"].includes(k) && !(v > 0)) return; }
+    if (k === "tableId"){ v = inp.value === "" ? null : +inp.value; if (v === null && !s.sheet){ const D = chartData(s); s.sheet = sheetOf(D ? [["", ...D.names], ...D.labels.map((l, i) => [String(l), ...D.vals.map(q => q[i] == null ? "" : String(q[i]))])] : chartSample(K)); } }
+    if (k === "legPos") s.legend = v !== "none";
+    if (k === "pal") delete s.colors;
+    if (k === "kind" && s.sheet && !s.csv && JSON.stringify(s.sheet.data) === JSON.stringify(chartSample(K))) s.sheet = sheetOf(chartSample(v));      // untouched example numbers change with the kind
+    if (k === "ref" && !v) delete s.refText;
+    s[k] = v;
+    if (inp.type === "range" && inp.nextElementSibling) inp.nextElementSibling.textContent = Math.round(s.opacity*100) + "%";
+    paint();
+    if (["kind","tableId","pal","err","xNum","legPos"].includes(k)) renderFormat();
+  }));
+}
+
 function renderFormat(){ keepPanelScroll(() => { renderFormatBody(); applyFloatPanels(); }); }
 function renderFormatBody(){
   const shapes = [...sel].map(byId).filter(Boolean);
   const conn = selConn!=null ? state.conns.find(c=>c.id===selConn) : null;
   if (!shapes.length && !conn){
-    fmt.innerHTML = pagePanel() + `<div class="empty">Select a shape or connector to edit its style.<br><br>${connPortsOn
+    fmt.innerHTML = pagePanel() + coloursPanel() + `<div class="empty">Select a shape or connector to edit its style.<br><br>${connPortsOn
       ? `To link two shapes, take the <b style="color:var(--accent)">Arrow</b> tool (A) and drag from one to the other, or drag from a blue point.`
       : `Connector ports are off, so the outline is free for anchor editing. Press <b>L</b> to bring them back.`}</div>`;
-    wirePagePanel();
+    wirePagePanel(); wireColours();
     return;
   }
   if (conn){
@@ -23194,6 +23311,7 @@ function renderFormatBody(){
     fmt.innerHTML = `
     <div class="fsec"><h4>Table</h4>
       <div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-t="edit">Edit data…</button></div>
+      ${csvRow(s)}
       <div class="frow"><label class="checkline"><input type="checkbox" data-t="headerRow" ${s.headerRow?"checked":""}> Header row</label></div>
       <div class="frow"><label class="checkline"><input type="checkbox" data-t="stripe" ${s.stripe?"checked":""}> Zebra stripes</label></div>
       <div class="frow"><label>Header fill</label><input type="color" data-t="headerFill" value="${s.headerFill}"></div>
@@ -23207,7 +23325,7 @@ function renderFormatBody(){
       <div class="frow"><label>X</label><input class="fnum" type="number" data-t="x" value="${Math.round(s.x)}"><label style="flex:0 0 auto;padding-left:6px">Y</label><input class="fnum" type="number" data-t="y" value="${Math.round(s.y)}"></div>
       <div class="frow"><label>W</label><input class="fnum" type="number" min="40" data-t="w" value="${Math.round(s.w)}"><label style="flex:0 0 auto;padding-left:6px">H</label><input class="fnum" type="number" min="24" data-t="h" value="${Math.round(s.h)}"></div>
     </div>`;
-    fmt.querySelector("[data-t=edit]").onclick = () => openTableEditor(s);
+    fmt.querySelector("[data-t=edit]").onclick = () => openTableEditor(s); wireCsvRow(s);
     fmt.querySelectorAll("input[data-t]").forEach(inp => inp.addEventListener("input", () => {
       commitPanel();
       const k = inp.dataset.t;
@@ -23220,51 +23338,7 @@ function renderFormatBody(){
     }));
     return;
   }
-  if (isChart){
-    const tables = state.shapes.filter(x=>x.type==="table");
-    fmt.innerHTML = `
-    <div class="fsec"><h4>Chart</h4>
-      <div class="frow"><label>Type</label><select class="fsel" data-c2="kind">${CHART_KINDS.map(([v,lab])=>`<option value="${v}" ${s.kind===v?"selected":""}>${lab}</option>`).join("")}</select></div>
-      <div class="frow"><label>Source table</label><select class="fsel" data-c2="tableId">
-        <option value="">— none (snapshot) —</option>
-        ${tables.map(t=>`<option value="${t.id}" ${s.tableId===t.id?"selected":""}>Table #${t.id} (${t.data.length}×${t.data[0]?.length||0})</option>`).join("")}</select></div>
-      <div class="frow"><label>Title</label><input class="fnum" style="width:120px" data-c2="title" value="${(s.title||"").replace(/"/g,"&quot;")}" placeholder="optional"></div>
-      <div class="frow"><label class="checkline"><input type="checkbox" data-c2="legend" ${s.legend?"checked":""}> Legend</label></div>
-      ${CHART_AXIS_KINDS.includes(s.kind)?`<div class="frow"><label class="checkline"><input type="checkbox" data-c2="dataLabels" ${s.dataLabels?"checked":""}> Data labels</label></div>`:""}
-      ${s.kind!=="pie"?`<div class="frow"><label>Number format</label><select class="fsel" data-c2="vFmt">${[["auto","Auto (1.2k / 3M)"],["plain","Plain"],["percent","Percent %"],["currency","Currency $"]].map(([v,lab])=>`<option value="${v}" ${(s.vFmt||"auto")===v?"selected":""}>${lab}</option>`).join("")}</select></div>`:""}
-      ${CHART_AXIS_KINDS.includes(s.kind)?`<div class="frow"><label>X axis title</label><input class="fnum" style="width:120px" data-c2="xTitle" value="${(s.xTitle||"").replace(/"/g,"&quot;")}" placeholder="optional"></div>
-      <div class="frow"><label>Y axis title</label><input class="fnum" style="width:120px" data-c2="yTitle" value="${(s.yTitle||"").replace(/"/g,"&quot;")}" placeholder="optional"></div>`:""}
-      ${["line","area","scatter"].includes(s.kind)?`<div class="frow"><label class="checkline"><input type="checkbox" data-c2="trend" ${s.trend?"checked":""}> Trendline + R²</label></div>`:""}
-      ${s.kind==="histogram"?`<div class="frow"><label>Bins (0 = auto)</label><input class="fnum" type="number" min="0" max="40" data-c2="bins" value="${s.bins||0}"></div>`:""}
-      ${s.kind==="histogram"?`<div class="frow"><span class="val" style="text-align:left; min-width:0; flex:1">Bins are built from the first value column.</span></div>`:""}
-      <div class="frow"><label>Background</label><input type="color" data-c2="fill" value="${s.fill}"></div>
-      <div class="frow"><label>Opacity</label><input type="range" min="0.1" max="1" step="0.05" data-c2="opacity" value="${s.opacity}"><span class="val">${Math.round(s.opacity*100)}%</span></div>
-      <div class="frow"><label class="checkline"><input type="checkbox" data-c2="shadow" ${s.shadow?"checked":""}> Drop shadow</label></div>
-      ${s.tableId!=null && tables.some(t=>t.id===s.tableId) ? `<div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-c2-edit>Edit source data…</button></div>` : ""}
-    </div>
-    <div class="fsec"><h4>Position &amp; size</h4>
-      <div class="frow"><label>X</label><input class="fnum" type="number" data-c2="x" value="${Math.round(s.x)}"><label style="flex:0 0 auto;padding-left:6px">Y</label><input class="fnum" type="number" data-c2="y" value="${Math.round(s.y)}"></div>
-      <div class="frow"><label>W</label><input class="fnum" type="number" min="80" data-c2="w" value="${Math.round(s.w)}"><label style="flex:0 0 auto;padding-left:6px">H</label><input class="fnum" type="number" min="60" data-c2="h" value="${Math.round(s.h)}"></div>
-    </div>`;
-    fmt.querySelector("[data-c2-edit]")?.addEventListener("click", () => {
-      const t = state.shapes.find(x=>x.id===s.tableId && x.type==="table");
-      if (t) openTableEditor(t);
-    });
-    fmt.querySelectorAll("[data-c2]").forEach(inp => inp.addEventListener("input", () => {
-      commitPanel();
-      const k = inp.dataset.c2;
-      let v = inp.type==="checkbox" ? inp.checked : inp.value;
-      if (["opacity","x","y","w","h","bins"].includes(k)) v = +v;
-      if (k === "tableId") v = inp.value === "" ? null : +inp.value;
-      s[k] = v;
-      if (inp.type==="range" && inp.nextElementSibling) inp.nextElementSibling.textContent = Math.round(s.opacity*100)+"%";
-      paintShapes();
-      connLayer.innerHTML = layConns(state.conns.map(c=>connMarkup(c)));
-      renderOverlay();
-      if (k === "kind") renderFormat();
-    }));
-    return;
-  }
+  if (isChart){ chartPanel(s); return; }
   const isImg = shapes.every(x=>x.type==="image");
   const isEq = shapes.every(x=>x.type==="equation");
   const isTexty = shapes.every(x=>x.type==="text"||x.type==="emoji");
@@ -24311,7 +24385,9 @@ document.addEventListener("pointerdown", e => {
     if (!m.contains(e.target) && !e.target.closest("#exportBtn") && !e.target.closest("#alignBtn") && !e.target.closest("#lintBtn") && !e.target.closest("#toolsBtn") && !e.target.closest("#appsBtn")) m.classList.remove("open");
 });
 $("#pageCropChk").onchange = e => { pageCrop = e.target.checked; };
-$("#exportBtn").onclick = () => { $("#cropRow").style.display = state.page ? "" : "none"; const m=$("#exportMenu"); m.classList.contains("open")?m.classList.remove("open"):openMenu(m, $("#exportBtn")); };
+$("#exportHint").onclick = () => { $("#exportMenu").classList.remove("open"); showTab("check"); };
+$("#exportBtn").onclick = () => { try { const n = doctorRun().filter(f => f.bad).length; $("#exportHint").style.display = n ? "" : "none"; $("#exportHint").innerHTML = `⚠ ${n} ${n === 1 ? "thing is" : "things are"} hard to read <span class="hint">look</span>`; } catch (e) { $("#exportHint").style.display = "none"; }
+  $("#cropRow").style.display = state.page ? "" : "none"; const m=$("#exportMenu"); m.classList.contains("open")?m.classList.remove("open"):openMenu(m, $("#exportBtn")); };
 $("#appsBtn").onclick = () => { const m=$("#appsMenu"); m.classList.contains("open")?m.classList.remove("open"):openMenu(m, $("#appsBtn")); };
 $("#appsMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-app]"); if (!b) return;
@@ -26459,7 +26535,7 @@ ctxMenu.addEventListener("click", e => {
     case "edit":
       if (!s) break;
       if (s.type === "table") openTableEditor(s);
-      else if (s.type === "chart"){ const t = state.shapes.find(x=>x.id===s.tableId && x.type==="table"); if (t) openTableEditor(t); else toast("This chart has no linked table"); }
+      else if (s.type === "chart") editChartData(s);
       else openEditor(s);
       break;
     case "dup": duplicateSel(); break;
@@ -26591,6 +26667,235 @@ $("#sideToggle").onclick = () => {
   DB.put("kv", hidden, "sideHidden");
 };
 
+/* ===== FCColour — inlined VERBATIM from flowcraft-colour.js. Do not edit here; run
+   node tools/sync-inline.mjs after changing the module. The IIFE scope is
+   deliberate: flattening it collides with same-named helpers on the page. ===== */
+/* ============================================================
+ * flowcraft-colour.js — colours as people see them.
+ *
+ * Contrast by WCAG 2, distance and hue in OKLab (Björn Ottosson), and how a drawing looks to a
+ * colour-blind reader (Machado, Oliveira and Fernandes 2009, severity 1) or on a grey printer.
+ * No page and no state in here.
+ * ============================================================ */
+(function (root) {
+"use strict";
+const HEX = /^#[0-9a-f]{6}$/i;
+const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, gam = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
+const toLin = h => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255].map(x => lin(x / 255)); };
+const fromLin = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(1, gam(Math.max(0, v)))) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+const mul = (M, c) => M.map(r => r[0] * c[0] + r[1] * c[1] + r[2] * c[2]);
+const luminance = h => { const [r, g, b] = toLin(h); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+
+const A = [[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]], B = [[.2104542553, .793617785, -.0040720468], [1.9779984951, -2.428592205, .4505937099], [.0259040371, .7827717662, -.808675766]];
+const C = [[1, .3963377774, .2158037573], [1, -.1055613458, -.0638541728], [1, -.0894841775, -1.291485548]], D = [[4.0767416621, -3.3077115913, .2309699292], [-1.2684380046, 2.6097574011, -.3413193965], [-.0041960863, -.7034186147, 1.707614701]];
+const lab = h => mul(B, mul(A, toLin(h)).map(Math.cbrt));
+const lch = h => { const [l, a, b] = lab(h); return [l, Math.hypot(a, b), (Math.atan2(b, a) * 180 / Math.PI + 360) % 360]; };
+/** From lightness, strength and hue. What a screen cannot show is made weaker, never another hue. */
+function ofLch(l, c, h) { for (let k = 0; k < 24; k++) { const r = h * Math.PI / 180, v = mul(D, mul(C, [l, c * Math.cos(r), c * Math.sin(r)]).map(x => x ** 3)); if (v.every(x => x >= -.001 && x <= 1.001) || c < .002) return fromLin(v); c *= .92; } return fromLin([l ** 3, l ** 3, l ** 3]); }
+const apart = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+
+const SEEN = {
+  grey:   { name: "Grey, as on a black printer", m: [[.2126, .7152, .0722], [.2126, .7152, .0722], [.2126, .7152, .0722]] },
+  deutan: { name: "Without green (deuteranopia)", m: [[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]] },
+  protan: { name: "Without red (protanopia)", m: [[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]] },
+  tritan: { name: "Without blue (tritanopia)", m: [[1.255528, -.076749, -.178779], [-.078411, .930809, .147602], [.004733, .691367, .3039]] },
+};
+const seen = (h, how) => SEEN[how] ? fromLin(mul(SEEN[how].m, toLin(h))) : h;
+/** The same as an SVG filter, for the whole drawing. Linear light, as the numbers were made for. */
+const filter = how => `<feColorMatrix type="matrix" color-interpolation-filters="linearRGB" values="${SEEN[how].m.map(r => r.join(" ") + " 0 0").join(" ")} 0 0 0 1 0"/>`;
+
+/** The nearest colour of the same hue that can be read on `back`. */
+function readable(h, back, want = 4.5) {
+  if (contrast(h, back) >= want) return h; const [l, c, hue] = lch(h), dark = luminance(back) > .18;
+  for (let k = 1; k <= 40; k++) { const v = ofLch(dark ? l * (1 - k / 40) : l + (1 - l) * k / 40, dark ? c : c * (1 - k / 40), hue); if (contrast(v, back) >= want) return v; }
+  return contrast("#111318", back) > contrast("#FFFFFF", back) ? "#111318" : "#FFFFFF";
+}
+/** New colours for a drawing. Colours of one hue stay a family: a pale tint stays pale. Greys, black and white stay. `used`: [{ color, count }] → Map(old, new). */
+function restyle(used, list) {
+  const fam = [], out = new Map();
+  for (const u of [...used].sort((a, b) => b.count - a.count)) { const [l, c, h] = lch(u.color); if (c < .028 || c < .045 && l > .97) continue; let f = fam.find(q => Math.min(Math.abs(q.h - h), 360 - Math.abs(q.h - h)) < 24); if (!f) fam.push(f = { h, n: 0, all: [] }); f.n += u.count * (c > .08 ? 2 : 1); f.all.push([u.color, l, c]); }
+  fam.sort((a, b) => b.n - a.n).forEach((f, i) => { const [L, K, H] = lch(list[i % list.length]), top = f.all.reduce((a, b) => b[2] > a[2] ? b : a); for (const [old, l, c] of f.all) out.set(old.toLowerCase(), c > top[2] * .82 && Math.abs(l - top[1]) < .12 ? list[i % list.length].toUpperCase() : ofLch(l > .85 ? l : (l + L) / 2, Math.min(K * 1.1, K < .03 ? K : c * Math.min(1.25, K / Math.max(.06, top[2]))), H)); });
+  return out;
+}
+root.FCColour = { HEX, contrast, luminance, lab, lch, ofLch, apart, SEEN, seen, filter, readable, restyle };
+})(typeof window !== "undefined" ? window : globalThis);
+const FCColour = window.FCColour;
+/* ===== end FCColour ===== */
+/* ===== FCDoctor — inlined VERBATIM from flowcraft-doctor.js. Do not edit here; run
+   node tools/sync-inline.mjs after changing the module. The IIFE scope is
+   deliberate: flattening it collides with same-named helpers on the page. ===== */
+/* ============================================================
+ * flowcraft-doctor.js — looks at a drawing the way a careful reader does.
+ *
+ * examine(d) → [{ kind, bad, title, note, ids, conn, fix }]
+ *   d.shapes, d.conns   the objects of the page; a repair changes them
+ *   d.texts             what is written: { id | conn, x, y, w, h, px, color, text } in the units of the drawing
+ *   d.box(s)            the box of a shape on the page, turned or not
+ *   d.page              { x, y, w, h, bg, mm } or null;  mm: the page is measured, so text has a real size
+ *   d.images            id → width of the picture in dots
+ * `bad`: a reader will stumble. Not bad: it could be calmer. `fix` is missing where only a person can decide.
+ * ============================================================ */
+(function (root) {
+"use strict";
+const K = () => root.FCColour, cut = t => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > 26 ? t.slice(0, 25) + "…" : t; };
+const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const inside = (a, b, g = 1) => a.x >= b.x - g && a.y >= b.y - g && a.x + a.w <= b.x + b.w + g && a.y + a.h <= b.y + b.h + g;
+const BODY = q => !["text", "icon", "line", "image", "emoji", "equation"].includes(q.type), OPAQUE = q => BODY(q) && K().HEX.test(q.fill || "") && (q.opacity ?? 1) > .6 && q.fillType !== "gradient";
+const say = (n, one, more) => n + " " + (n === 1 ? one : more);
+
+function examine(d) {
+  const C = K(), out = [], S = d.shapes.filter(q => !q.hidden), at = new Map(S.map((q, i) => [q.id, i])), byId = id => S.find(q => q.id === id), box = new Map(S.map(q => [q.id, d.box(q)])), mm = d.page && d.page.mm, add = f => { out.push(f); };
+  const named = l => l.map(t => "“" + cut(t.text) + "”").slice(0, 3).join(", ") + (l.length > 3 ? " and " + (l.length - 3) + " more" : "");
+
+  /* text that is too small. On a measured page the size is real; journals ask for 6 to 7 points at least */
+  { const least = mm ? 8 : d.page ? Math.max(9, d.page.h / 50) : 9, small = d.texts.filter(t => t.px < least - .05 && t.text.trim()), own = new Map();
+    for (const t of small) { const k = t.conn != null ? "c" + t.conn : t.id; if (!own.has(k)) own.set(k, t); }
+    if (own.size) { const l = [...own.values()], m = Math.min(...l.map(t => t.px)); add({ kind: "small", bad: true, title: `${say(own.size, "text is", "texts are")} too small`, note: `${named(l)}. ${mm ? `The smallest is ${(m * .75).toFixed(1)} points; print needs 6 or more.` : `The smallest is ${Math.round(m)} pixels.`}`, ids: l.filter(t => t.id != null).map(t => t.id), conn: l.find(t => t.conn != null)?.conn,
+      fix() { for (const t of l) { if (t.conn != null) { const c = d.conns.find(c => c.id === t.conn); if (c) c.lSize = Math.ceil(least * 2) / 2; continue; } const q = byId(t.id); if (!q) continue; if (q.type === "chart") q.fs = Math.max(q.fs || 11, least / .9); else q.fontSize = Math.ceil(least * (q.fontSize || 14) / t.px * 2) / 2; } } }); } }
+
+  /* text that is hard to see */
+  { const weak = []; for (const t of d.texts) { if (!t.text.trim() || !C.HEX.test(t.color || "")) continue; const me = t.id != null ? byId(t.id) : null; if (me && (me.type === "chart" || me.type === "icon")) continue; let back = null, i = me ? at.get(me.id) : S.length - 1; const mid = { x: t.x + t.w / 2 - .5, y: t.y + t.h / 2 - .5, w: 1, h: 1 };
+      for (; i >= 0; i--) { const q = S[i]; if (!inside(mid, box.get(q.id), 0)) continue; if (q.type === "image" || q.fillType === "gradient" || q.pattern?.on) { back = 0; break; } if (OPAQUE(q)) { back = q.fill; break; } }
+      if (back === 0) continue; if (!back) back = d.page?.bg && C.HEX.test(d.page.bg) ? d.page.bg : "#FFFFFF"; const need = t.px >= 24 || t.px >= 18.6 && t.bold ? 3 : 4.5, r = C.contrast(t.color, back); if (r < need) weak.push({ ...t, back, r, need }); }
+    const own = [...new Map(weak.map(t => [(t.conn != null ? "c" + t.conn : t.id) + t.color, t])).values()];
+    if (own.length) add({ kind: "contrast", bad: true, title: `${say(own.length, "text is", "texts are")} hard to see`, note: `${named(own)}. The weakest has a contrast of ${Math.min(...own.map(t => t.r)).toFixed(1)}; readers need 4.5.`, ids: own.filter(t => t.id != null).map(t => t.id), conn: own.find(t => t.conn != null)?.conn,
+      fix() { for (const t of own) { const v = C.readable(t.color, t.back, t.need + .1); if (t.conn != null) { const c = d.conns.find(c => c.id === t.conn); if (c) c.lColor = v; } else { const q = byId(t.id); if (q) q.tColor = v; } } } }); }
+
+  /* lines that nearly vanish */
+  { const bg = d.page?.bg && C.HEX.test(d.page.bg) ? d.page.bg : "#FFFFFF", l = d.conns.filter(c => C.HEX.test(c.stroke || "") && C.contrast(c.stroke, bg) < 2); if (l.length) add({ kind: "faint", title: `${say(l.length, "arrow is", "arrows are")} very pale`, note: "On paper and on a projector it can disappear.", ids: [], conn: l[0].id, fix() { for (const c of l) c.stroke = C.readable(c.stroke, bg, 3); } }); }
+
+  /* words that leave their shape, words under something */
+  { const wide = [], under = [];
+    for (const t of d.texts) { const q = t.id != null ? byId(t.id) : null; if (!q || !t.text.trim()) continue; const b = box.get(q.id);
+      if (BODY(q) && !["table", "chart", "path", "ml", "frame"].includes(q.type) && !q.rot && (t.x < b.x - 1.5 || t.y < b.y - 1.5 || t.x + t.w > b.x + b.w + 1.5 || t.y + t.h > b.y + b.h + 1.5)) wide.push({ q, t });
+      if (["chart", "table"].includes(q.type)) continue; for (let i = at.get(q.id) + 1; i < S.length; i++) if (OPAQUE(S[i]) || S[i].type === "image") { const a = over(t, box.get(S[i].id)); if (a > t.w * t.h * .12) { under.push({ q, t, by: S[i] }); break; } } }
+    const w = [...new Map(wide.map(o => [o.q.id, o])).values()];
+    if (w.length) add({ kind: "leaves", bad: true, title: `${say(w.length, "text leaves", "texts leave")} its shape`.replace("leave its shape", "leave their shapes"), note: named(w.map(o => o.t)) + ".", ids: w.map(o => o.q.id), fix() { for (const { q } of w) { const all = d.texts.filter(t => t.id === q.id), x0 = Math.min(...all.map(t => t.x)), x1 = Math.max(...all.map(t => t.x + t.w)), y0 = Math.min(...all.map(t => t.y)), y1 = Math.max(...all.map(t => t.y + t.h)), k = ["diamond", "ellipse", "circle", "triangle", "hexagon"].includes(q.type) ? 1.45 : 1, W = Math.max(q.w, Math.ceil((x1 - x0) * k + 20)), H = Math.max(q.h, Math.ceil((y1 - y0) * k + 12)); q.x -= (W - q.w) / 2; q.y -= (H - q.h) / 2; q.w = W; q.h = H; } } });
+    const u = [...new Map(under.map(o => [o.q.id, o])).values()];
+    if (u.length) add({ kind: "covered", bad: true, title: `${say(u.length, "text is", "texts are")} covered`, note: named(u.map(o => o.t)) + ": something lies on it.", ids: u.map(o => o.q.id), fix() { const ids = new Set(u.map(o => o.q.id)), top = d.shapes.filter(q => ids.has(q.id)), rest = d.shapes.filter(q => !ids.has(q.id)); d.shapes.splice(0, d.shapes.length, ...rest, ...top); } }); }
+
+  /* over the edge of the page */
+  if (d.page) { const l = S.filter(q => !inside(box.get(q.id), d.page, .6)); if (l.length) add({ kind: "edge", bad: true, title: `${say(l.length, "object reaches", "objects reach")} over the edge of the page`, note: "The export cuts it there.", ids: l.map(q => q.id), fix: d.fit }); }
+
+  /* the same thing twice */
+  { const seen = new Map(), l = []; for (const q of S) { const k = [q.type, q.x, q.y, q.w, q.h, q.rot, q.text, q.fill, q.stroke, q.href ? String(q.href).length : "", q.type === "path" ? JSON.stringify(q.subpaths).length : "", q.tableId, q.kind].join("|"); if (seen.has(k) && q.grp === seen.get(k).grp) l.push(q); else seen.set(k, q); }
+    if (l.length) add({ kind: "twice", title: `${say(l.length, "object lies", "objects lie")} exactly on a copy`, note: "It is probably a duplicate by mistake.", ids: l.map(q => q.id), fix() { const ids = new Set(l.map(q => q.id)); for (const q of l) { const o = S.find(o => o !== q && !ids.has(o.id) && o.x === q.x && o.y === q.y && o.type === q.type && o.w === q.w); if (o) for (const c of d.conns) for (const e of [c.from, c.to]) if (e.shapeId === q.id) e.shapeId = o.id; } for (let i = d.shapes.length - 1; i >= 0; i--) if (ids.has(d.shapes[i].id)) d.shapes.splice(i, 1); } }); }
+
+  /* almost in line, almost the same size */
+  { const free = S.filter(q => BODY(q) && !q.locked && !q.rot && q.type !== "path" && q.type !== "frame" && q.grp == null && q.w > 12 && q.h > 12), moves = [], sizes = [];
+    for (const [p, l] of [["x", "w"], ["y", "h"]]) { const mid = q => q[p] + q[l] / 2, list = [...free].sort((a, b) => mid(a) - mid(b)); let run = []; const close = () => { if (run.length > 1) { const v = run.map(mid), lo = v[0], hi = v[v.length - 1]; if (hi - lo > .6) { const count = new Map(); v.forEach(x => count.set(x, (count.get(x) || 0) + 1)); const to = [...count].sort((a, b) => b[1] - a[1] || Math.abs(a[0] - (lo + hi) / 2) - Math.abs(b[0] - (lo + hi) / 2))[0][0]; run.forEach(q => { if (Math.abs(mid(q) - to) > .6) moves.push({ q, p, by: to - mid(q) }); }); } } run = []; }; for (const q of list) { if (run.length && mid(q) - mid(run[run.length - 1]) > 4 || run.length && mid(q) - mid(run[0]) > 6) close(); run.push(q); } close();
+      const s = [...free].sort((a, b) => a[l] - b[l]); let g = []; const end = () => { if (g.length > 1 && g[g.length - 1][l] - g[0][l] > .6) { const count = new Map(); g.forEach(q => count.set(q[l], (count.get(q[l]) || 0) + 1)); const to = [...count].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]; g.forEach(q => { if (q[l] !== to) sizes.push({ q, p, l, to }); }); } g = []; }; for (const q of s) { if (g.length && (q.type !== g[0].type || q[l] - g[0][l] > Math.min(6, g[0][l] * .05))) end(); g.push(q); } end(); }
+    const mv = new Set(moves.map(m => m.q.id)), sz = new Set(sizes.map(m => m.q.id));
+    if (mv.size) add({ kind: "line", title: `${say(mv.size, "object is", "objects are")} almost in line`, note: `Off by ${Math.min(...moves.map(m => Math.abs(m.by))).toFixed(0)} to ${Math.max(...moves.map(m => Math.abs(m.by))).toFixed(0)} units. The eye sees it.`, ids: [...mv], fix() { for (const m of moves) m.q[m.p] += m.by; } });
+    if (sz.size) add({ kind: "size", title: `${say(sz.size, "object has", "objects have")} almost the size of ${sz.size === 1 ? "another" : "others"}`, note: "The same size looks intended.", ids: [...sz], fix() { for (const m of sizes) { m.q[m.p] += (m.q[m.l] - m.to) / 2; m.q[m.l] = m.to; } } }); }
+
+  /* arrows that end beside a shape */
+  { const l = []; for (const c of d.conns) for (const w of ["from", "to"]) { const e = c[w]; if (e.shapeId != null) continue; let best = null; for (const q of S) { if (!BODY(q) && q.type !== "image" && q.type !== "text") continue; const b = box.get(q.id), dx = Math.max(b.x - e.x, 0, e.x - b.x - b.w), dy = Math.max(b.y - e.y, 0, e.y - b.y - b.h), r = Math.hypot(dx, dy); if (r < 18 && (!best || r < best.r) && c[w === "from" ? "to" : "from"].shapeId !== q.id) best = { q, r, b }; } if (best) l.push({ c, w, ...best }); }
+    if (l.length) add({ kind: "loose", title: `${say(l.length, "arrow ends", "arrows end")} beside a shape without holding it`, note: "When the shape moves, the arrow stays behind.", ids: [], conn: l[0].c.id, fix() { for (const { c, w, b, q } of l) { const e = c[w], s = [["w", Math.abs(e.x - b.x)], ["e", Math.abs(e.x - b.x - b.w)], ["n", Math.abs(e.y - b.y)], ["s", Math.abs(e.y - b.y - b.h)]].sort((x, y) => x[1] - y[1])[0][0]; c[w] = { shapeId: q.id, side: s }; } } }); }
+
+  /* colours of a chart that some readers cannot tell apart */
+  { const l = []; for (const q of S) if (q.type === "chart" && !["heatmap", "confusion", "histogram"].includes(q.kind)) { const u = d.colours?.(q) || []; let worst = 9, how = ""; for (const h of ["deutan", "protan", "grey"]) for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) { const v = C.apart(C.seen(u[i], h), C.seen(u[j], h)) * (h === "grey" ? 1.6 : 1); if (v < worst) { worst = v; how = h; } } if (worst < .075) l.push({ q, how }); }
+    if (l.length) add({ kind: "colours", title: `${say(l.length, "chart has", "charts have")} colours that look alike`, note: l[0].how === "grey" ? "On a grey print they are the same." : "About 1 man in 12 sees red and green poorly.", ids: l.map(o => o.q.id), fix() { for (const { q } of l) { delete q.colors; q.pal = "safe"; q.marks = true; } } }); }
+
+  /* pictures with too few dots */
+  if (mm && d.images) { const l = S.filter(q => q.type === "image" && d.images[q.id] && d.images[q.id] / (q.w / 96) < 150); if (l.length) add({ kind: "dots", title: `${say(l.length, "picture is", "pictures are")} not sharp enough for print`, note: `${Math.round(Math.min(...l.map(q => d.images[q.id] / (q.w / 96))))} dots per inch; 300 is good. Use a larger picture or make it smaller.`, ids: l.map(q => q.id) }); }
+
+  /* sizes of text that differ by a hair */
+  { const own = S.filter(q => String(q.text || "").trim() && +q.fontSize > 0 && !["chart", "table", "ml"].includes(q.type)), n = new Map(); own.forEach(q => n.set(q.fontSize, (n.get(q.fontSize) || 0) + 1)); const v = [...n.keys()].sort((a, b) => a - b), to = new Map(); for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] <= Math.max(1, v[i] * .07) && !to.has(v[i - 1])) { const a = v[i - 1], b = v[i]; n.get(a) > n.get(b) ? to.set(b, a) : to.set(a, b); }
+    if (to.size) { const l = own.filter(q => to.has(q.fontSize)); add({ kind: "sizes", title: `Text sizes ${[...to].slice(0, 2).map(([a, b]) => `${a} and ${b}`).join(", ")} are almost equal`, note: `The drawing has ${n.size} sizes of text. Two or three are calmer.`, ids: l.map(q => q.id), fix() { for (const q of l) q.fontSize = to.get(q.fontSize); } }); } }
+  return out.sort((a, b) => !!b.bad - !!a.bad);
+}
+root.FCDoctor = { examine };
+})(typeof window !== "undefined" ? window : globalThis);
+const FCDoctor = window.FCDoctor;
+/* ===== end FCDoctor ===== */
+/* ---------------- Colours of the drawing ----------------
+   A colour is shared by all that use it: change it once and all of them change. It needs no preparation and works on old drawings. */
+const NOT_COLOUR = new Set(["href","text","data","sheet","snapshot","csv","title","font","name","src","corners","subpaths","wps","params"]);
+function eachColour(fn, list = [...state.shapes, ...state.conns]){
+  const go = (o, top) => { for (const k of Object.keys(o)){ if (NOT_COLOUR.has(k)) continue; const v = o[k]; if (typeof v === "string"){ if (v.length === 7 && FCColour.HEX.test(v)){ const n = fn(v, k, top); if (n && n !== v) o[k] = n; } } else if (v && typeof v === "object") go(v, top); } };
+  for (const o of list) go(o, o);
+}
+function usedColours(){
+  const m = new Map(); eachColour((v, k, o) => { const c = v.toLowerCase(), e = m.get(c) || { color:c, count:0, ids:new Set() }; e.count++; e.ids.add(o.from ? "c" + o.id : o.id); m.set(c, e); });
+  return [...m.values()].sort((a, b) => b.ids.size - a.ids.size || b.count - a.count);
+}
+/** Change colours everywhere they are used, on this page or on all of them. */
+function changeColours(map, pages){
+  const now = v => map.get(v.toLowerCase());
+  eachColour(now); if (pages){ syncPage(); doc.pages.forEach((p, i) => { if (i !== doc.cur && p.state) eachColour(now, [...p.state.shapes, ...p.state.conns]); }); }
+}
+let allPages = false, coloursOpen = false;
+function coloursPanel(){
+  const u = usedColours(); if (!u.length) return ""; const most = coloursOpen ? 40 : 8, names = doc.colourNames || {};
+  return `<div class="fsec"><h4>Colours of the drawing</h4>
+    ${u.slice(0, most).map(c => `<div class="frow ucol"><input type="color" data-ucol="${c.color}" value="${c.color}" title="Change it everywhere"><input class="fnum" data-uname="${c.color}" value="${escXml(names[c.color] || "")}" placeholder="${c.color.toUpperCase()}" aria-label="Name of this colour"><button class="lb" data-uuse="${c.color}" title="Select all that use it">${c.ids.size}×</button></div>`).join("")}
+    ${u.length > most || coloursOpen ? `<div class="frow"><button class="lb" data-umore>${coloursOpen ? "Show fewer" : `${u.length - most} more colours`}</button></div>` : ""}
+    <div class="frow"><label>New palette</label><select class="fsel" data-upal><option value="">Choose…</option>${Object.entries(FCChart.PALETTES).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join("")}</select></div>
+    ${doc.pages.length > 1 ? `<div class="frow"><label class="checkline"><input type="checkbox" data-uall${allPages ? " checked" : ""}> On all ${doc.pages.length} pages</label></div>` : ""}</div>`;
+}
+function wireColours(){
+  fmt.querySelectorAll("[data-ucol]").forEach(i => { let from = i.dataset.ucol, once = false;
+    i.oninput = () => { if (!once){ pushHistory(); once = true; } changeColours(new Map([[from, i.value]]), allPages); if (doc.colourNames?.[from]){ doc.colourNames[i.value] = doc.colourNames[from]; delete doc.colourNames[from]; } from = i.value; paintShapes(); connLayer.innerHTML = layConns(state.conns.map(c => connMarkup(c))); };
+    i.onchange = () => { renderAll(); }; });
+  fmt.querySelectorAll("[data-uname]").forEach(i => i.onchange = () => { doc.colourNames = doc.colourNames || {}; const v = i.value.trim(); if (v) doc.colourNames[i.dataset.uname] = v; else delete doc.colourNames[i.dataset.uname]; scheduleAutosave(); });
+  fmt.querySelectorAll("[data-uuse]").forEach(b => b.onclick = () => { const e = usedColours().find(c => c.color === b.dataset.uuse); if (!e) return; const own = [...e.ids].filter(i => typeof i === "number" && !byId(i)?.hidden); if (own.length){ sel = new Set(own); selConn = null; } else { sel.clear(); selConn = +String([...e.ids][0]).slice(1); } renderAll(); });
+  const m = fmt.querySelector("[data-umore]"); if (m) m.onclick = () => { coloursOpen = !coloursOpen; renderFormat(); };
+  const a = fmt.querySelector("[data-uall]"); if (a) a.onchange = () => { allPages = a.checked; };
+  const p = fmt.querySelector("[data-upal]"); if (p) p.onchange = () => { const P = FCChart.PALETTES[p.value]; if (!P) return; pushHistory();
+    changeColours(FCColour.restyle(usedColours(), P.list), allPages); for (const q of state.shapes) if (q.type === "chart"){ delete q.colors; q.pal = p.value; } renderAll(); toast(`${P.name}. Pale colours stayed pale. Ctrl+Z brings the old ones back`); };
+}
+
+/* ---------------- The figure doctor ----------------
+   flowcraft-doctor.js finds, this part gives it what it needs and shows the list in the Check tab. */
+let doctorList = [], doctorTimer = 0, seeAs = "";
+function doctorRun(){
+  const R = svg.getBoundingClientRect(), z = view.z, un = r => ({ x:(r.left-R.left-view.x)/z, y:(r.top-R.top-view.y)/z, w:r.width/z, h:r.height/z }), texts = [];
+  for (const el of shapeLayer.querySelectorAll("text")){
+    const g = el.closest(".shape"), q = g && byId(+g.dataset.id); if (!q || q.hidden || ["icon","emoji"].includes(q.type)) continue; const t = ["chart","table"].includes(q.type) ? el.textContent : q.text || el.textContent; if (!t.trim()) continue; const eq = q.type === "equation";
+    texts.push({ id:q.id, ...un(el.getBoundingClientRect()), px:eq ? q.fontSize || 14 : parseFloat(getComputedStyle(el).fontSize) || q.fontSize, color:["chart","ml"].includes(q.type) || q.letterFx ? "" : q.type === "table" ? q.tColor : q.tColor || "#171A21", text:t, bold:!!q.bold });
+  }
+  for (const c of state.conns) if (c.label){ const el = [...connLayer.querySelectorAll("text")].find(e => e.textContent === c.label); if (el) texts.push({ conn:c.id, ...un(el.getBoundingClientRect()), px:c.lSize || 12, color:c.lColor || c.stroke, text:c.label, bold:c.lBold !== false }); }
+  const pg = state.page, def = pg && PAGES.find(k => k[0] === pg.kind), images = {}; for (const el of shapeLayer.querySelectorAll("image")){ const g = el.closest(".shape"); if (g && imgDots.has(el.getAttribute("href"))) images[g.dataset.id] = imgDots.get(el.getAttribute("href")); else if (g) askDots(el.getAttribute("href")); }
+  return FCDoctor.examine({ shapes:state.shapes, conns:state.conns, texts, images, box:q => shapesBBox([q]) || q, page:pg ? { ...pg, mm:!!def && def[4] === "mm" } : null, fit:fitIntoPage,
+    colours:q => { const D = chartData(q); if (!D) return []; const n = ["pie","donut"].includes(q.kind) ? D.labels.length : ["box","violin"].includes(q.kind) ? 0 : FCChart.series(D, q).list.length, l = q.colors?.length ? q.colors : (FCChart.PALETTES[q.pal] || FCChart.PALETTES.classic).list; return l.slice(0, Math.min(n, l.length)); } });
+}
+const imgDots = new Map();
+function askDots(h){ if (!h || imgDots.has(h)) return; imgDots.set(h, 0); const i = new Image(); i.onload = () => { imgDots.set(h, i.naturalWidth); doctorSoon(); }; i.src = h; }
+function doctorSoon(){ if ($("#right").dataset.tab !== "check") return; clearTimeout(doctorTimer); doctorTimer = setTimeout(doctorShow, 250); }
+/* A repair must be painted before the next look, and one repair can call for another: larger text needs a larger shape. */
+function doctorRepair(kinds){
+  pushHistory(); const depth = undoStack.length; let n = 0;
+  for (let k = 0; k < 14; k++){ const f = doctorRun().find(f => f.fix && (!kinds || kinds.includes(f.kind)) && !(f.tries = (doctorRepair.done.get(f.kind) || 0)) || f.fix && (!kinds || kinds.includes(f.kind)) && (doctorRepair.done.get(f.kind) || 0) < 2); if (!f) break; doctorRepair.done.set(f.kind, (doctorRepair.done.get(f.kind) || 0) + 1); f.fix(); n++; paintShapes(); connLayer.innerHTML = layConns(state.conns.map(c => connMarkup(c))); }
+  undoStack.length = Math.min(undoStack.length, depth); doctorRepair.done.clear(); renderAll(); doctorShow(); return n;
+}
+doctorRepair.done = new Map();
+function doctorShow(){
+  const el = $("#checkPanel"); if (!el) return; doctorList = state.shapes.length || state.conns.length ? doctorRun() : [];
+  const bad = doctorList.filter(f => f.bad).length, can = doctorList.filter(f => f.fix).length;
+  el.innerHTML = `<div class="fsec"><h4>Is it ready?</h4>
+      <div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1;font-size:13px;color:var(--ink)">${!state.shapes.length ? "Nothing is drawn yet." : !doctorList.length ? "✓ <b>Nothing to repair.</b> Text can be read, nothing is covered, all is in line." : bad ? `<b>${bad} ${bad === 1 ? "thing makes" : "things make"} it hard to read.</b>${doctorList.length > bad ? ` ${doctorList.length - bad} more could be calmer.` : ""}` : `<b>It can be read.</b> ${doctorList.length} ${doctorList.length === 1 ? "thing" : "things"} could be calmer.`}</span></div>
+      ${can ? `<div class="frow"><button class="stbtn go" style="flex:1;justify-content:center" data-dall>Repair ${can === 1 ? "it" : `all ${can}`}</button></div>` : ""}
+      ${!state.page && state.shapes.length ? `<div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">With a page size in the Design tab, text is measured in points, as print needs.</span></div>` : ""}</div>
+    ${doctorList.map((f, i) => `<div class="fsec dfind${f.bad ? " bad" : ""}"><b>${escXml(f.title)}</b><p>${escXml(f.note)}</p><div class="frow">${f.ids.length || f.conn != null ? `<button class="stbtn" data-dsee="${i}">Show</button>` : ""}${f.fix ? `<button class="stbtn" data-dfix="${f.kind}">Repair</button>` : ""}</div></div>`).join("")}
+    <div class="fsec"><h4>See it as others do</h4><div class="frow"><select class="fsel" style="max-width:none;flex:1" data-see><option value="">Normal colours</option>${Object.entries(FCColour.SEEN).map(([k, v]) => `<option value="${k}"${seeAs === k ? " selected" : ""}>${v.name}</option>`).join("")}</select></div>
+      <div class="frow"><span class="val" style="text-align:left;min-width:0;flex:1">Only the view changes, never the drawing.</span></div></div>
+    ${state.shapes.some(q => q.type === "ml") ? `<div class="fsec"><h4>Neural network</h4><div class="frow"><button class="stbtn" style="flex:1;justify-content:center" data-dml>Check the layers</button></div></div>` : ""}`;
+  const q = s => el.querySelector(s);
+  if (q("[data-dall]")) q("[data-dall]").onclick = () => { const n = doctorRepair(); toast(`${n} ${n === 1 ? "repair" : "repairs"}. One Ctrl+Z takes all of it back`); };
+  el.querySelectorAll("[data-dfix]").forEach(b => b.onclick = () => doctorRepair([b.dataset.dfix]));
+  el.querySelectorAll("[data-dsee]").forEach(b => b.onclick = () => { const f = doctorList[+b.dataset.dsee]; sel = new Set(f.ids.filter(i => byId(i))); selConn = sel.size ? null : f.conn ?? null; renderAll(); const l = [...sel].map(byId); if (l.length){ const x = shapesBBox(l), W = stage.clientWidth, H = stage.clientHeight; if (view.x + x.x*view.z < 0 || view.y + x.y*view.z < 0 || view.x + (x.x+x.w)*view.z > W || view.y + (x.y+x.h)*view.z > H) zoomToFit(true); } });
+  q("[data-see]").onchange = e => setSeeAs(e.target.value);
+  if (q("[data-dml]")) q("[data-dml]").onclick = e => { menuAt = e.target.getBoundingClientRect(); $("#lintBtn").click(); };
+}
+function setSeeAs(how){
+  seeAs = FCColour.SEEN[how] ? how : ""; let f = document.getElementById("seeAsF");
+  if (seeAs){ if (!f){ f = el("filter", { id:"seeAsF", x:"0", y:"0", width:"1", height:"1" }); svg.querySelector("defs").appendChild(f); } f.innerHTML = FCColour.filter(seeAs); }
+  for (const l of ["paperLayer","frameLayer","connLayer","shapeLayer"]){ const n = document.getElementById(l); if (n) seeAs ? n.setAttribute("filter", "url(#seeAsF)") : n.removeAttribute("filter"); }
+  let b = document.getElementById("seeBar"); if (!seeAs){ b?.remove(); } else { if (!b){ b = document.createElement("div"); b.id = "seeBar"; stage.appendChild(b); } b.innerHTML = `Shown as: <b>${FCColour.SEEN[seeAs].name}</b> <button class="lb" aria-label="Back to normal colours">✕</button>`; b.querySelector("button").onclick = () => { setSeeAs(""); if ($("#right").dataset.tab === "check") doctorShow(); }; }
+}
+
 /* ---------------- The screen ----------------
    Words at the top, tools with their names at the left, a small bar beside what is selected, tabs at the right. */
 const toolBtns = ["handBtn", "penBtn", "sbuildBtn", "knifeBtn", "scissorsBtn", "eraserBtn", "cornerToolBtn"].map(i => document.getElementById(i));
@@ -26661,9 +26966,9 @@ const WORDS = {
   view: () => [
     ["Zoom in", () => centerZoom(1.2), "+"], ["Zoom out", () => centerZoom(1/1.2), "−"], ["Real size", resetZoom, "Ctrl+0"], [state.page ? "See the whole page" : "See everything", () => zoomToFit(false), "1"], ["See what is selected", () => zoomToFit(true), "2", sel.size > 0], 0,
     ["Shapes", press("shapesBtn"), "", true, !document.body.classList.contains("side-hidden")], ["Map", press("mapBtn"), "", true, minimapOn], ["Grid", press("gridBtn"), "", true, gridOn], ["Stick to the grid", press("snapBtn"), "", true, snapOn],
-    ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
+    ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["As a grey print", () => setSeeAs(seeAs === "grey" ? "" : "grey"), "", true, seeAs === "grey"], ["As without green, the most frequent", () => setSeeAs(seeAs === "deutan" ? "" : "deutan"), "", true, seeAs === "deutan"], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
   tools: () => [
-    ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
+    ["Check the drawing…", () => showTab("check")], ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
     ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
   help: () => [
     ["Keyboard shortcuts", press("helpBtn"), "?"], ["Getting started", () => window.open("flowcraft-about.html#start", "_blank")], ["What is new, updates", () => window.open("flowcraft-about.html#updates", "_blank")], ["About FlowCraft", () => window.open("flowcraft-about.html", "_blank")]],
@@ -26699,7 +27004,7 @@ $("#mapBtn").onclick = () => { const c = $("#minimapChk"); c.checked = !c.checke
 $("#rtabs").onclick = e => { const b = e.target.closest("[data-rtab]"); if (b) showTab(b.dataset.rtab); };
 function showTab(t){
   $("#right").dataset.tab = t; for (const b of document.querySelectorAll("[data-rtab]")) b.setAttribute("aria-selected", b.dataset.rtab === t);
-  if (t === "layers") renderLayers();
+  if (t === "layers") renderLayers(); if (t === "check") doctorShow();
 }
 
 /* ---- the bar beside what is selected ---- */
@@ -26755,7 +27060,7 @@ selBar.addEventListener("click", e => {
   if (k === "dup") $("#dupBtn").click(); else if (k === "del") deleteSel(); else if (k === "front") $("#frontBtn").click();
   else if (k === "align") $("#alignBtn").click(); else if (k === "group") groupSel(); else if (k === "ungroup") ungroupSel();
   else if (k === "bg") openBgRemove(q); else if (k === "vec") openVectorize(q);
-  else if (k === "edit"){ if (q.type === "table") openTableEditor(q); else if (q.type === "chart"){ const t = byId(q.tableId); t ? openTableEditor(t) : toast("The table of this chart is gone"); } else openEditor(q); }
+  else if (k === "edit"){ if (q.type === "table") openTableEditor(q); else if (q.type === "chart") editChartData(q); else openEditor(q); }
   else if (k === "rev" && conn){ pushHistory(); [conn.from, conn.to] = [conn.to, conn.from]; if (conn.wps) conn.wps.reverse(); renderAll(); }
   else if (k === "dash" && conn){ pushHistory(); conn.dash = { solid:"dashed", dashed:"dotted" }[conn.dash] || "solid"; renderAll(); }
   else if (k === "clabel"){ showTab("design"); fmt.querySelector('[data-c="label"]')?.focus(); }
