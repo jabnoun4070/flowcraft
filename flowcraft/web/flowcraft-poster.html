@@ -5420,6 +5420,7 @@ function snapResizeCorner(l, mx, my, exclude){
     return best;
   };
   let gx=null, gy=null;
+  for (const g of window.FC_RULERS && !FC_RULERS.hide ? FC_RULERS.lines() : []) g.v != null ? xs.unshift({t:g.v,a:0,b:C.h}) : ys.unshift({t:g.h,a:0,b:C.w});
   const sx = nearest(mx, xs); if (sx){ gx = sx.t; guides.push({ x1:sx.t, y1:Math.min(sx.a,my), x2:sx.t, y2:Math.max(sx.b,my) }); }
   const sy = nearest(my, ys); if (sy){ gy = sy.t; guides.push({ x1:Math.min(sy.a,mx), y1:sy.t, x2:Math.max(sy.b,mx), y2:sy.t }); }
   return { gx, gy, guides };
@@ -5449,10 +5450,11 @@ function snapLayer(l, x, y, exclude){
     for (const off of [0, l.w/2, l.w]){ const t = Math.round((x+off)/gs)*gs; vt.push({t, a:0, b:doc.canvas.h, grid:1}); }
     for (const off of [0, l.h/2, l.h]){ const t = Math.round((y+off)/gs)*gs; ht.push({t, a:0, b:doc.canvas.w, grid:1}); }
   }
-  const sx = solve(x, l.w, vt), sy = solve(y, l.h, ht);
+  const lx = window.FC_RULERS?.snapBox("v", x, l.w, TOL), ly = window.FC_RULERS?.snapBox("h", y, l.h, TOL); // lines pulled out of the rulers come first, and keep their exact place
+  const sx = lx ? { val:x+lx.d, t:lx.at, a:0, b:C.h } : solve(x, l.w, vt), sy = ly ? { val:y+ly.d, t:ly.at, a:0, b:C.w } : solve(y, l.h, ht);
   if (sx){ x=sx.val; guides.push({ x1:sx.t, y1:Math.min(sx.a,y), x2:sx.t, y2:Math.max(sx.b,y+l.h) }); }
   if (sy){ y=sy.val; guides.push({ x1:Math.min(sy.a,x), y1:sy.t, x2:Math.max(sy.b,x+l.w), y2:sy.t }); }
-  return { x:Math.round(x), y:Math.round(y), guides };
+  return { x:lx?x:Math.round(x), y:ly?y:Math.round(y), guides, lx:!!lx, ly:!!ly };
 }
 function renderGuides(){
   const g = $("#guides");
@@ -6519,6 +6521,7 @@ function renderCanvasProps(P){
     <h4>Grid</h4>
     <div class="frow"><label class="checkline" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)"><input type="checkbox" id="cvGridOn" ${doc.grid?.on?"checked":""}> Show grid &amp; snap</label>
       <input class="fnum" type="number" id="cvGridSize" min="8" value="${doc.grid?.size??50}" style="width:56px" title="Grid spacing (px)"></div>
+    <div class="frow"><label class="checkline" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)" title="Ctrl+Alt+R. Drag a line out of a ruler; a click on a line gives its exact place"><input type="checkbox" id="cvRul" ${window.FC_RULERS?.on?"checked":""}> Rulers</label><button class="stbtn" id="cvCols" style="margin-left:auto">Margins, columns…</button></div>
     <div class="side-note" style="margin-top:8px">Nothing selected — click a layer on the poster or in the Layers list below. Drag empty poster space to rubber-band select.</div>`;
   $("#cvPreset").onchange = e=>{
     const p = CANVASES.find(x=>x.id===e.target.value);
@@ -6539,6 +6542,7 @@ function renderCanvasProps(P){
     if (!c.bgGrad || !Array.isArray(c.bgGrad.stops)) c.bgGrad = { type:"linear", angle:c.bgAngle||135, stops:[{color:c.bg1||"#FFFFFF",pos:0},{color:c.bg2||"#EAF0FF",pos:100}] };
     mountGradientEditor(bgHost, c.bgGrad, g=>{ pushOnce(); c.bgGrad=g; c.bg1=g.stops[0].color; c.bg2=g.stops[g.stops.length-1].color; c.bgAngle=g.angle; renderCanvas(); save(); });
   }
+  $("#cvRul")?.addEventListener("input", e=>FC_RULERS.toggle(e.target.checked)); $("#cvCols")?.addEventListener("click", ()=>FC_RULERS.layout());
   $("#cvGridOn")?.addEventListener("input", e=>{ doc.grid=doc.grid||{size:50}; doc.grid.on=e.target.checked; renderGuides(); save(); });
   $("#cvGridSize")?.addEventListener("input", e=>{ doc.grid=doc.grid||{on:true}; doc.grid.size=Math.max(8,+e.target.value||50); renderGuides(); save(); });
   addEyedroppers(P);
@@ -7621,14 +7625,14 @@ window.addEventListener("pointermove", e => {
     const dx=w.x-drag.wx, dy=w.y-drag.wy;
     let bx1=Infinity,by1=Infinity,bx2=-Infinity,by2=-Infinity;
     for (const it of drag.items){ bx1=Math.min(bx1,it.ox+dx); by1=Math.min(by1,it.oy+dy); bx2=Math.max(bx2,it.ox+dx+it.l.w); by2=Math.max(by2,it.oy+dy+it.l.h); }
-    let ax=bx1, ay=by1;
+    let onx=false, ony=false, ax=bx1, ay=by1;
     if (e.ctrlKey||e.metaKey){ alignGuides=[]; }
     else {
       const res = snapLayer({ id:"__g", x:bx1, y:by1, w:bx2-bx1, h:by2-by1 }, bx1, by1, selIds);
-      ax=res.x; ay=res.y; alignGuides=res.guides;
+      ax=res.x; ay=res.y; alignGuides=res.guides; onx=res.lx; ony=res.ly;
     }
     const adx=ax-bx1, ady=ay-by1;
-    for (const it of drag.items){ it.l.x=Math.round(it.ox+dx+adx); it.l.y=Math.round(it.oy+dy+ady); }
+    for (const it of drag.items){ it.l.x=onx?it.ox+dx+adx:Math.round(it.ox+dx+adx); it.l.y=ony?it.oy+dy+ady:Math.round(it.oy+dy+ady); }
     renderCanvas(); renderGuides(); return;
   }
   if (drag.kind==="resize"){

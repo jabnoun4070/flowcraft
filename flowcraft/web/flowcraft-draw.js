@@ -305,6 +305,7 @@ export function createDraw(host) {
   function snap(p, list, off) {
     guides = []; if (off) return p; const e = P(6); let bx = null, by = null, at = null;
     for (const q of list) { const dx = abs(q[0] - p.x), dy = abs(q[1] - p.y); if (dx < e && dy < e && (!at || hypot(dx, dy) < at[0])) at = [hypot(dx, dy), q]; if (dx < e * .7 && (!bx || dx < bx[0])) bx = [dx, q]; if (dy < e * .7 && (!by || dy < by[0])) by = [dy, q]; }
+    const gx = host.near?.("v", p.x, e), gy = host.near?.("h", p.y, e); if (gx != null || gy != null) { const r = { x: gx ?? (bx ? bx[1][0] : p.x), y: gy ?? (by ? by[1][1] : p.y) }; if (!at || hypot(r.x - p.x, r.y - p.y) < at[0]) { guides = [["o", r.x, r.y]]; return { ...r, hit: gx != null && gy != null }; } }
     if (at) { guides = [["o", at[1][0], at[1][1]]]; return { x: at[1][0], y: at[1][1], hit: true }; }
     const r = { x: bx ? bx[1][0] : p.x, y: by ? by[1][1] : p.y }; if (bx) guides.push(["l", bx[1][0], bx[1][1], r.x, r.y]); if (by) guides.push(["l", by[1][0], by[1][1], r.x, r.y]); return r;
   }

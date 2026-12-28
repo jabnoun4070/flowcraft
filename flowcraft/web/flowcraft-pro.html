@@ -92,7 +92,7 @@ input,select{font:inherit; color:inherit}
 #rail .rl{font-size:10.5px; font-weight:600; line-height:1}
 #rail .rt.on{background:var(--accent-soft); color:var(--accent-2)}
 #rail .rs{flex:0 0 auto; width:36px; height:1px; background:var(--border); margin:3px 0}
-@media (max-height:690px){ #rail .rt{height:41px; gap:2px} #rail .rt svg{width:17px; height:17px} }
+@media (max-height:690px){ #rail{gap:1px; padding:4px 0} #rail .rt{height:36px; gap:2px} #rail .rt svg{width:16px; height:16px} #rail .rs{margin:1px 0} }
 .tbtn.word{font-size:13px; font-weight:500; padding:0 10px}
 .tbtn.word.open{background:var(--hover); color:var(--ink)}
 #wordMenu{min-width:252px}
@@ -651,8 +651,10 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
     -webkit-overflow-scrolling:touch; scrollbar-width:none; }
   #toolbar::-webkit-scrollbar, .toolbar::-webkit-scrollbar{ display:none; }
   .tbtn{ min-width:34px; min-height:34px; flex-shrink:0; }
-  #fcDocTitle{ width:110px; }
+  #fcDocTitle{ width:100px !important; }
+  #topbar .word{ padding-left:7px; padding-right:7px; }
 }
+@media (max-width: 960px){ #fcStatus{ display:none; } }
 @media (max-width: 760px){
   .tbtn{ min-width:38px; min-height:38px; }        /* finger-sized */
   #fcModal > div{ width:96vw !important; max-height:88vh !important; padding:16px !important; }
@@ -7017,6 +7019,12 @@ window.addEventListener("pointermove", e => {
         if (Math.abs(dly) < TH && (!bestY || Math.abs(dly) < Math.abs(bestY.d))) bestY = { d:dly, at:fcy, o:fr };
       }
     }
+    /* lines pulled out of the rulers come before other shapes */
+    if (window.FC_RULERS && (!e.altKey || d.altCopy)){
+      const own = { x:mx1, y:my1, w:mx2-mx1, h:my2-my1 }, gx = FC_RULERS.snapBox("v", mx1, mx2-mx1, TH), gy = FC_RULERS.snapBox("h", my1, my2-my1, TH);
+      if (gx) bestX = { d:gx.d, at:gx.at, o:own, line:true };
+      if (gy) bestY = { d:gy.d, at:gy.at, o:own, line:true };
+    }
     const fdx = bestX ? rdx + bestX.d : rdx, fdy = bestY ? rdy + bestY.d : rdy;
     /* Snap ONCE for the whole selection, then shift every shape by the same
      * delta. Snapping each shape to the grid independently is what pulled a
@@ -7028,8 +7036,8 @@ window.addEventListener("pointermove", e => {
      * A uniform integer delta preserves every relative offset exactly, and for
      * a single shape it is identical to the old behaviour. */
     const ox0 = Math.min(...d.items.map(it => it.x)), oy0 = Math.min(...d.items.map(it => it.y));
-    const tx = bestX ? Math.round(ox0 + fdx) : snap(ox0 + fdx);
-    const ty = bestY ? Math.round(oy0 + fdy) : snap(oy0 + fdy);
+    const tx = bestX?.line ? ox0 + fdx : bestX ? Math.round(ox0 + fdx) : snap(ox0 + fdx);
+    const ty = bestY?.line ? oy0 + fdy : bestY ? Math.round(oy0 + fdy) : snap(oy0 + fdy);
     const ddx = tx - ox0, ddy = ty - oy0;
     for (const it of d.items){ it.s.x = it.x + ddx; it.s.y = it.y + ddy; }
     if (d.connItems?.length){
@@ -7173,11 +7181,11 @@ window.addEventListener("pointermove", e => {
     if ((!!state.lockWH !== !!e.shiftKey) && ow && oh){ const k = Math.max(W/ow, H/oh); W = ow*k; H = oh*k; if(dir.includes("w")) x = ox+ow-W; if(dir.includes("n")) y = oy+oh-H; }
     // Quantise the moving edges only. A rotated box has no meaningful grid to
     // land on, so it settles on whole pixels instead.
-    const q = v => s.rot ? Math.round(v) : snap(v);
-    if (dir.includes("e")) W = q(x+W) - x;
-    if (dir.includes("s")) H = q(y+H) - y;
-    if (dir.includes("w")){ const nx = q(x); W = (x+W) - nx; x = nx; }
-    if (dir.includes("n")){ const ny = q(y); H = (y+H) - ny; y = ny; }
+    const q = (v, k) => s.rot ? Math.round(v) : (e.altKey || (state.lockWH ? !e.shiftKey : e.shiftKey) ? null : window.FC_RULERS?.near(k, v, 6/view.z)) ?? snap(v);
+    if (dir.includes("e")) W = q(x+W, "v") - x;
+    if (dir.includes("s")) H = q(y+H, "h") - y;
+    if (dir.includes("w")){ const nx = q(x, "v"); W = (x+W) - nx; x = nx; }
+    if (dir.includes("n")){ const ny = q(y, "h"); H = (y+H) - ny; y = ny; }
     /* Alt anchors the resize at the CENTRE instead of the opposite edge. The
        moving edge is quantised first and then MIRRORED, so the centre stays
        exactly where it was — the same choice `drawDragBox` makes for a centred
@@ -26705,7 +26713,12 @@ helpEl.innerHTML = `<div id="helpCard">
       <tr><td>A</td><td>Arrow tool — drag from one shape to another</td></tr>
       <tr><td>V</td><td>Back to Select</td></tr>
       <tr><td>H / Space</td><td>Hand tool / hold to pan</td></tr>
-      <tr><td>K</td><td>Knife — slice filled shapes, split stroke-only paths open</td></tr>
+      <tr><td>K · Shift+S</td><td>Knife · scissors</td></tr>
+      <tr><td>Shift+M · Shift+A</td><td>Shape Builder · Points</td></tr>
+      <tr><td>Shift+P · N · Shift+B</td><td>Curve pen · pencil · brush</td></tr>
+      <tr><td>G · Shift+L · Shift+W · Shift+G</td><td>Gradient · line width · bend brush · net</td></tr>
+      <tr><td>Shift+R · Ctrl+Alt+R</td><td>Measure · rulers</td></tr>
+      <tr><td>Ctrl/⌘ 7 · Ctrl/⌘ Shift 7</td><td>Put into the lowest shape · take out again</td></tr>
       <tr><td>Shift+E</td><td>Eraser — drag to rub out · [ and ] resize the brush</td></tr>
       <tr><td>P</td><td>Pen — click for a corner anchor, click-drag for a curve</td></tr>
       <tr><td>Alt / Shift while drawing with the pen</td><td>Break the handle you are pulling · constrain to 45°</td></tr>

@@ -43,7 +43,7 @@ try:
         empty(); p.click("#arrowBtn"); ok(ev("arrowBtn.classList.contains('active')&&!selectBtn.classList.contains('active')"), "the arrow tool is on")
         n = ev("state.conns.length"); a, c = at(0), at(4); p.mouse.move(*a); p.mouse.down(); p.mouse.move((a[0]+c[0])/2, (a[1]+c[1])/2, steps=4); p.mouse.move(*c, steps=4); p.mouse.up()
         ok(ev("state.conns.length") == n + 1 and ev("(()=>{const c=state.conns.at(-1);return c.from.shapeId===state.shapes[0].id&&c.to.shapeId===state.shapes[4].id&&c.to.t==null&&c.autoSide!==false})()"), "drag from shape to shape makes an arrow")
-        ok(ev("arrowMode"), "and the tool stays for the next one"); p.click("#penBtn"); ok(ev("!arrowMode&&penMode"), "another tool takes over"); p.keyboard.press("v"); ok(ev("selectBtn.classList.contains('active')&&!penMode"), "V goes back to Select")
+        ok(ev("arrowMode"), "and the tool stays for the next one"); p.click("#penBtn"); ok(ev("!arrowMode&&FC_DRAW.tool==='pen'"), "another tool takes over"); p.keyboard.press("v"); ok(ev("selectBtn.classList.contains('active')&&!FC_DRAW.tool"), "V goes back to Select")
         p.keyboard.press("a"); ok(ev("arrowMode"), "A is the arrow tool"); p.keyboard.press("Escape"); ok(not ev("arrowMode"), "Escape leaves it"); p.keyboard.press("Control+z") if ev("state.conns.length") > n else None
 
         # the page

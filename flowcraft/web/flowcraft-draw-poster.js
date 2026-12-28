@@ -1,5 +1,5 @@
 /* The drawing tools in Poster: what a layer is here, where the buttons are, the panel for shapes. */
-import { createDraw, mountTools, shapePanel } from "./flowcraft-draw.js";
+import { createDraw, mountTools, shapePanel } from "./flowcraft-draw.js"; import { createRulers } from "./flowcraft-rulers.js";
 const $ = q => document.querySelector(q), stageEl = $("#stage"), copy = o => JSON.parse(JSON.stringify(o)), has = v => v && v !== "none" && v !== "transparent", V = window.FCVector;
 let slow = 0;
 const KEEP = ["id", "x", "y", "w", "h", "rot", "opacity", "shadow", "shColor", "shAlpha", "shX", "shY", "shBlur", "blend", "locked", "hidden", "grp", "clip", "name", "fill", "fill2", "fillType", "gradAngle", "gradType", "grad", "stroke", "stroke2", "strokeW", "strokeType", "strokeGradAngle", "strokeGrad", "dashStyle", "dashArr", "cap", "join", "miter", "fx2", "effects", "flipH", "flipV"];
@@ -30,7 +30,7 @@ const host = {
   textElement(l) { const el = document.createElement("div"), k = { ...copy(l), rot: 0, flipH: false, flipV: false }; el.style.cssText = `position:fixed;left:0;top:0;width:${l.w}px;height:${l.h}px;opacity:0;pointer-events:none;z-index:-1`; el.innerHTML = layerHTML(k); return { el, off: [0, 0] }; },
   /* every colour of a shape, with the way to change it */
   colours(s, f) { for (const k of ["fill", "stroke", "color", "outline", "bgColor"]) if (typeof s[k] === "string" && s[k][0] === "#" && (k !== "tColor" || s.text) && !(k === "fill" && s.fillType === "gradient") && !(k === "stroke" && s.strokeType === "gradient")) f(s[k], c => { s[k] = c; }); for (const [t, k] of [["fillType", "grad"], ["strokeType", "strokeGrad"]]) if (s[t] === "gradient" && s[k]) for (const q of [...(s[k].type === "points" ? s[k].pts || [] : s[k].stops || [])]) f(q.color, c => { q.color = c; }); }, pop() { undoStack.pop(); },
-  push: () => pushHistory("Drawing"), done() { renderAll(); }, live() { if (!slow) slow = requestAnimationFrame(() => { slow = 0; renderCanvas(); }); },
+  near: (k, at, d) => window.FC_RULERS?.near(k, at, d), push: () => pushHistory("Drawing"), done() { renderAll(); }, live() { if (!slow) slow = requestAnimationFrame(() => { slow = 0; renderCanvas(); }); },
   add(l) { doc.layers.push(l); }, after(l, ...n) { doc.layers.splice(doc.layers.indexOf(l) + 1, 0, ...n); },
   replace(old, news, at_) { const gone = new Set(old); let i = doc.layers.indexOf(at_ || old[0]); if (i < 0) i = doc.layers.length; let k = 0; for (let j = 0; j < i; j++) if (!gone.has(doc.layers[j])) k++; doc.layers = doc.layers.filter(l => !gone.has(l)); doc.layers.splice(k, 0, ...news.filter(n => !doc.layers.includes(n))); },
   /* the text takes the line as its path; the line itself stays */
@@ -75,6 +75,9 @@ menu.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; sh
 menu.addEventListener("keydown", e => { const I = [...menu.querySelectorAll("button:not(:disabled)")], i = I.indexOf(document.activeElement); if (e.key === "ArrowDown") I[(i + 1) % I.length].focus(); else if (e.key === "ArrowUp") I[(i - 1 + I.length) % I.length].focus(); else if (e.key === "Escape") { shut(); shapeBtn.focus(); } else return; e.preventDefault(); e.stopPropagation(); });
 addEventListener("pointerdown", e => { if (!menu.contains(e.target) && !shapeBtn.contains(e.target)) shut(); }, true);
 
+/* ---------- rulers and lines that stay ---------- */
+window.FC_RULERS = createRulers({ app: "poster", stage: stageEl, view: () => view, lines: () => doc.guides, set(l) { if (l.length) doc.guides = l; else delete doc.guides; }, push: () => pushHistory("Lines"), unpush() { undoStack.pop(); }, done() { renderAll(); }, toast: m => toast(m), origin: () => ({ x: 0, y: 0 }), area: () => ({ x: 0, y: 0, w: doc.canvas.w, h: doc.canvas.h }), boxes: () => doc.layers.length < 400 ? doc.layers.filter(l => !l.hidden) : [],
+  busy: () => !!D.tool || stageEl.classList.contains("drawmode"), mine: (t, p) => host.selected().some(s => p.x > s.x - 8 / view.z && p.x < s.x + s.w + 8 / view.z && p.y > s.y - 8 / view.z && p.y < s.y + s.h + 8 / view.z), toggled(on) { const c = $("#cvRul"); if (c) c.checked = on; } });
 /* ---------- the panel at the right ---------- */
 const props = renderProps; renderProps = window.renderProps = function () { props(); const L = vec(), box = $("#props"); if (!L.length || !box) return; const el = shapePanel(D, L), first = box.querySelector("h4"); first ? first.before(el) : box.append(el); };
 /* ---------- drawing again, undo ---------- */

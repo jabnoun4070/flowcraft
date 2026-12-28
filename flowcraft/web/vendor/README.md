@@ -2,6 +2,7 @@
 
 | Folder | What | Version | Licence |
 |---|---|---|---|
+| `harfbuzz/` | harfbuzzjs (HarfBuzz): sets letters exactly, for turning text into shapes | 1.6.4 | MIT |
 | `onnx/` | ONNX Runtime Web (Microsoft): runs the subject finder on the processor | 1.31.1 | MIT |
 | `psd/` | ag-psd (Agamnentzar): Photoshop files, in and out | 34.4.1 | MIT |
 | `tiff/` | utif2 (Photopea): reads TIFF files | 4.1.0 | MIT |

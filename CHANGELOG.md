@@ -1,3 +1,29 @@
+# 1.5.0
+
+**Drawing.** Pro and Poster have the same 16 drawing tools now, on one new engine that is exact: a cut loses nothing, curves stay curves, and results have as few points as possible.
+
+**New in both**
+- Curve pen, pencil, brush, smooth, bend brush (push, twirl, pinch, blow up, roughen), net, line width by hand, measure. Points: several at once, also on several shapes, lined up, joined, cut.
+- The menu **Shape**: offset with rings, round, roughen, zigzag, 11 ways to bend, blend with steps, repeat in a grid, in a ring or along a line, mirror, scatter, take apart, fewer points, change all colours at once.
+- **Gradients** are set on the shape itself. Colours can fade to nothing, turn around a point, or lie freely on the shape.
+- **Text on a line**, also around closed shapes. **Letters into shapes** with the true outlines of the font, Arabic included.
+- **Rulers** in px, mm, cm and inches, with lines that stay (Ctrl+Alt+R). Everything snaps to them. *Margins and columns* makes them all at once.
+- The fonts of the computer are in the font lists.
+- An SVG drawing opens as shapes, texts and pictures that can be edited, also one that FlowCraft exported.
+
+**New in Poster**
+- Shape Builder, points, round corners, knife, scissors, an eraser for shapes, joining and cutting: none of these were there.
+
+**New in Pro**
+- Things can lie inside a shape (Ctrl+7). Space between letters and between lines.
+
+**Repaired**
+- Joining and cutting gave wrong shapes when one of them was mirrored, and with cylinders. Results had up to nine times too many points.
+- The knife took away a thin strip at each cut.
+- Joining lost a gradient or gave it to the wrong place.
+- *Send as separate layers* left out ellipses, stars and texts, and lost gradients and mirroring. Every part arrives as a shape now.
+- In a small window, the bar of Pro broke into two lines.
+
 # 1.4.0
 
 **New: FlowCraft Photo**, a studio for pictures. It is a tool of its own on the first page, and it opens inside Pro and Poster with two clicks on a picture (or *Edit picture*). The layers stay in the project, so the next edit goes on where the last one ended.

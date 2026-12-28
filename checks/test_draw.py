@@ -4,7 +4,8 @@ import re, json, math, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; T = tempfile.mkdtemp(); os.environ["LOCALAPPDATA"] = T
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8959", "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
+PORT = "8961" if sys.argv[1:] == ["pro"] else "8962"
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
 good = bad = 0; WHO = ""
 def ok(c, name, more=""):
     global good, bad
@@ -33,7 +34,7 @@ window.H={
 def near(a, b, t): return a is not None and abs(a - b) <= t
 def suite(ctx, page, errs):
     global WHO; WHO = page; pro = page == "pro"
-    p = ctx.new_page(); p.on("pageerror", lambda e: errs.append(f"{page}: {(e.stack or str(e))[:500]}")); p.on("dialog", lambda d: d.dismiss()); p.goto(f"http://127.0.0.1:8959/flowcraft-{page}.html"); p.wait_for_timeout(1800); p.keyboard.press("Escape"); p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); p.evaluate(JS); ev = p.evaluate
+    p = ctx.new_page(); p.on("pageerror", lambda e: errs.append(f"{page}: {(e.stack or str(e))[:500]}")); p.on("dialog", lambda d: d.dismiss()); p.goto(f"http://127.0.0.1:{PORT}/flowcraft-{page}.html"); p.wait_for_timeout(1800); p.keyboard.press("Escape"); p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); p.evaluate(JS); ev = p.evaluate
     if not pro: ev("doc.canvas.w=1000;doc.canvas.h=700;1")
     X = lambda x, y: ev("([x,y])=>H.at(x,y)", [x, y])
     def click(x, y, **k): p.mouse.click(*X(x, y), **k)
@@ -169,6 +170,19 @@ def suite(ctx, page, errs):
         with p.context.expect_page() as w: ev("sendLayersToPoster()")
         o = w.value; o.wait_for_function("typeof doc==='object'&&doc.layers.length>5", timeout=9000); o.wait_for_timeout(300)
         r = o.evaluate("doc.layers.map(l=>({t:l.type,k:l.kind,g:l.fillType==='gradient'?l.grad?.type:'',c:!!l.clip,l:!!l.customPath}))"); ok(len(r) == 8 and not any(x["k"] == "multi" for x in r) and sum(x["c"] for x in r) == 2 and sum(x["l"] for x in r) == 1 and sorted(x["g"] for x in r if x["g"]) == ["conic", "linear", "points", "radial"], "sent to Poster: every part stays a shape", r); o.close()
+    # ---- rulers and lines that stay
+    ev("p=>{H.host_=()=>p?state:doc}", pro); G = "FC_RULERS.lines()"; box = p.evaluate("(()=>{const r=(typeof stageEl!=='undefined'?stageEl:stage).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})()"); H = lambda *a, **k: p.mouse.move(*a, **k)
+    fresh(); ev("FC_RULERS.toggle(true)"); p.wait_for_timeout(120); ok(p.locator(".fcRul.t").is_visible() and p.locator(".fcRul.l").is_visible(), "rulers show")
+    H(box[0] + 9, box[1] + 200); p.mouse.down(); H(*X(140, 200)); H(*X(200.3, 210), steps=3); p.mouse.up(); H(box[0] + 300, box[1] + 9); p.mouse.down(); H(*X(200, 100)); H(*X(210, 150.2), steps=3); p.mouse.up(); g = ev(G); ok(len(g) == 2 and near(g[0].get("v", 0), 200, 4) and near(g[1].get("h", 0), 150, 4), "lines come out of the rulers", g)
+    ev("()=>{const L=[{v:200},{h:150}];H.host_().guides=L;FC_RULERS.paint(true)}"); i = ev("H.add('rect',300,300,100,80)"); H(*X(350, 340)); p.mouse.down(); H(*X(300, 250), steps=4); H(*X(251.5, 191.5), steps=6); p.mouse.up(); s = ev("H.list()[0]"); ok(near(s["x"], 200, .01) and near(s["y"], 150, .01), "a shape snaps to the lines", [s["x"], s["y"]])
+    fresh(); ev("()=>{const L=[{v:200},{h:150}];H.host_().guides=L;H.pick();FC_RULERS.paint(true)}"); use("pen"); click(201.5, 151); click(400, 300); p.keyboard.press("Enter"); ev("D.use(null)"); a = ev("D.raw(H.list()[0])[0].segs[0].slice(0,2)"); ok(near(a[0], 200, .01) and near(a[1], 150, .01), "the pen snaps to a crossing", a)
+    ev("H.pick()"); H(*X(200, 420)); p.mouse.down(); H(*X(260, 420), steps=4); p.mouse.up(); g = ev(G); ok(near(g[0].get("v", 0), 260, 4) and n() == 1, "a line is moved", g); ev("undo()"); ok(ev(G)[0] == {"v": 200}, "and undone", ev(G))
+    k = ev("undoStack.length"); H(*X(200, 420)); p.mouse.down(); p.mouse.up(); ok(p.locator(".fcLineBox input").count() == 1 and ev("undoStack.length") == k, "a click asks for the exact place"); p.fill(".fcLineBox input", "50"); p.keyboard.press("Enter"); ok(near(ev(G)[0]["v"], 50 * 96 / 25.4, .01), "50 mm", ev(G))
+    q = ev(G)[0]["v"]; H(*X(q, 420)); p.mouse.down(); H(*X(q - 30, 420), steps=3); H(box[0] + 6, box[1] + 300, steps=4); p.mouse.up(); ok(len(ev(G)) == 1, "back into the ruler removes it", ev(G))
+    ev("FC_RULERS.setLock(true)"); H(*X(420, 150)); p.mouse.down(); H(*X(420, 190), steps=4); p.mouse.up(); ok(ev(G) == [{"h": 150}], "locked lines stay"); ev("FC_RULERS.setLock(false)")
+    fresh(); ev("()=>{H.pick(H.add('rect',0,0,400,300))}"); ev("FC_RULERS.layout()"); ev("()=>{const b=document.querySelector('.fcLineBox');for(const [k,v] of [['m',10],['c',3],['r',2],['g',5]]){b.querySelector(`[data-k=${k}]`).value=v}b.dispatchEvent(new Event('input'))}"); p.click(".fcLineBox [data-ok]"); g = ev(G); ok(sum("v" in q for q in g) == 6 and sum("h" in q for q in g) == 4, "margins, 3 columns, 2 rows", g); ev("undo()"); ok(ev(G) == [{"h": 150}], "one undo for all of them", ev(G))
+    for bad_ in ([None], [{"v": None}], [{"v": 1, "h": 2}], [{}], "x"): ev("L=>{H.host_().guides=L;FC_RULERS.paint(true)}", bad_)
+    ok(ev(G) == [] and not errs, "broken lines in a file do no harm", errs[:2]); ev("()=>{delete H.host_().guides;FC_RULERS.toggle(false)}")
     # ---- random use: nothing breaks, undo goes all the way back
     cmds = "combine union,combine subtract,combine back,combine intersect,combine exclude,split divide,split trim,split merge,split crop,outline,smooth,points2,reverse,noHoles,compound,release,join,apart".split(","); dl = "simplify,offset,round,roughen,zigzag,distort,grid,ring,mirror,scatter,blend".split(","); tl = "points,pen,curve,pencil,brush,smooth,eraser,knife,scissors,builder,warp,net,corners,width,gradient,measure".split(",")
     import random
