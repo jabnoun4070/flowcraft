@@ -21,7 +21,7 @@ function reach(on, W, H) {
   for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = D[y * W + x]; line(H); for (let y = 0; y < H; y++) D[y * W + x] = d[y]; }
   for (let y = 0; y < H; y++) { const o = y * W; for (let x = 0; x < W; x++) f[x] = D[o + x]; line(W); for (let x = 0; x < W; x++) D[o + x] = d[x]; } return D;
 }
-export function grow(M, W, H, r) { if (!r) return M; if (r > 0) { const D = reach(i => M[i] > 127, W, H); return Uint8Array.from(D, (d, i) => Math.max(M[i], 255 * clamp(r + 0.5 - Math.sqrt(d)))); } const D = reach(i => M[i] < 128, W, H); return Uint8Array.from(D, (d, i) => Math.min(M[i], 255 * clamp(Math.sqrt(d) + r - 0.5 + 0.5))); }
+export function grow(M, W, H, r) { if (!r) return M; if (r > 0) { const D = reach(i => M[i] > 127, W, H); return Uint8Array.from(D, (d, i) => Math.max(M[i], 255 * clamp(r + 1 - Math.sqrt(d)))); } const D = reach(i => M[i] < 128, W, H); return Uint8Array.from(D, (d, i) => Math.min(M[i], 255 * clamp(Math.sqrt(d) + r - 0.5 + 0.5))); }
 export function border(M, W, H, w) { const a = grow(M, W, H, w / 2), b = grow(M, W, H, -w / 2); return a.map((v, i) => Math.max(0, v - b[i])); }
 export function smooth(M, W, H, r) { const B = soft(M, W, H, r); return Uint8Array.from(B, v => 255 * clamp((v / 255 - 0.5) * Math.max(1, r) * 1.6 + 0.5)); }
 /* holes smaller than n are filled, islands smaller than n go */

@@ -1,10 +1,10 @@
 # FlowCraft
 
-Diagrams, posters, app prototypes, database schemas and data, as one program on your own computer. No account, no internet, no server to pay.
+Diagrams, photographs, posters, app prototypes, database schemas and data, as one program on your own computer. No account, no internet, no server to pay.
 
 ## Start
 
-**Windows:** open `FlowCraft-Setup.exe` (13 MB). Python is inside, no administrator is needed, and the icon comes to the desktop. The file is not signed, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**. It is removed like any program, in the settings of Windows. Your projects stay.
+**Windows:** open `FlowCraft-Setup.exe` (35 MB). Python is inside, no administrator is needed, and the icon comes to the desktop. The file is not signed, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**. It is removed like any program, in the settings of Windows. Your projects stay.
 
 **Windows, from the source:** install [Python](https://www.python.org/downloads/) 3.10 or later, unzip the whole folder and double-click **Start FlowCraft**. Afterwards the folder can be deleted. **Remove FlowCraft** takes the program away.
 
@@ -17,6 +17,7 @@ New versions: **Help**, then **Updates**, inside the program. The installer of a
 | Tool | For |
 |---|---|
 | Pro | diagrams and vector drawing: paths, booleans, knife, pen, image tracing, tables, charts, Mermaid |
+| Photo | photographs and pictures: layers, masks, retouching, adjustments, 43 filters, text, shapes, AI tools, Photoshop files |
 | Poster | posters and print: templates, bleed, crop marks, CMYK, image editing |
 | Prototype | app screens with links you can click through |
 | Schema | database tables and relations, SQL in and out, migrations |
@@ -36,17 +37,21 @@ Older projects saved as `.json`: open the tool, press **Open**.
 
 **Remove background** and **Picture to shapes** are in Pro (select a picture), in Poster (Photo) and on the first page for many files at once. To find a subject on any background, FlowCraft asks once to download a model of 170 MB from the rembg project on GitHub. It is checked, stays on this computer, and pictures are never sent anywhere. If the download is blocked, put `isnet-general-use.onnx` into `%LOCALAPPDATA%\FlowCraftApp\models` by hand.
 
+**FlowCraft Photo** opens by itself, and from Pro and Poster with two clicks on a picture; its layers stay in that project. Clicking an object and enlarging need no download. *Erase* asks once for a model of 88 MB (`inpainting_lama_2025jan.onnx` from OpenCV Zoo); *Fill from around* does the same work without it.
+
 ## How it is made
 
 ```
 flowcraft/app.py                the server (127.0.0.1 only), the window, the icon, the file type
 flowcraft/store.py              projects, versions, notes and trash as files
-flowcraft/models.py             the one optional download
+flowcraft/models.py             the two optional downloads
 flowcraft/update.py             new versions
 flowcraft/papershelf_plugin.py  (for later) what Papershelf uses to read a project
 flowcraft/web/                  the tools, one HTML file each, and their shared modules
 flowcraft/web/flowcraft-local.js   answers for the old online database, from the files
 flowcraft/web/flowcraft-picture.js, -picture-worker.js, -trace.js, -cut.js   the picture tools
+flowcraft/web/flowcraft-photo.html, photo/   the picture studio: core.js (layers), adjust.js, filters.js, select.js, retouch.js, paint.js, tools.js, panels.js, io.js, app.js
+flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
 flowcraft/web/vendor/           parts made by others, with their licences
 later/                          working together, not in use
 tools/installer.py              makes FlowCraft-Setup.exe and the small update
@@ -54,11 +59,11 @@ checks/                         the tests
 docs/                           what is still to do, from the earlier versions
 ```
 
-`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py` (the same) · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `bash checks/run_original.sh` (needs Node, 173 suites)
+`python checks/test_store.py` · `python checks/test_update.py` · `python checks/test_desktop.py` and `python checks/test_pictures.py` (need playwright and Chrome) · `python checks/test_screen.py` (the same) · `node checks/test_pictures.mjs` · `python checks/test_templates.py` (the same) · `node checks/test_route.mjs` · `node checks/test_chart.mjs` · `node checks/test_doctor.mjs` · `node checks/test_photo.mjs` · `python checks/test_photo.py` (needs playwright, Chrome, psd-tools; give it a folder with the two models to check those too) · `bash checks/run_original.sh` (needs Node, 173 suites)
 
 `flowcraft-boolean.js` and the other engines are also written inside `flowcraft-pro.html`. After a change run `node tools/sync-inline.mjs`.
 
-To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.3.0`. GitHub makes the installer and the update, and puts them in a release.
+To publish a version: change the number in `flowcraft/__init__.py`, write `CHANGELOG.md`, run `python tools/pages.py`, then push a tag such as `v1.4.0`. GitHub makes the installer and the update, and puts them in a release.
 
 ## Licence, terms and privacy
 

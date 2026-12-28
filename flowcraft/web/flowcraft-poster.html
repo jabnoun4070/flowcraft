@@ -4099,7 +4099,7 @@ const nid = () => "L" + (doc.nextId++);
    Normalising here — nextId strictly past the highest id actually in use —
    closes all three. Group ids share the counter, so they are scanned too. */
 function normalizeDocIds(d){
-  if (window.FCStudio) FCStudio.learn(d);        // the layers of photographs stay out of undo
+  if (typeof FCStudio !== "undefined") FCStudio.learn(d);        // the layers of photographs stay out of undo
   if (!d || !Array.isArray(d.layers)) return d;
   // Legacy docs stored the all-edges fade as fade:"edges" (a fragile CSS mask
   // that vanished in PDF). Migrate to the baked per-edge model so old posters
@@ -4177,7 +4177,7 @@ function docForSave(){
   // Doc-level UI state (e.g. _patOpen — whether the pattern panel is expanded)
   // is transient; don't persist it into the saved project.
   for (const k in out) if (k[0] === "_") delete out[k];
-  const photos = window.FCStudio && FCStudio.used(layers); if (photos) out.studio = photos; else delete out.studio;
+  const photos = typeof FCStudio !== "undefined" && FCStudio.used(layers); if (photos) out.studio = photos; else delete out.studio;
   if (doc.assets){
     const kept = {};
     for (const k of used) if (doc.assets[k] !== undefined) kept[k] = doc.assets[k];

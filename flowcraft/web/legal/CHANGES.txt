@@ -1,3 +1,23 @@
+# 1.4.0
+
+**New: FlowCraft Photo**, a studio for pictures. It is a tool of its own on the first page, and it opens inside Pro and Poster with two clicks on a picture (or *Edit picture*). The layers stay in the project, so the next edit goes on where the last one ended.
+
+- **Layers**: pixels, placed pictures that keep their quality, text, shapes, fills, adjustments, groups. Masks with soft edge and strength, layers only on the layer below, 27 blend modes, opacity and fill, locks, eight styles (shadows, glows, bevel, stroke, colour, gradient).
+- **Everything stays open to change**: 17 adjustments (levels, curves, hue, balance, selective colour, .cube tables and more), 13 looks, 43 filters in any order, each with its own settings and strength.
+- **Selections**: rectangle, ellipse, three lassos (one magnetic), magic wand, quick brush, by colour or light, painted (Q). Soften, grow, shrink, smooth, refine the edge for hair, keep for later.
+- **Click an object** (AI): it lights up under the mouse, one click selects it. Works without internet.
+- **Retouching**: spot repair, healing brush, patch, clone stamp, red eyes, lighten, darken, sponge, blur, sharpen, smudge, liquify.
+- **Brushes**: 17 ready-made ones and your own, pen pressure, steady line, mirror and circle drawing.
+- **AI**: remove or change the background, blur it, colour only on the subject, sticker, erase things, enlarge 2 or 4 times with new detail.
+- Free transform with perspective and warp, crop with straightening, a photographed page made straight and clean, pen and points, bent text, joined and cut shapes, guides, rulers in px, cm, mm and inches.
+- **Files**: opens PNG, JPEG, WebP, SVG, TIFF and Photoshop (PSD) with layers, masks, styles, adjustments and text. Saves PNG, JPEG and WebP with dots per inch and, if you want, not larger than a given size; PSD, SVG, PDF. **Many pictures at once** with the same work.
+- 200 steps of undo, a history to click in, a dark screen, and all commands by name with Ctrl + K.
+
+**Changed**
+- In Poster, *Edit image* opens the studio instead of the small editor.
+- In Pro, the oldest undo steps go before large photographs fill the memory.
+- The installer is larger, because the models for clicking and enlarging are inside.
+
 # 1.3.0
 
 **New**

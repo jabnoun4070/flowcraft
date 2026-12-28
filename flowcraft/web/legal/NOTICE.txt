@@ -8,6 +8,10 @@ The code of FlowCraft is under the [MIT licence](LICENSE), copyright 2026 Jihed 
 |---|---|---|---|
 | [ONNX Runtime Web](https://onnxruntime.ai) 1.31.1, by Microsoft | runs the model on the processor | MIT | `flowcraft/web/vendor/onnx/LICENSE` |
 | [VTracer](https://github.com/visioncortex/vtracer) 1.1.0, by visioncortex | traces photographs | MIT or Apache 2.0 | `flowcraft/web/vendor/vtracer/LICENSE` |
+| [ag-psd](https://github.com/Agamnentzar/ag-psd) 34.4.1, by Agamnentzar | reads and writes Photoshop files | MIT | `flowcraft/web/vendor/psd/LICENSE` |
+| [UTIF](https://github.com/photopea/UTIF.js) (utif2 4.1.0), by Photopea | reads TIFF files | MIT | `flowcraft/web/vendor/tiff/LICENSE` |
+| [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), after Segment Anything by Meta | finds the object you click. Converted here to ONNX, with 16-bit weights | Apache 2.0 | `flowcraft/web/photo/models/LICENSE click.txt` |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), the small general model, by Xintao Wang | enlarges with new detail. Converted here to ONNX, with 16-bit weights | BSD 3-Clause | `flowcraft/web/photo/models/LICENSE enlarge.txt` |
 
 ## In the installer for Windows
 
@@ -20,6 +24,7 @@ The code of FlowCraft is under the [MIT licence](LICENSE), copyright 2026 Jihed 
 | Part | Licence |
 |---|---|
 | [IS-Net](https://github.com/xuebinqin/DIS) "general use", from the files of [rembg](https://github.com/danielgatis/rembg) | Apache 2.0 |
+| [LaMa](https://github.com/advimman/lama), from the files of [OpenCV Zoo](https://github.com/opencv/opencv_zoo): erases things | Apache 2.0 |
 
 ## Methods from publications
 
@@ -27,6 +32,12 @@ The code is our own. The ideas come from these works:
 
 - the edge that follows the picture: K. He, J. Sun, X. Tang, "Guided Image Filtering", IEEE TPAMI, 2013
 - taking the old background out of an edge: M. Forte, "Approximate Fast Foreground Colour Estimation", ICIP 2021
+- filling a hole from its surroundings: C. Barnes, E. Shechtman, A. Finkelstein, D. B Goldman, "PatchMatch: A Randomized Correspondence Algorithm for Structural Image Editing", ACM Transactions on Graphics, 2009
+- the healing brush: P. Pérez, M. Gangnet, A. Blake, "Poisson Image Editing", ACM Transactions on Graphics, 2003
+- the magnetic lasso: E. N. Mortensen, W. A. Barrett, "Intelligent Scissors for Image Composition", SIGGRAPH 1995
+- larger and smaller selections: P. F. Felzenszwalb, D. P. Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing, 2012
+- the true shape of a photographed page: Z. Zhang, L. He, "Whiteboard scanning and image enhancement", Digital Signal Processing, 2007
+- the curves adjustment: F. N. Fritsch, R. E. Carlson, "Monotone Piecewise Cubic Interpolation", SIAM Journal on Numerical Analysis, 1980
 - fitting curves: P. J. Schneider, "An Algorithm for Automatically Fitting Digitized Curves", in Graphics Gems, 1990
 
 If you find a part that is missing here, or a wrong licence, please open an issue. It will be corrected.
