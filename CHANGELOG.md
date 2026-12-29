@@ -1,3 +1,8 @@
+# 2.7.1
+
+- **Updates:** when GitHub cannot be reached directly, the download tool of Windows is asked. The message says the likely reason, and where to get the new version by hand.
+- A download page for FlowCraft and Papershelf, with every version: [open it](https://jabnoun4070.github.io/papershelf/download.html#flowcraft).
+
 # 2.7.0
 
 **Your logos, one press away.** [Papershelf](https://github.com/jabnoun4070/papershelf) 2.12 finds the logos in your documents, cleans them and keeps them in the folder *Logos and brands* in your Documents. FlowCraft shows that folder: *Tools*, then **Logo from my folder** in a diagram, **Logo** at the left of a poster, and **Logo from my folder** under the components of an app screen. Find one by its name and press it: it lands on the page without a background, in its own proportions. Without Papershelf it works with any pictures you put into that folder. *Picture to shapes* makes a simple logo sharp at any size.
