@@ -1,3 +1,9 @@
+# 2.7.3
+
+**The picture of a diagram becomes a diagram.** *Tools*, then **Diagram from a picture or a sketch**. A diagram that a program drew, such as a figure of a paper, comes back as it was: whole boxes with their words and colours, and real arrows with their dashes, bends and heads. An arrow holds on to its boxes, so it follows when you move one. You see the result beside the picture before it goes on the page.
+- **Straight from a book:** when a figure of Papershelf is such a picture, this window opens by itself, with the picture as sharp as it lies in the PDF.
+- **Read best** when the picture is as large as it was made. In a small or strongly compressed picture some arrows are missed or tied to the wrong box, and small raised or lowered letters come as plain ones: compare before you go on. Reading the words needs one download of 27 MB, as for a sketch.
+
 # 2.7.2
 
 - **Data:** a decimal comma is read as one. A mark of 12,5 counted as 125; 1.234,5 was not a number at all. 1,234 and 1,234,567 are still thousands, unless another cell of the column shows that its commas are decimal. The page says which columns it read this way. What was read has points inside FlowCraft; your file is not changed.

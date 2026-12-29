@@ -1,3 +1,3 @@
 """FlowCraft: diagrams, posters, prototypes, database schemas and data, as one program on your own computer."""
-__version__ = "2.7.2"
+__version__ = "2.7.3"
 ENGINE = 1                                      # goes up when a version needs another Python than the installer put there

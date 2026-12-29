@@ -121,6 +121,7 @@ flowcraft/web/flowcraft-make.js                  the window that makes diagrams
 flowcraft/web/flowcraft-figure.js, -figure-draw.js, -layout.js   diagrams as text, as shapes, and in order
 flowcraft/web/flowcraft-animate.js, -play.js, -gif.js   a drawing in steps: the window, the player (also inside saved web pages), the GIF
 flowcraft/web/flowcraft-sketch.js, -sketch-read.js, -sketch-worker.js, -ocr.js   photographed drawings
+flowcraft/web/flowcraft-diagram-read.js, -diagram-draw.js   the picture of a diagram that a program drew, back to boxes and arrows
 flowcraft/fonts.py              finds the fonts of this computer
 flowcraft/web/flowcraft-studio.js   opens the studio inside Pro and Poster
 flowcraft/web/vendor/           parts made by others, with their licences

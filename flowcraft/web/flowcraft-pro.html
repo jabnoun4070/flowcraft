@@ -933,7 +933,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <div class="mtitle">Make a diagram</div>
   <button class="mi" data-tool="makeWords">From words or text…</button>
   <button class="mi" data-tool="makeCode">From code…</button>
-  <button class="mi" data-tool="makeSketch">From a photo of a sketch…</button>
+  <button class="mi" data-tool="makeSketch">From a picture or a sketch…</button>
   <button class="mi" data-tool="makeExam">Exam figure: circuit, automaton, tree…</button>
   <button class="mi" data-tool="stencil">Stencil for sandblasting…</button>
   <button class="mi" data-tool="logos">Logo from my folder…</button>
@@ -27244,7 +27244,7 @@ const WORDS = {
     ["Shapes", press("shapesBtn"), "", true, !document.body.classList.contains("side-hidden")], ["Map", press("mapBtn"), "", true, minimapOn], ["Grid", press("gridBtn"), "", true, gridOn], ["Stick to the grid", press("snapBtn"), "", true, snapOn],
     ["Blue points for arrows", press("linkBtn"), "L", true, connPortsOn], 0, ["As a grey print", () => setSeeAs(seeAs === "grey" ? "" : "grey"), "", true, seeAs === "grey"], ["As without green, the most frequent", () => setSeeAs(seeAs === "deutan" ? "" : "deutan"), "", true, seeAs === "deutan"], 0, ["Dark screen", press("themeBtn"), "", true, darkMode]],
   tools: () => [
-    ["Diagram from words…", () => makeDiagram("words")], ["Diagram from code…", () => makeDiagram("code")], ["Diagram from a photo of a sketch…", () => makeDiagram("sketch")], ["Change this drawing as text…", () => makeDiagram("words", { edit: true }), "", state.shapes.length > 0], 0,
+    ["Diagram from words…", () => makeDiagram("words")], ["Diagram from code…", () => makeDiagram("code")], ["Diagram from a picture or a sketch…", () => makeDiagram("sketch")], ["Change this drawing as text…", () => makeDiagram("words", { edit: true }), "", state.shapes.length > 0], 0,
     ["Animate, step by step…", () => openAnimate(), "Ctrl+Shift+A"], 0,
     ["Check the drawing…", () => showTab("check")], ["Check a neural network", press("lintBtn")], ["Notes…", press("fcCmtBtn")], ["Fonts…", press("fcFontsBtn")], 0,
     ["Copy the diagram as Mermaid", act("toolsMenu", "mermaidOut")], 0, ...[...document.querySelectorAll("#appsMenu [data-app]")].map(b => [b.firstChild.textContent.trim(), () => b.click()])],
