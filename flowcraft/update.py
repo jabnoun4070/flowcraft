@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -33,6 +34,37 @@ HERE = Path(__file__).resolve().parent
 
 def number(v) -> tuple:
     return tuple(int(x) for x in v.split(".")) if re.fullmatch(r"\d{1,4}(\.\d{1,4}){1,3}", str(v)) else ()
+
+
+def web(url: str, head: dict, wait: int):
+    """Open an address. Python knows only the certificates that Windows has already fetched; when it cannot get through, the curl of Windows asks, which fetches missing ones and knows the proxy."""
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=wait)
+    except urllib.error.HTTPError:
+        raise
+    except OSError as e:
+        curl = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "curl.exe"
+        if sys.platform != "win32" or not curl.is_file():
+            raise
+        more = [x for k, v in head.items() for x in ("-H", f"{k}: {v}")]
+        try:
+            r = subprocess.run([str(curl), "-q", "-sSfL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", str(wait), "--max-time", "900", "--max-filesize", str(MOST), *more, url], capture_output=True, timeout=930, creationflags=0x08000000)
+        except (OSError, subprocess.SubprocessError):
+            raise e from None
+        if r.returncode:
+            raise e from None
+        return io.BytesIO(r.stdout)
+
+
+def reason(e: Exception) -> str:
+    """Why nothing came, in words the reader can act on."""
+    t = str(getattr(e, "reason", e))
+    if "CERTIFICATE" in t.upper():
+        return "GitHub could not be reached safely: this computer does not know its certificate. Open github.com/jabnoun4070/flowcraft/releases in your browser instead."
+    if "10013" in t or "10061" in t:
+        return "Something on this computer, such as a firewall, keeps the program from the internet. Open github.com/jabnoun4070/flowcraft/releases in your browser instead."
+    return "GitHub could not be reached. Is the computer online? If it is, open github.com/jabnoun4070/flowcraft/releases in your browser."
+
 
 
 def pack(folder: Path, to: Path) -> Path:
@@ -105,12 +137,12 @@ class Updates:
     def ask(self) -> dict:
         """The newest version on GitHub. Only the request for this public page leaves the computer."""
         try:
-            with urllib.request.urlopen(urllib.request.Request(LATEST, headers={"Accept": "application/vnd.github+json", "User-Agent": "FlowCraft"}), timeout=15) as r:
+            with web(LATEST, {"Accept": "application/vnd.github+json", "User-Agent": "FlowCraft"}, 15) as r:
                 d = json.loads(r.read(3_000_000))
         except urllib.error.HTTPError as e:
             raise ValueError("No version is published on GitHub yet." if e.code == 404 else f"GitHub answered with error {e.code}. Try again later.") from None
-        except (OSError, ValueError):
-            raise ValueError("GitHub could not be reached. Is the computer online?") from None
+        except (OSError, ValueError) as e:
+            raise ValueError(reason(e)) from None
         v = str(d.get("tag_name") or "").lstrip("v")
         if not number(v):
             raise ValueError("No version is published on GitHub yet.")
@@ -138,7 +170,7 @@ class Updates:
             raise ValueError("Look for a new version first.")
         b, self.got = bytearray(), 0
         try:
-            with urllib.request.urlopen(urllib.request.Request(small["url"], headers={"User-Agent": "FlowCraft"}), timeout=30) as r:
+            with web(small["url"], {"User-Agent": "FlowCraft"}, 30) as r:
                 while x := r.read(1 << 18):
                     b += x
                     self.got = len(b)
