@@ -1,3 +1,8 @@
+# 2.7.2
+
+- **Data:** a decimal comma is read as one. A mark of 12,5 counted as 125; 1.234,5 was not a number at all. 1,234 and 1,234,567 are still thousands, unless another cell of the column shows that its commas are decimal. The page says which columns it read this way. What was read has points inside FlowCraft; your file is not changed.
+- **Data:** a wide table opens much faster: each column is read once for the correlations, not once for every pair.
+
 # 2.7.1
 
 - **Updates:** when GitHub cannot be reached directly, the download tool of Windows is asked. The message says the likely reason, and where to get the new version by hand.
