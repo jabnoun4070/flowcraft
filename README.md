@@ -2,6 +2,10 @@
 
 Diagrams, photographs, posters, app prototypes, database schemas and data, as one program on your own computer. No account, no internet, no server to pay.
 
+[![Download FlowCraft for Windows](docs/download.svg)](https://jabnoun4070.github.io/papershelf/download.html#flowcraft)
+
+**[Older versions](https://jabnoun4070.github.io/papershelf/download.html#versions)** | **[Papershelf, for your files](https://jabnoun4070.github.io/papershelf/download.html)**
+
 ## Start
 
 **Windows:** open `FlowCraft-Setup.exe` (35 MB). Python is inside, no administrator is needed, and the icon comes to the desktop. The file is not signed, so Windows may show "Windows protected your PC": press **More info**, then **Run anyway**. It is removed like any program, in the settings of Windows. Your projects stay.
