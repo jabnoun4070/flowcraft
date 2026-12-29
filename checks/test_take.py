@@ -66,7 +66,7 @@ try:
             time.sleep(.1)
     end = time.monotonic() + 8
     while not (T / "app/FlowCraftApp/together.json").is_file() and time.monotonic() < end: time.sleep(.2)
-    ok("the card says what it can take", json.loads((T / "app/FlowCraftApp/together.json").read_text())["does"] == ["figure", "code", "page"])
+    ok("the card says what it can take", json.loads((T / "app/FlowCraftApp/together.json").read_text())["does"] == ["figure", "code", "page", "exam"])
     for name, q in (("a kind it cannot draw", {"file": str(T / "note.docx")}), ("a file that is not there", {"file": str(T / "no.pdf")}), ("a wrong border", {"file": str(T / "book.pdf"), "box": [5, 5, 5, 9]})):
         r = ask("api/open", q); ok("refused: " + name, r[0] == 400 and r[1]["error"], r)
     src = {"file": "abc", "title": "A book", "page": 3, "other": "x"}
