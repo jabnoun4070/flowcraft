@@ -15,7 +15,7 @@ jobs:
         env: { PYTHONUTF8: "1" }
       - run: python tools/pages.py --check
   release:
-    # only for a tag such as v1.1.1; the release stays a draft until it is published by hand
+    # Publish a release with a tag such as v2.7.0 on GitHub (or push the tag): the files are made and added to it.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: desktop
     runs-on: ubuntu-latest
@@ -25,6 +25,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y nsis && pip install uv
       - run: python3 tools/installer.py
-      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "FlowCraft ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md dist/FlowCraft-Setup.exe dist/FlowCraft-Update-*.zip
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: |
+          awk '/^# /{n++} n==1 && !/^# /' CHANGELOG.md > notes.md
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "FlowCraft ${TAG#v}" --notes-file notes.md
+          [ -n "$(gh release view "$TAG" --json body --jq .body)" ] || gh release edit "$TAG" --title "FlowCraft ${TAG#v}" --notes-file notes.md
+          gh release upload "$TAG" dist/FlowCraft-Setup.exe dist/FlowCraft-Update-*.zip --clobber
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
