@@ -16,8 +16,7 @@
 
 const num = v => {
   if (v === null || v === undefined || v === "") return NaN;
-  const n = Number(String(v).replace(/[, ]/g, ""));
-  return Number.isFinite(n) ? n : NaN;
+  return numCell(v) ?? NaN;
 };
 const isBlank = v => v === null || v === undefined || String(v).trim() === "";
 const colVals = (rows, i) => rows.map(r => r[i]);
@@ -51,7 +50,7 @@ const std = a => {
  * `data-profile.test.mjs`, which asserts they AGREE with `isMissing` and
  * `toNum` lifted out of the page (rules 53, 117). */
 const isMissingCell = v => v === "" || v == null || /^(na|n\/a|null|none|nan|-)?$/i.test(String(v).trim());
-const numCell = v => { const s = String(v).replace(/[,\s]/g, ""); if (s === "" || isNaN(s) || !isFinite(s)) return null; return +s; };
+const numCell = v => { if (typeof v === "number") return isFinite(v) ? v : null; let s = String(v); if (/[,\s]/.test(s)) s=s.replace(/\s/g,""); if (s.includes(",")) s=/^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)||/^[+-]?\d{1,2}(,\d{2})+,\d{3}(\.\d*)?$/.test(s) ? s.replace(/,/g,"") : /^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) ? s.replace(/\./g,"").replace(",",".") : /^[+-]?\d*,\d+(e[+-]?\d+)?$/i.test(s) ? s.replace(",",".") : s; if (s === "" || isNaN(s) || !isFinite(s)) return null; return +s; };
 
 /* An id column has one category per row. Writing all of them into a preset
    makes the preset the size of the dataset, which is the one thing a profile
@@ -670,9 +669,10 @@ export function redFlags(ds, { corrThreshold = 0.9, missingThreshold = 0.3, uniq
 
   // Collinearity between numeric columns
   const nums = p.filter(c => c.numeric && c.variance !== 0);
+  const kept = new Map(), asNums = i => { if (!kept.has(i)) kept.set(i, colVals(ds.rows, i).map(numCell)); return kept.get(i); };     // each column is read once, not once for every pair
   for (let i = 0; i < nums.length; i++) {
     for (let j = i + 1; j < nums.length; j++) {
-      const r = pearson(colVals(ds.rows, nums[i].index), colVals(ds.rows, nums[j].index));
+      const r = pearson(asNums(nums[i].index), asNums(nums[j].index));
       if (Number.isFinite(r) && Math.abs(r) >= corrThreshold) {
         flags.push({ level: Math.abs(r) > 0.98 ? "warn" : "info", kind: "collinear",
           col: nums[j].name, index: nums[j].index,
@@ -756,9 +756,10 @@ export function edaNarrative(ds) {
   // Correlations worth mentioning
   const nums = p.filter(c => c.numeric && c.variance !== 0);
   const pairs = [];
+  const kept = new Map(), asNums = i => { if (!kept.has(i)) kept.set(i, colVals(ds.rows, i).map(numCell)); return kept.get(i); };     // each column is read once, not once for every pair
   for (let i = 0; i < nums.length; i++)
     for (let j = i + 1; j < nums.length; j++) {
-      const r = pearson(colVals(ds.rows, nums[i].index), colVals(ds.rows, nums[j].index));
+      const r = pearson(asNums(nums[i].index), asNums(nums[j].index));
       if (Number.isFinite(r)) pairs.push({ a: nums[i].name, b: nums[j].name, r });
     }
   pairs.sort((x, y) => Math.abs(y.r) - Math.abs(x.r));
@@ -1245,8 +1246,8 @@ export function toMarkdownTable(columns, rows, { maxRows = 500 } = {}) {
 export function toSqlInserts(table, columns, rows, { maxRows = 1000, batch = 100 } = {}) {
   const lit = v => {
     if (v === null || v === undefined || String(v).trim() === "") return "NULL";
-    const n = Number(String(v).replace(/[, ]/g, ""));
-    if (Number.isFinite(n) && String(v).trim() !== "") return String(n);
+    const n = numCell(v);
+    if (n !== null) return String(n);
     return sqlStr(v);
   };
   const data = rows.slice(0, maxRows);
