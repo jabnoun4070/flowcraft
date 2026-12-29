@@ -936,6 +936,7 @@ body.dark #helpCard td:first-child{color:#9DB4FF}
   <button class="mi" data-tool="makeSketch">From a photo of a sketch…</button>
   <button class="mi" data-tool="makeExam">Exam figure: circuit, automaton, tree…</button>
   <button class="mi" data-tool="stencil">Stencil for sandblasting…</button>
+  <button class="mi" data-tool="logos">Logo from my folder…</button>
   <button class="mi" data-tool="makeEdit">Change this drawing as text…</button>
   <div class="sep"></div>
   <div class="mtitle">Layout</div>
@@ -26033,6 +26034,8 @@ function makeDiagram(tab, o){ import("./flowcraft-make.js").then(m => m.openMake
 window.makeDiagram = makeDiagram;
 function makeStencil(){ import("./flowcraft-stencil-panel.js").then(m => m.openStencil()).catch(e => { console.error(e); toast("Stencil: " + (e && e.message || e)); }); }
 window.makeStencil = makeStencil;
+function pickLogo(){ const r = svg.getBoundingClientRect(); import("./flowcraft-logos.js").then(m => m.openLogos(f => importImageFile(f, toWorld({ clientX:r.left+r.width/2, clientY:r.top+r.height/2 })), toast)).catch(e => { console.error(e); toast("Logos: " + (e && e.message || e)); }); }
+window.pickLogo = pickLogo;
 function openMermaid(){ $("#mermaidOverlay").classList.add("open"); setModalOpen("mermaid"); setTimeout(()=>$("#mermaidText").focus(), 40); }
 function closeMermaid(){ $("#mermaidOverlay").classList.remove("open"); setModalOpen(null); }
 $("#mermaidClose").onclick = closeMermaid;
@@ -26193,6 +26196,7 @@ $("#toolsMenu").addEventListener("click", e => {
   else if (t === "makeCode") makeDiagram("code");
   else if (t === "makeSketch") makeDiagram("sketch");
   else if (t === "makeExam") makeDiagram("exam");
+  else if (t === "logos") pickLogo();
   else if (t === "stencil") makeStencil();
   else if (t === "makeEdit") makeDiagram("words", { edit: true });
   else if (t === "mermaidOut") copyMermaid();

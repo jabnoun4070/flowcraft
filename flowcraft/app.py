@@ -134,8 +134,32 @@ def reveal(p: Path) -> None:
         subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(p if p.is_dir() else p.parent)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+LOGO = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml"}
+
+
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".html": "text/html; charset=utf-8"}      # Windows sometimes calls .js plain text
+
+    # the folder of logos, which Papershelf fills and the reader owns: it is only read
+    def _logos(self) -> dict:
+        d = together.logos(documents())
+        rows = []
+        for f in sorted(d.iterdir(), key=lambda f: f.name.casefold()) if d else ():
+            if f.suffix.lower() in LOGO and not f.name.startswith(".") and f.is_file():
+                rows.append({"name": f.stem, "file": f.name, "at": int(f.stat().st_mtime)})
+        return {"folder": str(d) if d else "", "rows": rows[:3000]}
+
+    def _logo(self, name: str):
+        d = together.logos(documents())
+        if not d or name not in {f.name for f in d.iterdir()} or Path(name).suffix.lower() not in LOGO or (d / name).stat().st_size > 40_000_000:
+            return self.send_error(404)
+        b = (d / name).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", LOGO[Path(name).suffix.lower()])
+        self.send_header("Content-Length", str(len(b)))
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")        # an SVG may be opened by itself
+        self.end_headers()
+        self.wfile.write(b)
 
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(WEB), **k)
@@ -170,7 +194,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
-        if not self._own() and path.startswith(("/api/", "/preview/", "/models/")):
+        if not self._own() and path.startswith(("/api/", "/preview/", "/models/", "/logo/")):
             return self._json({"error": "This page may not ask."}, 403)
         if path == "/api/where":
             return self._json({"flowcraft": __version__, "folder": str(self.server.store.folder)})
@@ -187,6 +211,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._try(lambda: self.server.models.state(m[1]))
         if path == "/api/mind":
             return self._json(self.server.mind.about())
+        if path == "/api/logos":
+            return self._json(self._logos())
+        if path.startswith("/logo/"):
+            return self._logo(urllib.parse.unquote(path[6:]))
         if path == "/api/fonts":
             return self._json({"families": self.server.fonts.families()})
         if path == "/api/font":

@@ -1,3 +1,10 @@
+# 2.7.0
+
+**Your logos, one press away.** [Papershelf](https://github.com/jabnoun4070/papershelf) 2.12 finds the logos in your documents, cleans them and keeps them in the folder *Logos and brands* in your Documents. FlowCraft shows that folder: *Tools*, then **Logo from my folder** in a diagram, **Logo** at the left of a poster, and **Logo from my folder** under the components of an app screen. Find one by its name and press it: it lands on the page without a background, in its own proportions. Without Papershelf it works with any pictures you put into that folder. *Picture to shapes* makes a simple logo sharp at any size.
+
+- Adding a picture no longer says that it could not be uploaded. Nothing was ever sent: pictures stay in the project file.
+- On Windows the program takes many requests at once.
+
 # 2.6.1
 
 **A user guide**, as a PDF, for FlowCraft and [Papershelf](https://github.com/jabnoun4070/papershelf) together: *Help*, then **User guide**. One page for each thing you can do, with pictures, and a short version in French and Arabic. The last page of the installer can show you Papershelf.

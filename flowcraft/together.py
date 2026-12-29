@@ -66,6 +66,16 @@ def partner(named="") -> dict | None:
     return None
 
 
+def logos(documents: Path) -> Path | None:
+    """The folder "Logos and brands": as Papershelf's card names it, or in Documents."""
+    c = _read(_theirs())
+    own = c.get("logos") if c.get("program") == "papershelf" else None
+    for p in (own, documents / "Logos and brands"):
+        if isinstance(p, (str, Path)) and p and Path(p).name == "Logos and brands" and Path(p).is_dir():
+            return Path(p)
+    return None
+
+
 def _seen(p: dict, projects: Path) -> bool:
     here = os.path.normcase(os.path.realpath(projects))
     more = _read(p["library"] / "folders.json").get("more")

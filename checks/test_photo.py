@@ -97,10 +97,12 @@ try:
         psd = base64.b64decode(J("async () => t.b64(await (await t.io()).toPsd(FCPhoto.doc))")); (T / "x.psd").write_bytes(psd)
         from PIL import Image, ImageChops, ImageStat
         import numpy as np
-        from psd_tools import PSDImage
-        q = PSDImage.open(T / "x.psd"); ok("Photoshop file, read by another program", q.size == (600, 400) and len(list(q)) == 4, [l.name for l in q]); L = {l.name: l for l in q.descendants()}
-        ok("its layers", "Bleu" in L and L["Bleu"].opacity == 204 and "MULTIPLY" in str(L["Bleu"].blend_mode).upper() and L["Bleu"].has_mask() and L["Bleu"].has_effects(), L.keys()); ok("its text and its adjustment", any(l.kind == "type" and "Bonjour" in l.text for l in q.descendants()) and any("hue" in l.kind for l in q.descendants()), [l.kind for l in q.descendants()])
-        ours = Image.open(io.BytesIO(base64.b64decode(J("async () => t.b64((await (await t.io()).toPicture(FCPhoto.doc)).blob)")))); theirs = q.topil().convert("RGB"); d = np.abs(np.asarray(ours.convert("RGB")).astype(int) - np.asarray(theirs)).max(); ok("the picture inside is ours", d <= 1, d)
+        try: from psd_tools import PSDImage
+        except ImportError: PSDImage = None; print("the Photoshop file is not read by another program here: psd_tools is missing")
+        if PSDImage: q = PSDImage.open(T / "x.psd"); ok("Photoshop file, read by another program", q.size == (600, 400) and len(list(q)) == 4, [l.name for l in q]); L = {l.name: l for l in q.descendants()}
+        if PSDImage: ok("its layers", "Bleu" in L and L["Bleu"].opacity == 204 and "MULTIPLY" in str(L["Bleu"].blend_mode).upper() and L["Bleu"].has_mask() and L["Bleu"].has_effects(), L.keys()); ok("its text and its adjustment", any(l.kind == "type" and "Bonjour" in l.text for l in q.descendants()) and any("hue" in l.kind for l in q.descendants()), [l.kind for l in q.descendants()])
+        ours = Image.open(io.BytesIO(base64.b64decode(J("async () => t.b64((await (await t.io()).toPicture(FCPhoto.doc)).blob)"))))
+        if PSDImage: theirs = q.topil().convert("RGB"); d = np.abs(np.asarray(ours.convert("RGB")).astype(int) - np.asarray(theirs)).max(); ok("the picture inside is ours", d <= 1, d)
         J("([b]) => t.load(b, 'x.psd', '')", [b64(T / "x.psd")]); r = J("async () => { const d = FCPhoto.doc; return [d.w, d.h, [...d.all()].map(x => [x[0].name, x[0].type, x[0].op, x[0].blend, !!x[0].mask, Object.keys(x[0].fx).length])] }"); ok("opened again here", r[:2] == [600, 400] and ["Bleu", "pixel", 80, "multiply", True, 1] in r[2] and any(l[1] == "adjust" for l in r[2]), r)
         again = Image.open(io.BytesIO(base64.b64decode(J("async () => t.b64((await (await t.io()).toPicture(FCPhoto.doc)).blob)")))); d = np.abs(np.asarray(ours.convert("RGB")).astype(int) - np.asarray(again.convert("RGB"))); ok("and looks the same", d.mean() < .6, d.mean())
         J("() => { const d = FCPhoto.doc, l = [...d.all()].map(x => x[0]).find(l => l.was); d.act = [l.id]; FCPhoto.cmd('reviveText') }"); r = J("async () => { const c = await t.core(), l = FCPhoto.doc.top; return [l.type, l.text, l.size, l.font, c.boundsOf(l, FCPhoto.doc)] }"); ok("text from Photoshop can be written on", r[0] == "text" and r[1] == "Bonjour" and abs(r[2] - 60) < .5 and abs(r[4][0] - 250) < 30 and abs(r[4][1] - 280) < 30, r)

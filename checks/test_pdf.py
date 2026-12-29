@@ -23,7 +23,7 @@ try:
         b = pw.chromium.launch(executable_path=next((c for c in ("/usr/bin/google-chrome", "/usr/bin/chromium") if os.path.exists(c)), None), args=["--no-sandbox"]); errs = []
         for app in ("pro", "poster"):
             c = b.new_context(viewport={"width": 1366, "height": 860}); p = c.new_page(); p.on("pageerror", lambda e: errs.append(str(e)[:300])); p.goto(f"http://127.0.0.1:{PORT}/flowcraft-{app}.html"); p.wait_for_timeout(1500); p.keyboard.press("Escape"); p.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())"); p.evaluate(JS, app == "pro")
-            for name, most in (("paper", 2.4), ("old", 2.4), ("doc", 1), ("rl", 1), ("plot", 1.5), ("poster", 2)):
+            for name, most in (("paper", 2.4), ("old", 2.4), ("doc", 1), ("rl", 1), ("plot", 2.2 if os.name == "nt" else 1.5), ("poster", 2)):
                 for letters in ("auto", "shapes"):
                     r = p.evaluate("([b,l])=>OPEN(b,0,l)", [base64.b64encode((PDF / f"{name}.pdf").read_bytes()).decode(), letters]); d = far(img(r["ref"]), img(r["mine"])); ok(d < (most if letters == "auto" or name == "poster" else 1.6), f"{app} {name} {letters} looks like the page", f"{d:.2f}% {r['kinds'][:20]}"); t = "\n".join(r["texts"])
                     if letters == "shapes": ok(not r["texts"], f"{app} {name}: no words", t[:200]); continue

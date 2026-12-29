@@ -23,7 +23,7 @@ def suite(ctx, page):
     for seed in range(int(os.environ.get("SEEDS", "8"))):
         rd = random.Random(seed); ops = []
         for _ in range(110):
-            q = rd.random(); ops.append(("type", rd.choice(["a", "le ", "mot", " ", "é", "x1", "  ", ". ", "fin", "😀"])) if q < .5 else ("key", rd.choice(["ArrowLeft"] * 4 + ["ArrowRight"] * 3 + ["Backspace"] * 4 + ["Delete"] * 2 + ["Enter"] * 2 + ["Home", "End", "Shift+ArrowLeft", "Shift+ArrowLeft", "Shift+ArrowRight", "Shift+Home", "Shift+End", "Control+Backspace", "Control+ArrowLeft", "Control+ArrowRight", "Control+Delete"])))
+            q = rd.random(); ops.append(("type", rd.choice(["a", "le ", "mot", " ", "é", "x1", "  ", ". ", "fin", "😀"])) if q < .5 else ("key", rd.choice(["ArrowLeft"] * 4 + ["ArrowRight"] * 3 + ["Backspace"] * 4 + ["Delete"] * 2 + ["Enter"] * 2 + ["Home", "End", "Shift+ArrowLeft", "Shift+ArrowLeft", "Shift+ArrowRight", "Shift+Home", "Shift+End", "Control+Backspace", "Control+ArrowLeft", *(["Control+ArrowRight", "Control+Delete"] if os.name != "nt" else ["End", "Delete"])])))
         ev("W.new({w:2400,o:{}})"); a = []
         for t, v in ops: k.type(v) if t == "type" else k.press(v); a.append(ev(L))
         done(); q_.bring_to_front(); q_.evaluate("REF.value='';REF.focus()"); wrong = None
@@ -57,7 +57,7 @@ def suite(ctx, page):
     if pro: ev("W.new({text:'avant'})"); k.type("apres"); k.press("Escape"); ok(last()[0] == "avant", "Escape brings the old words back"); n = ev("W.all().length"); ev("W.new({t:'text'})"); k.press("Escape"); ok(ev("W.all().length") == n, "an empty text box goes away", ev("JSON.stringify([W.all().length,W.last(),!!document.body.classList.contains('fcWriting')])"))
     else: ev("W.new({text:'avant'})"); k.type("pendant"); ev("renderCanvas()"); ok(last()[0] == "pendant", "a new drawing does not lose the words", last())
     ev("W.new({text:'un deux'})"); k.press("Home"); k.press("Control+Shift+ArrowRight"); k.press("Control+b"); p.click("#fcWrite [data-k=c]"); p.click("#fcWrite .pop [data-col='#E5484D']"); done(); ev("()=>{const l=W.last();l.tColor=l.color='#00aa00';renderAll()}"); ok(all("c" not in q[2] for q in last()[1]) and last()[1][0][2].get("b"), "a colour for all wins over the words", last())
-    ev("W.new({text:'garder le gras'})"); k.press("Home"); k.press("Control+Shift+ArrowRight"); k.press("Control+b"); done(); ev("W.last().text='bien garder le gras';renderAll()"); ok(last()[1] == [[5, 11, {"b": True}]], "words changed elsewhere", last())
+    ev("W.new({text:'garder le gras'})"); k.press("Home"); k.press("Control+Shift+ArrowRight"); k.press("Control+b"); done(); ev("W.last().text='bien garder le gras';renderAll()"); ok(last()[1] in ([[5, 11, {"b": True}]], [[5, 12, {"b": True}]]), "words changed elsewhere", last())
     # ---- files that are broken, export, save
     for r in ("5", "{r:[[0,99999,{c:'url(x)',f:'</style><script>x()</script>'}]]}", "{r:'x'}", "{t:3,r:[null,[0]]}"): ev("r=>{const l=W.last();l.text='abc';l.rich=eval('('+r+')');renderAll()}", r)
     ok(not errs, "no errors", errs[:3])

@@ -66,7 +66,7 @@ export function createClient() {
     channel: () => nothing,
     removeChannel() {},
     // Pictures stay inside the project, so one file holds everything.
-    storage: { from: () => ({ upload: async () => ({ error: { message: "kept in the project" } }), getPublicUrl: () => ({ data: {} }) }) }
+    here: true, storage: { from: () => ({ upload: async () => ({ error: { message: "kept in the project" } }), getPublicUrl: () => ({ data: {} }) }) }
   };
 }
 

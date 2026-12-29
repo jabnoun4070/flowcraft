@@ -360,6 +360,7 @@ dialog .dbody{padding:16px 18px; max-height:66vh; overflow:auto}
       <div class="pal-item" data-add="heading"><span style="font-size:16px;font-weight:800">T</span><br>Heading</div>
       <div class="pal-item" data-add="text"><span style="font-size:13px">T</span><br>Text</div>
       <div class="pal-item" data-add="imageup">🖼<br>Image</div>
+      <div class="pal-item" data-logos role="button" tabindex="0" title="Logos that Papershelf found in your documents">★<br>Logo</div>
       <div class="pal-item" data-add="imageph">▦<br>Placeholder</div>
     </div>
     <div class="side-title">Shapes</div>
@@ -8109,6 +8110,10 @@ function addImageFile(f, cx, cy){
     renderAll();
   });
 }
+function pickLogo(){ import("./flowcraft-logos.js").then(m => m.openLogos(f => addImageFile(f, doc.canvas.w/2, doc.canvas.h/2), toast)).catch(e => { console.error(e); toast("Logos: " + (e && e.message || e)); }); }
+window.pickLogo = pickLogo;
+$("[data-logos]").addEventListener("click", e => { e.stopPropagation(); pickLogo(); });
+$("[data-logos]").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pickLogo(); } });
 $("#imgUpload").addEventListener("change", e=>{
   const f=e.target.files[0]; e.target.value="";
   if (f) addImageFile(f, doc.canvas.w/2, doc.canvas.h/2);
