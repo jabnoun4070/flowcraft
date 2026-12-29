@@ -392,6 +392,21 @@ function parseCSV(text, delim){
   });
   return { columns:header, rows:body, dropped };
 }
+/* A column of numbers with decimal commas is written with points while it is
+   here: sorting, formulas, SQL and every export then see the same number.
+   One cell such as 12,5 or 0,25 decides for its column, unless another cell
+   can only be read with grouped thousands. Gives the names of the columns. */
+function decimalCommas(d){
+  const sure=/^[+-]?(\d{1,3}(\.\d{3})+,\d+|0*,\d+|0,\d+|\d+,(\d{1,2}|\d{4,}))$/, not=/^[+-]?\d{1,3}(,\d{3})+\.\d*$|^[+-]?\d{1,3}(,\d{2,3}){2,}$/, out=[];
+  d.columns.forEach((c,i)=>{
+    let yes=false;
+    for (const r of d.rows){ if (isMissing(r[i])) continue; const t=String(r[i]).replace(/\s/g,""); if (toNum(t)===null || not.test(t)) return; if (sure.test(t)) yes=true; }
+    if (!yes) return;
+    for (const r of d.rows){ const t=String(r[i]).replace(/\s/g,""); if (t.includes(",")) r[i]=t.replace(/\./g,"").replace(",","."); }
+    out.push(c);
+  });
+  return out;
+}
 function parseJSON(text){
   let data = JSON.parse(text);
   if (!Array.isArray(data)){
@@ -421,7 +436,11 @@ const isMissing = v => v===""||v==null||/^(na|n\/a|null|none|nan|-)?$/i.test(Str
    the mean infinite, the standard deviation NaN, the correlation NaN and the
    axis unplottable, and every one of those renders as a value rather than as
    an error. A cell that is not a finite number is not a number. */
-function toNum(v){ const s=String(v).replace(/[,\s]/g,""); if (s===""||isNaN(s)||!isFinite(s)) return null; return +s; }
+/* A comma groups thousands (1,234 and 12,34,567) or it is the decimal comma of
+   French, Arabic and German sheets (12,5 and 1.234,5). It was always taken
+   away, so a mark of 12,5 counted as 125. Alone, 1,234 is a thousand; what the
+   rest of its column says is asked in decimalCommas, when the file is opened. */
+function toNum(v){ if (typeof v==="number") return isFinite(v)?v:null; let s=String(v); if (/[,\s]/.test(s)) s=s.replace(/\s/g,""); if (s.includes(",")) s=/^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)||/^[+-]?\d{1,2}(,\d{2})+,\d{3}(\.\d*)?$/.test(s) ? s.replace(/,/g,"") : /^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) ? s.replace(/\./g,"").replace(",",".") : /^[+-]?\d*,\d+(e[+-]?\d+)?$/i.test(s) ? s.replace(",",".") : s; if (s===""||isNaN(s)||!isFinite(s)) return null; return +s; }
 function inferType(vals){
   let n=0,num=0,date=0,bool=0;
   for (const v of vals){
@@ -1791,7 +1810,9 @@ function handleFile(f){
         try { parsed = parseJSON(text); } catch { parsed = parseCSV(text); }
       } else parsed = parseCSV(text, /\.tsv$/i.test(f.name) ? "\t" : undefined);
       if (!parsed || !parsed.rows.length) throw 0;
+      const commas = decimalCommas(parsed);
       loadDataset(f.name, parsed);
+      if (commas.length) toast(`Loaded ${parsed.rows.length.toLocaleString()} rows. Decimal commas are read as points in: ${commas.slice(0,4).join(", ")}${commas.length>4?` and ${commas.length-4} more`:""}`);
       /* Rule 57 — a quietly incomplete result must say so. Cells beyond the
          header are still discarded (the table has to have one shape), but the
          user now learns their file has rows that do not match its header,
@@ -2124,8 +2145,8 @@ function mlOutlierPanel(i){
   if (!b) return "";
   let n = 0;
   for (const r of ds.rows){
-    const v = Number(String(r[i]).replace(/[, ]/g,""));
-    if (Number.isFinite(v) && (v < b.lo || v > b.hi)) n++;
+    const v = toNum(r[i]);
+    if (v!==null && (v < b.lo || v > b.hi)) n++;
   }
   if (!n) return `<div class="side-note">No outliers beyond the 1.5 × IQR fences.</div>`;
   const f = v => Number.isInteger(v) ? v : Math.round(v*100)/100;
