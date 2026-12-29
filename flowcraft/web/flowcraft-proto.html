@@ -236,6 +236,7 @@ body.mode-play #player{display:flex}
     </select>
     <div class="side-title">Components</div>
     <div class="pal" id="palette"></div>
+    <button class="stbtn" id="logoBtn" style="width:100%;margin-top:6px;justify-content:center" title="Logos that Papershelf found in your documents">★ Logo from my folder…</button>
     <div class="side-title">Shapes</div>
     <div class="pal" id="shapePal"></div>
     <div class="side-title">Icons</div>
@@ -1946,6 +1947,20 @@ function addComp(scr, type, cx, cy){
   selectOnly(scr.id, c.id);
   if (mode!=="design") setMode("design"); else renderAll();
 }
+
+/* a logo from the reader's folder, as an image of its own size */
+function pickLogo(){
+  import("./flowcraft-logos.js").then(m => m.openLogos(async f => {
+    const scr = scrById(selScr) || doc.screens[0]; if (!scr){ toast("Add a screen first"); return; }
+    let href = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); }); const img = new Image(); img.src = href; await img.decode();
+    const w0 = img.width || 200, h0 = img.height || 100, big = Math.min(1, 700 / Math.max(w0, h0));
+    if (big < 1 && !/svg/.test(f.type)){ const c = document.createElement("canvas"); c.width = Math.round(w0 * big); c.height = Math.round(h0 * big); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); href = c.toDataURL("image/png"); }
+    const k = Math.min(scr.w * .4 / w0, scr.h * .16 / h0); addComp(scr, "image", scr.w / 2, scr.h / 3); const c = scr.comps[scr.comps.length - 1];
+    c.w = Math.max(16, Math.round(w0 * k)); c.h = Math.max(16, Math.round(h0 * k)); c.x = Math.round((scr.w - c.w) / 2); c.y = Math.round(scr.h / 3 - c.h / 2); c.img = href; c.radius = 0; c.fill = "none"; c.fit = "contain"; if (c.text) c.text = ""; renderAll();
+  }, toast)).catch(e => { console.error(e); toast("Logos: " + (e && e.message || e)); });
+}
+window.pickLogo = pickLogo;
+$("#logoBtn").addEventListener("click", pickLogo);
 
 /* insert & fit an image into a component */
 let compImgTarget = null;

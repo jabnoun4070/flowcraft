@@ -90,6 +90,7 @@ export const FCAssets = {
    * (fallback) — either way the caller just sets it as the image src.
    */
   async put(file, { projectId = "loose", onNote = null } = {}) {
+    if (sb.here) return await this.toDataURL(file);      // on the desktop a picture lives in the project file: nothing is sent, so nothing can fail
     try {
       const r = await this.upload(file, { projectId });
       return r.url;

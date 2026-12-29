@@ -1,7 +1,7 @@
 """PowerPoint files from Pro and Poster: is the file whole, are words words and arrows tied, does it look like the drawing, is the drawing left alone.
 Needs Chrome and playwright; the looks are compared only if LibreOffice, pdftoppm, Pillow and numpy are there."""
 from up import SLOW, up  # noqa: F401
-import base64, io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
+import posixpath, base64, io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from playwright.sync_api import sync_playwright
@@ -22,7 +22,7 @@ def whole(b, t):
         if n.endswith((".xml", ".rels")): ET.fromstring(z.read(n))
         if n.endswith(".rels"):
             base = os.path.dirname(os.path.dirname(n))
-            for r in ET.fromstring(z.read(n)): ok(os.path.normpath(os.path.join(base, r.get("Target"))) in names, f"{t}: {r.get('Target')} is in the file")
+            for r in ET.fromstring(z.read(n)): ok(posixpath.normpath(posixpath.join(base, r.get("Target"))) in names, f"{t}: {r.get('Target')} is in the file")
     for n in sorted(x for x in names if re.match(r"ppt/slides/slide\d+\.xml$", x)):
         s = ET.fromstring(z.read(n)); ids = [e.get("id") for e in s.iter(P + "cNvPr")]; ok(len(ids) == len(set(ids)), t + ": every thing has its own number"); ok(f"/{n}" in types, t + ": the slide is announced")
         ok(all(e.get("id") in ids for k in ("stCxn", "endCxn") for e in s.iter(A + k)), t + ": arrows hold on to things that exist")
