@@ -1,4 +1,5 @@
 """The studio in a real browser: layers, undo, saving, files, tools. python3 checks/test_photo.py [folder with the two large models]"""
+from up import SLOW, up  # noqa: F401
 import base64, io, json, os, random, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -12,7 +13,7 @@ T = Path(tempfile.mkdtemp()); os.environ["LOCALAPPDATA"] = str(T); (T / "FlowCra
 if BIG:
     for f in ("isnet-general-use.onnx", "inpainting_lama_2025jan.onnx"):
         if (BIG / f).is_file(): os.symlink((BIG / f).resolve(), T / "FlowCraftApp/models" / f)
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8961", "--folder", str(T / "docs")], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8961", "--folder", str(T / "docs")], cwd=ROOT, stdout=subprocess.DEVNULL); up(srv)
 JS = """
 window.t = {
   A: FCPhoto,

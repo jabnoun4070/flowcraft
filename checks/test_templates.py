@@ -1,9 +1,10 @@
 """Every template of every tool, and the new parts of 1.3 in Pro: gallery, colours, Check tab, charts with their own numbers, CSV. Needs Chrome and playwright."""
+from up import SLOW, up  # noqa: F401
 import json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; T = tempfile.mkdtemp(); os.environ["LOCALAPPDATA"] = T
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8958", "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8958", "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); up(srv)
 good = bad = 0; U = "http://127.0.0.1:8958/"
 def ok(c, name, more=""):
     global good, bad

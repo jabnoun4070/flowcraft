@@ -1,4 +1,5 @@
 """Code to figure: what must stand in the figure for small programs, and that rubbish never breaks it."""
+from up import SLOW, up  # noqa: F401
 import random
 import sys
 import time
@@ -159,7 +160,7 @@ for k in range(int(sys.argv[1]) if len(sys.argv) > 1 else 3000):       # cut, mi
     except Exception as e:
         ok("damaged code", False, repr(e) + repr(t[:300]))
     slow = max(slow, time.time() - t0)
-ok("fast", slow < 3, slow)
+ok("fast", slow < 3 * SLOW, slow)
 for what, t in {"deep if": "\n".join("    " * i + "if a:" for i in range(90)) + "\n" + "    " * 90 + "x()", "deep braces": "int main(){" + "if(a){" * 3000 + "}" * 3001, "long": "x = 1\n" * 200000, "many functions": "".join(f"def f{i}(a):\n    if a:\n        return f{max(0, i - 1)}(a)\n" for i in range(4000)), "brackets": "(" * 100000, "empty": "", "zeros": "\0" * 1000, "words": "Hello, how are you?", "one line": "class A{" + "int a;" * 60000 + "}"}.items():
     t0 = time.time()
     try:
@@ -169,6 +170,6 @@ for what, t in {"deep if": "\n".join("    " * i + "if a:" for i in range(90)) + 
         ok(what, len(str(e)) > 10)
     except Exception as e:
         ok(what, False, repr(e)[:200])
-    ok(what + " fast", time.time() - t0 < 6, round(time.time() - t0, 1))
+    ok(what + " fast", time.time() - t0 < 6 * SLOW, round(time.time() - t0, 1))
 print(good, "right,", bad, "wrong")
 sys.exit(bool(bad))

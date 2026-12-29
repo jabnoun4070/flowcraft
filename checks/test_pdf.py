@@ -1,12 +1,13 @@
 """PDF pages opened as shapes in Pro and in Poster, compared with the page itself; the dialog, passwords, broken files; the PDF that Poster writes.
    python3 checks/test_pdf.py   (Chrome, playwright, Pillow, numpy)"""
+from up import SLOW, up  # noqa: F401
 import base64, io, os, subprocess, sys, tempfile, time
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; PDF = ROOT / "checks/pdf"; T = tempfile.mkdtemp(); PORT = "8965"; good = bad = 0
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, env={**os.environ, "LOCALAPPDATA": T}, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, env={**os.environ, "LOCALAPPDATA": T}, stdout=subprocess.DEVNULL); up(srv)
 def ok(c, name, more=""):
     global good, bad
     if c: good += 1

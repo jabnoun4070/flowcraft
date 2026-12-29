@@ -1,4 +1,5 @@
 """Animate, in a real browser: the order, copies of a page, the player, the web page, the GIF, the slides. Needs playwright, Chrome, pillow and lxml: python checks/test_animate.py"""
+from up import SLOW, up  # noqa: F401
 import io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 from lxml import etree
@@ -7,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 T = Path(tempfile.mkdtemp()); os.environ.update(LOCALAPPDATA=str(T / "app"), HOME=str(T / "home")); (T / "home").mkdir()
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8937", "--folder", str(T / "docs")], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.5)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8937", "--folder", str(T / "docs")], cwd=ROOT, stdout=subprocess.DEVNULL); up(srv)
 U, good, bad, log = "http://127.0.0.1:8937/flowcraft-pro.html", [], [], []
 
 

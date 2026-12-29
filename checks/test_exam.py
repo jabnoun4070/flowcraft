@@ -1,4 +1,5 @@
 """The tab "Exam figure" in a real browser: requests, the two versions, onto the page, changed again, exported. A made-up model answers. python3 checks/test_exam.py      needs Chrome and playwright"""
+from up import SLOW, up  # noqa: F401
 import http.server, json, os, subprocess, sys, tempfile, threading, time, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -14,7 +15,7 @@ class Fake(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         q = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); Fake.seen.append(q); t = "Sure! Here it is:\n```\nq0 -a-> q1\nq1 -b-> q0\nfinal: q0\n```" if "alternate" in q["messages"][-1]["content"] else "I cannot draw this."; self.send_response(200); self.end_headers(); self.wfile.write(b"data: " + json.dumps({"choices": [{"delta": {"content": t}}]}).encode() + b"\n\ndata: [DONE]\n\n")
 fake = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=fake.serve_forever, daemon=True).start()
-tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp), "HOME": str(tmp), "PAPERSHELF_MODELS": str(tmp / "none")}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL); time.sleep(1.5)
+tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp), "HOME": str(tmp), "PAPERSHELF_MODELS": str(tmp / "none")}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL); up(srv)
 def api(path, d): return json.load(urllib.request.urlopen(urllib.request.Request(U + path, json.dumps(d).encode(), {"Content-Type": "application/json", "X-FlowCraft": "1"})))
 try:
     with sync_playwright() as pw:
