@@ -1,11 +1,12 @@
 """The drawing tools in Pro and in Poster, used with a real mouse: every tool, every command, odd shapes, then random use with undo.
    Needs Chrome and playwright.   python3 checks/test_draw.py [pro|poster] """
+from up import SLOW, up  # noqa: F401
 import re, json, math, os, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; T = tempfile.mkdtemp(); os.environ["LOCALAPPDATA"] = T
 PORT = "8961" if sys.argv[1:] == ["pro"] else "8962"
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); up(srv)
 good = bad = 0; WHO = ""
 def ok(c, name, more=""):
     global good, bad

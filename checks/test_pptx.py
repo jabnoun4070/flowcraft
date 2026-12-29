@@ -1,5 +1,6 @@
 """PowerPoint files from Pro and Poster: is the file whole, are words words and arrows tied, does it look like the drawing, is the drawing left alone.
 Needs Chrome and playwright; the looks are compared only if LibreOffice, pdftoppm, Pillow and numpy are there."""
+from up import SLOW, up  # noqa: F401
 import base64, io, json, os, re, shutil, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -30,7 +31,7 @@ def whole(b, t):
         ok(all(0 <= int(e.get("pos")) <= 100000 for e in s.iter(A + "gs")), t + ": colour runs from 0 to 100"); out.append(s)
     return out
 def words(s): return " ".join("".join(x.text or "" for x in p.iter(A + "t")) for p in s.iter(A + "p"))
-tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp)}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL); time.sleep(1.5); looks = []
+tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp)}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL); up(srv); looks = []
 try:
     with sync_playwright() as pw:
         chrome = next((c for c in ("/usr/bin/google-chrome", "/usr/bin/chromium") if os.path.exists(c)), None); b = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox"]); ctx = b.new_context(viewport={"width": 1366, "height": 800}, accept_downloads=True); errs = []

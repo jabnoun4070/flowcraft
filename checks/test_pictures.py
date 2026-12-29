@@ -1,4 +1,5 @@
 """Picture tools in a real browser: python checks/test_pictures.py [isnet-general-use.onnx]. With the model file, the subject finder is tested too."""
+from up import SLOW, up  # noqa: F401
 import base64, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -6,7 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]; T = Path(tempfile.mkdtemp()); os.environ.update(LOCALAPPDATA=str(T / "app")); P = 8933; U = f"http://127.0.0.1:{P}/"
 if len(sys.argv) > 1:
     (T / "app/FlowCraftApp/models").mkdir(parents=True)
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", str(P), "--folder", str(T / "docs")], cwd=ROOT, env=os.environ, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", str(P), "--folder", str(T / "docs")], cwd=ROOT, env=os.environ, stdout=subprocess.DEVNULL); up(srv)
 good, bad = [], []
 def ok(n, x, more=""): (good if x else bad).append(n); print("ok  " if x else "FAIL", n, "" if x else more, flush=True)
 LOGO = """(photo)=>{const c=document.createElement('canvas');c.width=600;c.height=400;const x=c.getContext('2d');if(photo){for(let i=0;i<400;i++){x.fillStyle=`hsl(${i/3+90} 40% ${30+i/9}%)`;x.fillRect(0,i,600,1)}for(let i=0;i<900;i++){x.fillStyle=`hsl(${i%160} 50% 40%)`;x.fillRect((i*97)%600,(i*61)%400,14,9)}const g=x.createRadialGradient(270,170,10,300,200,120);g.addColorStop(0,'#fff0d0');g.addColorStop(1,'#c0401a');x.fillStyle=g;x.beginPath();x.arc(300,200,110,0,7);x.fill()}

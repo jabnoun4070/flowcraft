@@ -1,4 +1,5 @@
 """The window "Stencil for sandblasting" in a real browser: shapes, words, a picture file, bridges, warnings, and the saved files read by another program (ezdxf, when it is there).   python3 checks/test_stencil.py"""
+from up import SLOW, up  # noqa: F401
 import base64, io, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -7,7 +8,7 @@ def ok(c, t):
     global good, bad
     if c: good += 1
     else: bad += 1; print("WRONG:", t)
-tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp), "HOME": str(tmp), "PAPERSHELF_MODELS": str(tmp / "none")}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(2)
+tmp = Path(tempfile.mkdtemp()); env = {**os.environ, "LOCALAPPDATA": str(tmp), "XDG_DATA_HOME": str(tmp), "HOME": str(tmp), "PAPERSHELF_MODELS": str(tmp / "none")}; srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", str(tmp / "d")], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); up(srv)
 def lines(path):
     """Closed lines of a DXF as {layer: [points]}, without any library."""
     t = Path(path).read_text().split("\n"); P = list(zip(t[::2], t[1::2])); out = {}; cur = None; v = {}; kind = ""

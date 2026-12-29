@@ -1,10 +1,11 @@
 """Writing in Pro and in Poster with a real keyboard. The same random keys go to the editor and to a plain text box of the browser: words and caret must be the same.
    Then styles, lists, undo, paste, other keyboards, export.   python3 checks/test_text.py [pro|poster]"""
+from up import SLOW, up  # noqa: F401
 import json, os, random, re, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; T = tempfile.mkdtemp(); PORT = "8963" if sys.argv[1:] == ["pro"] else "8964"
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, env={**os.environ, "LOCALAPPDATA": T}, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", PORT, "--folder", T + "/d"], cwd=ROOT, env={**os.environ, "LOCALAPPDATA": T}, stdout=subprocess.DEVNULL); up(srv)
 good = bad = 0
 def ok(c, name, more=""):
     global good, bad

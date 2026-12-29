@@ -1,9 +1,10 @@
 """The screen of Pro, used the way a person does: menus, tools, the bar beside a shape, the page, arrows. Needs Chrome and playwright."""
+from up import SLOW, up  # noqa: F401
 import os, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent; T = tempfile.mkdtemp(); os.environ["LOCALAPPDATA"] = T
-srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8957", "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); time.sleep(1.2)
+srv = subprocess.Popen([sys.executable, "-m", "flowcraft", "serve", "--port", "8957", "--folder", T + "/d"], cwd=ROOT, stdout=subprocess.DEVNULL); up(srv)
 good = bad = 0
 def ok(c, name, more=""):
     global good, bad

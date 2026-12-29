@@ -373,6 +373,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128                    # a page asks for sixty files at once: with the usual 5, Windows refuses some of them and the page stays half dead
 
     def __init__(self, port, store):
         super().__init__(("127.0.0.1", port), Handler)
