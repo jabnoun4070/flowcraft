@@ -7,6 +7,7 @@
  * ============================================================ */
 /* global state, doc, renderAll, pushHistory, undoStack, shapeCorners, toast, makeShape, buildPageBar, fitAll, scheduleAutosave, makeDiagram */
 import { ask } from "./flowcraft-local.js";
+import { ground, diagram } from "./flowcraft-diagram-read.js";
 const K = 96 / 72;
 
 const around = s => { const C = shapeCorners(s), x = C.map(c => c[0]), y = C.map(c => c[1]); return { x: Math.min(...x), y: Math.min(...y), X: Math.max(...x), Y: Math.max(...y) }; };
@@ -29,6 +30,15 @@ export function crop(B) {
   return { w: X - x, h: Y - y };
 }
 
+/** Is this the picture of a diagram that a program drew? Looked at small and without its words. */
+function boxes(c) {
+  const k = Math.min(1, 1900 / Math.max(c.width, c.height)), q = document.createElement("canvas"); q.width = Math.max(1, Math.round(c.width * k)); q.height = Math.max(1, Math.round(c.height * k)); const x = q.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, q.width, q.height); x.drawImage(c, 0, 0, q.width, q.height);
+  try { const D = x.getImageData(0, 0, q.width, q.height).data; if (!ground(D, q.width, q.height)) return false; const R = diagram(D, q.width, q.height, []), large = new Set(R.nodes.filter(n => Math.min(n.w, n.h) > .02 * Math.max(R.w, R.h)).map(n => n.id)), tied = R.links.filter(l => large.has(l.a) && large.has(l.b) && l.a !== l.b && l.head !== "none" && l.pts.length < 6); return new Set(tied.flatMap(l => [l.a, l.b])).size > 3 && tied.length > 2; /* bars and axes have no heads */ } catch (e) { console.error(e); return false; }
+}
+
+/** The picture as it lies in the file, not drawn again: thin lines keep their colour. */
+async function whole(href) { try { const im = await createImageBitmap(await (await fetch(href)).blob()), c = document.createElement("canvas"); if (im.width < 300 || im.width > 6000) return null; c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); return c; } catch (e) { return null; } }
+
 export async function take(token, { save, id }) {
   const m = await ask("take/" + token), r = await fetch(`/api/take/${token}/data`); if (!r.ok) throw new Error((await r.json()).error); const bytes = new Uint8Array(await r.arrayBuffer());
   history.replaceState(null, "", location.pathname + location.search.replace(/[?&]take=[0-9a-f]+/, "").replace(/^&/, "?"));
@@ -39,7 +49,7 @@ export async function take(token, { save, id }) {
     let q; try { q = JSON.parse(new TextDecoder().decode(bytes)); } catch { q = null; } const g = q?.page; if (!g || !(g.w > 0 && g.w < 1e4 && g.h > 0 && g.h < 1e4) || !Array.isArray(g.items) || g.items.length > 5000) throw new Error("This page was not understood.");
     m.sheet = { g, show: q.show || {} };
   }
-  let notes = []; title(given); pushHistory(); const n = undoStack.length;
+  let notes = [], drawn = null; title(given); pushHistory(); const n = undoStack.length;
   if (m.kind === "exam") {
     let q; try { q = JSON.parse(new TextDecoder().decode(bytes)); } catch { q = null; } if (typeof q?.text !== "string" || q.text.length > 40000) throw new Error("This figure was not understood.");
     const { onPage } = await import("./flowcraft-exam-panel.js"); state.shapes = []; state.page = null; onPage(q.text, { answers: !!q.answers, more: !!q.more, lang: q.lang }); notes.push("Every part can be moved. To change the text of the figure, choose a part of it, then Tools, Exam figure");
@@ -54,19 +64,21 @@ export async function take(token, { save, id }) {
     try {
       const i = Math.min(m.page, d.pages) - 1, S = d.read(i, { letters: "auto", flow: false }), missing = await fit(S), [pw, ph] = d.size(i), B = m.box.length ? { x: m.box[0] * K, y: m.box[1] * K, X: m.box[2] * K, Y: m.box[3] * K } : { x: 0, y: 0, X: pw, Y: ph };
       if (S.items.length) window.FC_DRAW.openScene(S, { loose: true, x: 0, y: 0 });
-      const got = crop(B), photo = got && state.shapes.length && state.shapes.every(s => s.type === "image");
+      const where = new Map(state.shapes.map(s => [s.id, around(s)])), got = crop(B), pics = state.shapes.filter(s => s.type === "image"), out = s => { const b = around(s); return pics.every(q => { const p = around(q); return Math.min(b.X, p.X) - Math.max(b.x, p.x) < 1 || Math.min(b.Y, p.Y) - Math.max(b.y, p.y) < 1; }); }, photo = got && pics.length > 0 && (pics.length === state.shapes.length || pics.reduce((a, s) => a + s.w * s.h, 0) > .55 * got.w * got.h && state.shapes.every(s => s.type === "image" || out(s)));          // a line of the page above it does not make a drawing of a picture
       if (!got || photo) {                                  // nothing drawn there, or a scan: the piece as it looks
-        state.shapes = []; const w = B.X - B.x, h = B.Y - B.y, c = d.draw(i, Math.min(3200, w * 3), [B.x, B.y, w, h]), s = makeShape({ t: "image", w, h }, w / 2, h / 2); s.x = 0; s.y = 0; s.w = w; s.h = h; s.href = c.toDataURL("image/png"); state.shapes.push(s); state.page = { kind: "custom", x: 0, y: 0, w: +w.toFixed(2), h: +h.toFixed(2), bg: "#FFFFFF" };
-        notes.push(photo ? "This figure is a picture in the file, so it comes as a picture. A photo of boxes and arrows can be read with Tools, Diagram from a photo of a sketch" : "Nothing could be read there, so it comes as a picture");
+        if (photo) { const L = pics.map(s => where.get(s.id)); Object.assign(B, { x: Math.max(0, Math.min(...L.map(b => b.x))), y: Math.max(0, Math.min(...L.map(b => b.y))), X: Math.min(pw, Math.max(...L.map(b => b.X))), Y: Math.min(ph, Math.max(...L.map(b => b.Y))) }); }          // the picture itself, without the words of the page around it
+        const only = photo && pics.length === 1 && !pics[0].rot && !pics[0].crop ? await whole(pics[0].href) : null; state.shapes = []; const w = B.X - B.x, h = B.Y - B.y, c = only && Math.abs(only.width / only.height / (w / h) - 1) < .02 ? only : d.draw(i, Math.min(3200, Math.max(2000, w * 3)), [B.x, B.y, w, h]), s = makeShape({ t: "image", w, h }, w / 2, h / 2); s.x = 0; s.y = 0; s.w = w; s.h = h; s.href = c.toDataURL("image/png"); state.shapes.push(s); drawn = photo && boxes(c) ? [c, s.id] : null; state.page = { kind: "custom", x: 0, y: 0, w: +w.toFixed(2), h: +h.toFixed(2), bg: "#FFFFFF" };
+        notes.push(photo ? "This figure is a picture in the file, so it comes as a picture. A photo of boxes and arrows can be read with Tools, Diagram from a picture or a sketch" : "Nothing could be read there, so it comes as a picture");
       } else { state.page = { kind: "custom", x: 0, y: 0, w: +got.w.toFixed(2), h: +got.h.toFixed(2), bg: "#FFFFFF" }; notes.push(`${state.shapes.length} parts, each can be changed`); if (missing.length) notes.push(`a similar font is used for ${missing.slice(0, 2).join(", ")}`); }
     } finally { d.close(); }
   } else if (m.kind === "svg") { const l = window.FC_DRAW.openSVG(new TextDecoder().decode(bytes), {}); notes.push(l.length ? "Its shapes can be changed" : "This drawing is empty"); }
   else {
     const im = await createImageBitmap(new Blob([bytes])), [a, b, c, e] = m.box.length ? m.box : [0, 0, im.width, im.height], w = Math.min(im.width, c) - Math.max(0, a), h = Math.min(im.height, e) - Math.max(0, b), C = document.createElement("canvas"); C.width = Math.max(1, Math.round(w)); C.height = Math.max(1, Math.round(h)); C.getContext("2d").drawImage(im, -Math.max(0, a), -Math.max(0, b));
-    const k = Math.min(1, 1100 / Math.max(w, h)), s = makeShape({ t: "image", w: w * k, h: h * k }, w * k / 2, h * k / 2); s.x = 0; s.y = 0; s.w = w * k; s.h = h * k; s.href = C.toDataURL("image/png"); state.shapes.push(s); state.page = { kind: "custom", x: 0, y: 0, w: +s.w.toFixed(2), h: +s.h.toFixed(2), bg: "#FFFFFF" }; notes.push("A photo of boxes and arrows can be read with Tools, Diagram from a photo of a sketch");
+    const k = Math.min(1, 1100 / Math.max(w, h)), s = makeShape({ t: "image", w: w * k, h: h * k }, w * k / 2, h * k / 2); s.x = 0; s.y = 0; s.w = w * k; s.h = h * k; s.href = C.toDataURL("image/png"); state.shapes.push(s); drawn = boxes(C) ? [C, s.id] : null; state.page = { kind: "custom", x: 0, y: 0, w: +s.w.toFixed(2), h: +s.h.toFixed(2), bg: "#FFFFFF" }; notes.push("A photo of boxes and arrows can be read with Tools, Diagram from a picture or a sketch");
   }
   undoStack.length = n; renderAll(); buildPageBar?.(); fitAll?.(); document.querySelector("#fitBtn")?.click();
   await save(); for (let i = 0; i < 25 && !id(); i++) await new Promise(q => setTimeout(q, 200));
   if (id() && Object.keys(m.source).length) await ask("table", { table: "projects", do: "update", row: { source: m.source }, where: [["id", "eq", id()]] }).catch(() => {});
+  window.FCStarters?.close?.(); if (drawn) { const [c, i] = drawn; return c.toBlob(b => makeDiagram("sketch", { files: [new File([b], `${given}.png`, { type: "image/png" })], over: [i] }), "image/png"); }          // boxes and arrows that a program drew: they are read, shown beside the picture, and take its place on a yes
   toast(notes.join(". ") + (m.source.title ? `. From: ${m.source.title}${m.source.page ? ", page " + m.source.page : ""}` : ""));
 }
